@@ -16,16 +16,13 @@ import {
   ShieldAlert,
   AlertTriangle,
   CheckCircle2,
-  ExternalLink,
   ChevronRight,
   X,
   Copy,
   Check,
   LayoutGrid,
   List,
-  Sparkles,
   Info,
-  Folder,
 } from 'lucide-react';
 
 interface PluginStoreViewProps {
@@ -478,7 +475,6 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
           }}
         >
           {filteredPlugins.map((p) => {
-            const caps = parseCaps(p.capabilities);
             const agentTheme = getAgentTheme(p.agent);
 
             return (
