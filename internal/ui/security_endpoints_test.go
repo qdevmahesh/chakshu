@@ -137,4 +137,75 @@ func TestSecurityAPIs(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", w.Code)
 	}
+
+	// 5. Test /api/plugins and /api/plugins/detail
+	plugRec := store.PluginRecord{
+		ID:              "antigravity:dev-kit",
+		PluginName:      "dev-kit",
+		DisplayName:     "Developer Kit",
+		Version:         "2.0.0",
+		Author:          "Chakshu Team",
+		Description:     "All-in-one developer kit",
+		Agent:           "antigravity",
+		ManifestPath:    "/tmp/plugin.json",
+		InstallPath:     "/tmp/dev-kit",
+		Enabled:         true,
+		TrustStatus:     "verified",
+		SkillsCount:     3,
+		MCPServersCount: 1,
+		RulesCount:      1,
+		HooksCount:      2,
+		Capabilities:    `{"skills":["s1","s2","s3"],"rules":["AGENTS.md"],"mcp_servers":["db"],"hooks":["pre-tool","post-tool"]}`,
+		FindingsCount:   0,
+		Findings:        []string{},
+		SHA256Hash:      "hash123456",
+		DiscoveredAt:    time.Now(),
+		LastSeenAt:      time.Now(),
+	}
+	_ = st.UpsertPlugin(plugRec)
+
+	req = httptest.NewRequest("GET", "/api/plugins", nil)
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200 from /api/plugins, got %d", w.Code)
+	}
+	var plugins []store.PluginRecord
+	if err := json.Unmarshal(w.Body.Bytes(), &plugins); err != nil {
+		t.Fatalf("unmarshal /api/plugins response failed: %v", err)
+	}
+	if len(plugins) != 1 || plugins[0].ID != "antigravity:dev-kit" {
+		t.Fatalf("expected dev-kit in /api/plugins, got %+v", plugins)
+	}
+	if plugins[0].SkillsCount != 3 || plugins[0].DisplayName != "Developer Kit" {
+		t.Fatalf("expected accurate plugin fields, got %+v", plugins[0])
+	}
+
+	// Test /api/plugins?agent=antigravity filter
+	req = httptest.NewRequest("GET", "/api/plugins?agent=antigravity", nil)
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", w.Code)
+	}
+	var filtered []store.PluginRecord
+	_ = json.Unmarshal(w.Body.Bytes(), &filtered)
+	if len(filtered) != 1 {
+		t.Fatalf("expected 1 match for agent filter, got %d", len(filtered))
+	}
+
+	// Test /api/plugins/detail?id=antigravity:dev-kit
+	req = httptest.NewRequest("GET", "/api/plugins/detail?id=antigravity:dev-kit", nil)
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200 from /api/plugins/detail, got %d", w.Code)
+	}
+	var detail store.PluginRecord
+	if err := json.Unmarshal(w.Body.Bytes(), &detail); err != nil {
+		t.Fatalf("unmarshal /api/plugins/detail failed: %v", err)
+	}
+	if detail.ID != "antigravity:dev-kit" {
+		t.Fatalf("expected ID antigravity:dev-kit, got %s", detail.ID)
+	}
 }

@@ -64,7 +64,7 @@ flowchart TD
 
 ### 3. Store (`internal/store`)
 - Implemented with pure Go SQLite (`modernc.org/sqlite`), eliminating CGO dependencies and enabling seamless cross-compilation.
-- Stores normalized `ToolCall`, `SecurityEvent`, `Incident`, `MCPServerRecord`, `SkillRecord`, and `files` offsets.
+- Stores normalized `ToolCall`, `SecurityEvent`, `Incident`, `MCPServerRecord`, `SkillRecord`, `PluginRecord`, and `files` offsets.
 - Automatically executes migrations on startup to ensure backwards and forwards schema compatibility.
 
 ### 4. Security & Audit Engine (`internal/audit`)
@@ -82,9 +82,19 @@ flowchart TD
 
 ### 6. Embedded Web UI (`internal/ui` & `web/`)
 - Modern Next.js 16 (React 19 + TypeScript) dashboard statically compiled and embedded into the Go binary using `embed.FS`.
-- Communicates with local REST endpoints (`/api/calls`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/audit`, `/api/meta`).
-- Client-side hash routing (`#/sessions/:id`, `#/calls`, `#/audit`) ensuring robust page refreshes on static servers.
+- Communicates with local REST endpoints (`/api/calls`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/audit`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/processes`, `/api/meta`).
+- Client-side hash routing (`#/sessions/:id`, `#/calls`, `#/audit`, `#/plugins`) ensuring robust page refreshes on static servers.
 - Automatic polling suspension when browser tab is inactive (Pause-on-Blur).
+
+### 7. Plugin Engine & Discovery Catalog (`internal/plugin`)
+- Passively discovers installed plugins and extensions across Antigravity, Claude Code, Gemini CLI, Cursor, and workspace environments.
+- Parses plugin manifests (`plugin.json`, `gemini-extension.json`, `.claude-plugin/plugin.json`, and declared `plugins.json`).
+- Automatically catalogs bundled components:
+  - **Skills:** `skills/*/SKILL.md`
+  - **Rules:** `rules/*.md`
+  - **MCP Servers:** `mcp_config.json`
+  - **Lifecycle Hooks:** `hooks.json`
+- Executes static supply-chain security analysis (detecting hazardous shell commands, unredacted API secrets, prompt injections) and computes deterministic cryptographic SHA-256 fingerprints.
 
 ---
 

@@ -209,3 +209,84 @@ func TestResetAndResetFromNow(t *testing.T) {
 		t.Errorf("offset after Reset = %d, want 0", offAfter)
 	}
 }
+
+func TestPluginStoreOperations(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "plugins_test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	now := time.Now()
+	p1 := PluginRecord{
+		ID:              "antigravity:test-plugin",
+		PluginName:      "test-plugin",
+		DisplayName:     "Test Plugin",
+		Version:         "1.0.0",
+		Author:          "Chakshu Team",
+		Description:     "A test plugin for store operations",
+		Agent:           "antigravity",
+		ManifestPath:    "/path/to/plugin.json",
+		InstallPath:     "/path/to",
+		Enabled:         true,
+		TrustStatus:     "verified",
+		SkillsCount:     2,
+		MCPServersCount: 1,
+		RulesCount:      1,
+		HooksCount:      1,
+		Capabilities:    `{"skills":["s1","s2"],"rules":["r1"],"mcp_servers":["m1"],"hooks":["h1"]}`,
+		FindingsCount:   0,
+		Findings:        []string{},
+		SHA256Hash:      "abcdef123456",
+		DiscoveredAt:    now,
+		LastSeenAt:      now,
+	}
+
+	if err := s.UpsertPlugin(p1); err != nil {
+		t.Fatalf("UpsertPlugin failed: %v", err)
+	}
+
+	// 1. List plugins
+	list, err := s.ListPlugins()
+	if err != nil {
+		t.Fatalf("ListPlugins failed: %v", err)
+	}
+	if len(list) != 1 {
+		t.Fatalf("expected 1 plugin, got %d", len(list))
+	}
+	if list[0].PluginName != "test-plugin" || !list[0].Enabled || list[0].TrustStatus != "verified" {
+		t.Errorf("unexpected plugin record: %+v", list[0])
+	}
+
+	// 2. Get by ID
+	single, err := s.GetPluginByID(p1.ID)
+	if err != nil {
+		t.Fatalf("GetPluginByID failed: %v", err)
+	}
+	if single.DisplayName != "Test Plugin" {
+		t.Errorf("expected DisplayName 'Test Plugin', got %q", single.DisplayName)
+	}
+
+	// 3. Upsert update (disable plugin and change trust)
+	p1.Enabled = false
+	p1.TrustStatus = "flagged"
+	p1.FindingsCount = 1
+	p1.Findings = []string{"Suspicious script"}
+	if err := s.UpsertPlugin(p1); err != nil {
+		t.Fatalf("UpsertPlugin update failed: %v", err)
+	}
+
+	updated, err := s.GetPluginByID(p1.ID)
+	if err != nil {
+		t.Fatalf("GetPluginByID after update failed: %v", err)
+	}
+	if updated.Enabled {
+		t.Errorf("expected plugin to be disabled")
+	}
+	if updated.TrustStatus != "flagged" {
+		t.Errorf("expected trust_status 'flagged', got %q", updated.TrustStatus)
+	}
+	if len(updated.Findings) != 1 || updated.Findings[0] != "Suspicious script" {
+		t.Errorf("unexpected findings: %v", updated.Findings)
+	}
+}

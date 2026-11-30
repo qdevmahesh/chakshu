@@ -1,0 +1,9 @@
+{
+  "name": "claude-git-companion",
+  "display_name": "Claude Git Companion",
+  "version": "1.2.0",
+  "description": "Interactive git rebase assistant, PR reviewer, and changelog compiler for Claude Code.",
+  "author": "Anthropic Community",
+  "homepage": "https://claude.ai",
+  "license": "MIT"
+}

@@ -22,8 +22,11 @@ type Store struct {
 	mu sync.Mutex
 }
 
-// DefaultPath returns the canonical path ~/.chakshu/chakshu.db.
+// DefaultPath returns the canonical path ~/.chakshu/chakshu.db or respects CHAKSHU_DB if set.
 func DefaultPath() (string, error) {
+	if p := os.Getenv("CHAKSHU_DB"); p != "" {
+		return p, nil
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
@@ -602,4 +605,58 @@ func (s *Store) ListSkills() ([]SkillRecord, error) {
 		skills = append(skills, rec)
 	}
 	return skills, rows.Err()
+}
+
+// UpsertPlugin adds or updates an installed plugin record in the inventory.
+func (s *Store) UpsertPlugin(rec PluginRecord) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	discStr := rec.DiscoveredAt.UTC().Format(time.RFC3339Nano)
+	lastStr := rec.LastSeenAt.UTC().Format(time.RFC3339Nano)
+	findingsBytes, _ := json.Marshal(rec.Findings)
+
+	enabledInt := 1
+	if !rec.Enabled {
+		enabledInt = 0
+	}
+
+	_, err := s.db.Exec(
+		queryUpsertPlugin,
+		rec.ID, rec.PluginName, rec.DisplayName, rec.Version, rec.Author, rec.Description,
+		rec.Agent, rec.ManifestPath, rec.InstallPath, enabledInt, rec.TrustStatus,
+		rec.SkillsCount, rec.MCPServersCount, rec.RulesCount, rec.HooksCount,
+		rec.Capabilities, rec.FindingsCount, string(findingsBytes), rec.SHA256Hash,
+		discStr, lastStr,
+	)
+	return err
+}
+
+// ListPlugins returns all cataloged installed plugins from the store.
+func (s *Store) ListPlugins() ([]PluginRecord, error) {
+	rows, err := s.db.Query(queryListPlugins)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var plugins []PluginRecord
+	for rows.Next() {
+		var rec PluginRecord
+		if err := rec.Scan(rows); err != nil {
+			return nil, err
+		}
+		plugins = append(plugins, rec)
+	}
+	return plugins, rows.Err()
+}
+
+// GetPluginByID retrieves a single installed plugin record by its ID.
+func (s *Store) GetPluginByID(id string) (*PluginRecord, error) {
+	row := s.db.QueryRow(queryGetPluginByID, id)
+	var rec PluginRecord
+	if err := rec.Scan(row); err != nil {
+		return nil, err
+	}
+	return &rec, nil
 }

@@ -31,6 +31,7 @@ import { SessionList } from '../components/SessionList';
 import { SessionDetail } from '../components/SessionDetail';
 import { CallsTable } from '../components/CallsTable';
 import { AuditView } from '../components/AuditView';
+import { PluginStoreView } from '../components/PluginStoreView';
 import { CallModal } from '../components/CallModal';
 
 export default function DashboardPage() {
@@ -546,6 +547,12 @@ export default function DashboardPage() {
           stats={globalStats}
           onSelectCall={setSelectedCall}
           onNavigateToSession={handleJumpToSession}
+        />
+      )}
+
+      {currentView === 'plugins' && (
+        <PluginStoreView
+          onNavigateToAudit={() => handleNavigateView('audit')}
         />
       )}
 

@@ -48,6 +48,7 @@ Chakshu records and audits this in one secure, local place.
 - **Token & Cost Intelligence**: Measures real `input_tokens` and `output_tokens` directly from assistant API logs, displaying prompt vs completion breakdown, API-measured vs estimated badges, and model-specific API pricing.
 - **Safety & Security Audit**: Real-time anomaly detection for destructive shell commands, credential leaks, remote script execution (`curl | bash`), and path traversal.
 - **MCP & Skill Auditing**: Catalog local MCP server configurations and agent skills, including credential, package, integrity, and prompt injection findings.
+- **Installed Plugin Store**: Passive multi-agent plugin discovery (Antigravity, Claude Code, Gemini CLI, Cursor), bundle capability inspection (Skills, Rules, MCP, Hooks), static audit for dangerous hooks, and interactive App-Store dashboard.
 - **Policy & Incident Response**: Evaluate activity against security policies, track incidents, inspect agent processes, and use validated terminate/kill/pause/resume controls.
 - **Scoped vs Global Metrics**: Toggle between single-session deep dive KPIs and global system rollups with the *"Reset to All Sessions"* control.
 - **Client-Side Hash Routing**: Deep-link support (`#/sessions/:id/:subtab`, `#/calls`, `#/audit`) that survives page reloads on static file servers.
@@ -132,6 +133,12 @@ To clear recorded calls and reset file offsets:
 # Skills Supply-Chain: verify SKILL.md SHA-256 hashes & prompt-injection directives
 ./chakshu audit-skills
 
+# Installed Plugin Store: catalog installed agent plugins and bundle capabilities
+./chakshu plugins
+
+# Audit Plugins: verify plugin hooks, credentials, and cryptographic integrity
+./chakshu audit-plugins
+
 # List tracked incidents and discover running agent processes
 ./chakshu incidents
 ./chakshu ps
@@ -195,6 +202,7 @@ internal/
   ├── audit/          security and safety risk detection and event chaining
   ├── incident/       incident lifecycle, agent process discovery, and kill switch
   ├── mcp/            local MCP configuration discovery and auditing
+  ├── plugin/         installed agent plugin discovery and supply-chain auditing
   ├── policy/         security policy schema and evaluation engine
   ├── skill/          local agent skill catalog and security auditing
   ├── event/          ToolCall record definition
@@ -208,7 +216,7 @@ internal/
   └── watcher/        incremental transcript tailing
 web/                  Next.js + TypeScript + Tailwind web dashboard
   ├── app/            pages, layout, and global CSS design system (dark/light themes)
-  ├── components/     Header, MetricsBar, SessionList, SessionDetail, TraceList, CallsTable, AuditView, CallModal
+  ├── components/     Header, MetricsBar, SessionList, SessionDetail, TraceList, CallsTable, AuditView, PluginStoreView, CallModal
   └── lib/            API client, TypeScript types, formatters, and client hash router
 ```
 
@@ -230,10 +238,11 @@ web/                  Next.js + TypeScript + Tailwind web dashboard
 - [x] Auto-generated session titles from user prompts
 - [x] Active session detection with 5-minute calibration
 - [x] Next.js + React web dashboard with embedded static distribution (`chakshu ui`)
-- [x] Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/audit`) & deep link sharing
+- [x] Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/audit`, `#/plugins`) & deep link sharing
 - [x] Scoped vs Global KPI metrics switcher
 - [x] Per-call model tracking & session-level model-wise telemetry analysis
 - [x] Dark and Light theme toggle
+- [x] Installed Plugin Store & Supply-Chain Discovery Catalog
 - [ ] Snapshot files before agent edits
 - [ ] `chakshu rollback <id>` (manual, user-triggered rollback)
 

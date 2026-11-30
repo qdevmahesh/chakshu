@@ -14,6 +14,7 @@ import {
   Radio,
   Server,
   Layers,
+  Package,
   Check,
 } from 'lucide-react';
 import { ChakshuIcon } from './ChakshuIcon';
@@ -100,6 +101,13 @@ export const Header: React.FC<HeaderProps> = ({
             title="Security anomalies and safety risks"
           >
             <ShieldAlert size={14} /> Security Audit
+          </button>
+          <button
+            className={`nav-tab-btn ${currentView === 'plugins' ? 'active' : ''}`}
+            onClick={() => onNavigate('plugins')}
+            title="Installed agent plugins and store inventory"
+          >
+            <Package size={14} /> Plugins
           </button>
         </nav>
 

@@ -1,6 +1,6 @@
 'use client';
 
-export type MainView = 'sessions' | 'calls' | 'audit';
+export type MainView = 'sessions' | 'calls' | 'audit' | 'plugins';
 export type SessionSubTab = 'trace' | 'metrics' | 'files' | 'security';
 
 export interface RouteState {
@@ -24,6 +24,9 @@ export function parseHash(hashStr: string): RouteState {
   if (primary === 'audit') {
     return { view: 'audit' };
   }
+  if (primary === 'plugins') {
+    return { view: 'plugins' };
+  }
   if (primary === 'sessions') {
     const sessionId = parts[1];
     const subtabRaw = parts[2];
@@ -43,6 +46,9 @@ export function formatHash(state: RouteState): string {
   }
   if (state.view === 'audit') {
     return '#/audit';
+  }
+  if (state.view === 'plugins') {
+    return '#/plugins';
   }
   if (state.view === 'sessions') {
     if (state.sessionId) {

@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Installed Plugin Store & Supply-Chain Discovery Catalog (`internal/plugin`): passive multi-agent plugin discovery (Antigravity, Claude Code, Gemini CLI, Cursor), manifest parsing (`plugin.json`, `gemini-extension.json`, `.claude-plugin/plugin.json`), bundled capability inspection (Skills, Rules, MCP, Hooks), and static security auditing.
+- CLI subcommands `chakshu plugins` and `chakshu audit-plugins` for terminal inventory and integrity audits.
+- SQLite `plugin_inventory` persistence table with automated schema migrations.
+- REST API endpoints `/api/plugins` and `/api/plugins/detail`.
+- Interactive App-Store web dashboard (`web/components/PluginStoreView.tsx`) with search, agent/trust/capability filters, and deep-dive inspection modals.
+- Verified sample plugins under `.agents/plugins/` (Developer Toolkit, Security Sentinel, Gemini Code Assist, Claude Git Companion).
 - Complete open-source governance suite (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `GOVERNANCE.md`, `ARCHITECTURE.md`, `ROADMAP.md`).
 - Multi-agent specifications for OpenAI Codex, Claude Code (`CLAUDE.md`), Cursor IDE (`.cursor/rules/`), and GitHub Copilot (`.github/copilot-instructions.md`).
 - Structured `.agents/` directory containing role definitions, reusable skills, guardrails, and operational workflows.

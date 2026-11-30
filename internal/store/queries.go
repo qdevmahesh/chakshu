@@ -91,6 +91,30 @@ CREATE TABLE IF NOT EXISTS skill_inventory (
   findings TEXT,
   discovered_at TEXT,
   last_seen_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS plugin_inventory (
+  id TEXT PRIMARY KEY,
+  plugin_name TEXT,
+  display_name TEXT,
+  version TEXT,
+  author TEXT,
+  description TEXT,
+  agent TEXT,
+  manifest_path TEXT,
+  install_path TEXT,
+  enabled INTEGER DEFAULT 1,
+  trust_status TEXT,
+  skills_count INTEGER DEFAULT 0,
+  mcp_servers_count INTEGER DEFAULT 0,
+  rules_count INTEGER DEFAULT 0,
+  hooks_count INTEGER DEFAULT 0,
+  capabilities TEXT,
+  findings_count INTEGER DEFAULT 0,
+  findings TEXT,
+  sha256_hash TEXT,
+  discovered_at TEXT,
+  last_seen_at TEXT
 );`
 
 	ddlIndices = `
@@ -102,7 +126,9 @@ CREATE INDEX IF NOT EXISTS idx_sec_events_session ON security_events(session_id)
 CREATE INDEX IF NOT EXISTS idx_sec_events_severity ON security_events(severity);
 CREATE INDEX IF NOT EXISTS idx_sec_events_ts ON security_events(timestamp);
 CREATE INDEX IF NOT EXISTS idx_incidents_session ON incidents(session_id);
-CREATE INDEX IF NOT EXISTS idx_incidents_severity ON incidents(severity);`
+CREATE INDEX IF NOT EXISTS idx_incidents_severity ON incidents(severity);
+CREATE INDEX IF NOT EXISTS idx_plugins_agent ON plugin_inventory(agent);
+CREATE INDEX IF NOT EXISTS idx_plugins_trust ON plugin_inventory(trust_status);`
 )
 
 // Standard SQL queries for tool calls.
@@ -275,4 +301,46 @@ ON CONFLICT(id) DO UPDATE SET
 	queryListSkills = `
 SELECT id, skill_name, manifest_path, sha256_hash, trust_status, findings_count, COALESCE(findings, ''), discovered_at, last_seen_at
 FROM skill_inventory ORDER BY skill_name ASC;`
+
+	queryUpsertPlugin = `
+INSERT INTO plugin_inventory (
+	id, plugin_name, display_name, version, author, description, agent,
+	manifest_path, install_path, enabled, trust_status, skills_count,
+	mcp_servers_count, rules_count, hooks_count, capabilities, findings_count,
+	findings, sha256_hash, discovered_at, last_seen_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+	plugin_name = excluded.plugin_name,
+	display_name = excluded.display_name,
+	version = excluded.version,
+	author = excluded.author,
+	description = excluded.description,
+	agent = excluded.agent,
+	manifest_path = excluded.manifest_path,
+	install_path = excluded.install_path,
+	enabled = excluded.enabled,
+	trust_status = excluded.trust_status,
+	skills_count = excluded.skills_count,
+	mcp_servers_count = excluded.mcp_servers_count,
+	rules_count = excluded.rules_count,
+	hooks_count = excluded.hooks_count,
+	capabilities = excluded.capabilities,
+	findings_count = excluded.findings_count,
+	findings = excluded.findings,
+	sha256_hash = excluded.sha256_hash,
+	last_seen_at = excluded.last_seen_at;`
+
+	queryListPlugins = `
+SELECT id, plugin_name, display_name, version, author, description, agent,
+	manifest_path, install_path, enabled, trust_status, skills_count,
+	mcp_servers_count, rules_count, hooks_count, COALESCE(capabilities, ''),
+	findings_count, COALESCE(findings, ''), sha256_hash, discovered_at, last_seen_at
+FROM plugin_inventory ORDER BY display_name ASC;`
+
+	queryGetPluginByID = `
+SELECT id, plugin_name, display_name, version, author, description, agent,
+	manifest_path, install_path, enabled, trust_status, skills_count,
+	mcp_servers_count, rules_count, hooks_count, COALESCE(capabilities, ''),
+	findings_count, COALESCE(findings, ''), sha256_hash, discovered_at, last_seen_at
+FROM plugin_inventory WHERE id = ?;`
 )

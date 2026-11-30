@@ -207,3 +207,34 @@ export interface AgentProcess {
   name: string;
   command: string;
 }
+
+export interface PluginCapabilities {
+  skills: string[];
+  rules: string[];
+  mcp_servers: string[];
+  hooks: string[];
+}
+
+export interface PluginRecord {
+  id: string;
+  plugin_name: string;
+  display_name: string;
+  version: string;
+  author: string;
+  description: string;
+  agent: string;
+  manifest_path: string;
+  install_path: string;
+  enabled: boolean;
+  trust_status: 'verified' | 'flagged' | 'untrusted';
+  skills_count: number;
+  mcp_servers_count: number;
+  rules_count: number;
+  hooks_count: number;
+  capabilities: string; // JSON string of PluginCapabilities
+  findings_count: number;
+  findings?: string[];
+  sha256_hash: string;
+  discovered_at: string;
+  last_seen_at: string;
+}

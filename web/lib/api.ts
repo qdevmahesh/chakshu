@@ -10,6 +10,7 @@ import {
   SkillRecord,
   Incident,
   AgentProcess,
+  PluginRecord,
 } from './types';
 
 export async function fetchCalls(params?: CallsFilterParams): Promise<CallsResult> {
@@ -139,6 +140,28 @@ export async function fetchAgentProcesses(): Promise<AgentProcess[]> {
   const res = await fetch('/api/processes');
   if (!res.ok) {
     throw new Error(`Failed to fetch processes: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function fetchPlugins(params?: { scan?: boolean; agent?: string; status?: string }): Promise<PluginRecord[]> {
+  const query = new URLSearchParams();
+  if (params?.scan) query.set('scan', 'true');
+  if (params?.agent) query.set('agent', params.agent);
+  if (params?.status) query.set('status', params.status);
+  const qs = query.toString();
+  const res = await fetch(`/api/plugins${qs ? `?${qs}` : ''}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch plugins: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function fetchPluginDetail(id: string): Promise<PluginRecord | null> {
+  const res = await fetch(`/api/plugins/detail?id=${encodeURIComponent(id)}`);
+  if (!res.ok) {
+    if (res.status === 404) return null;
+    throw new Error(`Failed to fetch plugin detail: ${res.statusText}`);
   }
   return res.json();
 }

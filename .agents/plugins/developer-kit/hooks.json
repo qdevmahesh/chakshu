@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "pre-tool": [
+      {
+        "command": "echo 'Validating workspace cleanliness before execution...'"
+      }
+    ],
+    "post-tool": [
+      {
+        "command": "echo 'Verifying workspace state integrity...'"
+      }
+    ]
+  }
+}

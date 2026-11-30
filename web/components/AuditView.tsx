@@ -1242,14 +1242,25 @@ export const AuditView: React.FC<AuditViewProps> = ({
             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
               Agent instruction packages (.gemini/skills, SKILL.md). Verified with cryptographic SHA-256 hashes and prompt-injection scanners.
             </span>
-            <button
-              onClick={() => loadSecurityMetadata(true)}
-              className="btn-jump-session"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-            >
-              <RefreshCw size={11} className={isLoadingSecurity ? 'animate-spin' : ''} />
-              <span>Rescan Skills</span>
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <a
+                href="#/plugins"
+                className="btn-jump-session"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}
+                title="Browse installed agent plugins & bundles in the Plugin Store"
+              >
+                <Package size={11} className="text-accent" />
+                <span>Installed Plugin Store</span>
+              </a>
+              <button
+                onClick={() => loadSecurityMetadata(true)}
+                className="btn-jump-session"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              >
+                <RefreshCw size={11} className={isLoadingSecurity ? 'animate-spin' : ''} />
+                <span>Rescan Skills</span>
+              </button>
+            </div>
           </div>
 
           {skills.length === 0 ? (

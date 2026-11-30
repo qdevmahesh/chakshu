@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"chakshu/internal/event"
 	"chakshu/internal/exporter"
 	"chakshu/internal/formatter"
+	"chakshu/internal/plugin"
 	"chakshu/internal/stats"
 	"chakshu/internal/store"
 )
@@ -178,5 +180,45 @@ func TestStatsAndAuditIntegration(t *testing.T) {
 	}
 	if !strings.Contains(jsonBuf.String(), `"agent": "gemini"`) || !strings.Contains(jsonBuf.String(), `"agent": "codex"`) {
 		t.Errorf("ExportJSON output unexpected:\n%s", jsonBuf.String())
+	}
+}
+
+func TestPluginsCLIIntegration(t *testing.T) {
+	tmpDir := t.TempDir()
+	dbPath := filepath.Join(tmpDir, "test_plugins.db")
+	st, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	// Create mock plugin
+	pDir := filepath.Join(tmpDir, ".agents", "plugins", "cli-test-plugin")
+	_ = os.MkdirAll(pDir, 0755)
+	mfContent := `{
+		"name": "cli-test-plugin",
+		"display_name": "CLI Test Plugin",
+		"version": "1.0.0",
+		"description": "Plugin for testing CLI discovery"
+	}`
+	_ = os.WriteFile(filepath.Join(pDir, "plugin.json"), []byte(mfContent), 0644)
+
+	plugins, err := plugin.ScanAndCatalogPlugins(st, tmpDir)
+	if err != nil {
+		t.Fatalf("ScanAndCatalogPlugins failed: %v", err)
+	}
+	if len(plugins) != 1 {
+		t.Fatalf("expected 1 plugin, got %d", len(plugins))
+	}
+	if plugins[0].DisplayName != "CLI Test Plugin" {
+		t.Errorf("expected DisplayName 'CLI Test Plugin', got %q", plugins[0].DisplayName)
+	}
+
+	fromDB, err := st.ListPlugins()
+	if err != nil {
+		t.Fatalf("ListPlugins failed: %v", err)
+	}
+	if len(fromDB) != 1 {
+		t.Fatalf("expected 1 plugin in DB, got %d", len(fromDB))
 	}
 }

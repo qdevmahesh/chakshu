@@ -26,6 +26,8 @@ cd web && npx tsc --noEmit && npm run build && cd ..
 ./chakshu logs 20
 ./chakshu stats
 ./chakshu audit
+./chakshu plugins
+./chakshu audit-plugins
 ./chakshu ui
 ```
 
@@ -39,6 +41,7 @@ cd web && npx tsc --noEmit && npm run build && cd ..
 - `internal/store/`: SQLite storage (`modernc.org/sqlite`, zero CGO).
 - `internal/audit/`: Anomaly detection rules (`audit.go`) and chain correlation (`chainer.go`).
 - `internal/incident/`: Process discovery and emergency controls.
+- `internal/plugin/`: Installed agent plugin discovery, bundle capability cataloging, and supply-chain auditing.
 - `internal/ui/`: Embedded dashboard server serving Next.js static build from `dist/`.
 - `web/`: Next.js 16 + React 19 + TypeScript dashboard. Statically exported to `internal/ui/dist/`.
 

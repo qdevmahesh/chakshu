@@ -20,6 +20,7 @@ import (
 	"chakshu/internal/incident"
 	"chakshu/internal/mcp"
 	"chakshu/internal/pidfile"
+	"chakshu/internal/plugin"
 	"chakshu/internal/skill"
 	"chakshu/internal/stats"
 	"chakshu/internal/store"
@@ -448,6 +449,66 @@ func Handler(st *store.Store) http.Handler {
 			skills, _ = skill.ScanAndCatalogSkills(st, cwd)
 		}
 		writeJSON(w, skills)
+	})
+
+	// API: cataloged installed agent plugins and capabilities
+	mux.HandleFunc("/api/plugins", func(w http.ResponseWriter, r *http.Request) {
+		cwd, _ := os.Getwd()
+		if r.URL.Query().Get("scan") == "true" {
+			_, _ = plugin.ScanAndCatalogPlugins(st, cwd)
+		}
+		plugins, err := st.ListPlugins()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if len(plugins) == 0 {
+			// Auto-scan once if empty
+			plugins, _ = plugin.ScanAndCatalogPlugins(st, cwd)
+		}
+		agentFilter := r.URL.Query().Get("agent")
+		statusFilter := r.URL.Query().Get("status")
+		if agentFilter != "" || statusFilter != "" {
+			var filtered []store.PluginRecord
+			for _, p := range plugins {
+				if agentFilter != "" && !strings.EqualFold(p.Agent, agentFilter) {
+					continue
+				}
+				if statusFilter == "enabled" && !p.Enabled {
+					continue
+				}
+				if statusFilter == "disabled" && p.Enabled {
+					continue
+				}
+				if statusFilter == "verified" && p.TrustStatus != "verified" {
+					continue
+				}
+				if statusFilter == "flagged" && p.TrustStatus != "flagged" {
+					continue
+				}
+				if statusFilter == "untrusted" && p.TrustStatus != "untrusted" {
+					continue
+				}
+				filtered = append(filtered, p)
+			}
+			plugins = filtered
+		}
+		writeJSON(w, plugins)
+	})
+
+	// API: get detailed installed plugin by ID
+	mux.HandleFunc("/api/plugins/detail", func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id")
+		if id == "" {
+			http.Error(w, "missing plugin id parameter", http.StatusBadRequest)
+			return
+		}
+		p, err := st.GetPluginByID(id)
+		if err != nil {
+			http.Error(w, "plugin not found", http.StatusNotFound)
+			return
+		}
+		writeJSON(w, p)
 	})
 
 	// API: security incidents lifecycle management

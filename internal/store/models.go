@@ -276,6 +276,56 @@ func (r *SkillRecord) Scan(scanner RowScanner) error {
 	return nil
 }
 
+// PluginRecord models an entry in the installed plugin store inventory.
+type PluginRecord struct {
+	ID              string    `json:"id" db:"id"`
+	PluginName      string    `json:"plugin_name" db:"plugin_name"`
+	DisplayName     string    `json:"display_name" db:"display_name"`
+	Version         string    `json:"version" db:"version"`
+	Author          string    `json:"author" db:"author"`
+	Description     string    `json:"description" db:"description"`
+	Agent           string    `json:"agent" db:"agent"`
+	ManifestPath    string    `json:"manifest_path" db:"manifest_path"`
+	InstallPath     string    `json:"install_path" db:"install_path"`
+	Enabled         bool      `json:"enabled" db:"enabled"`
+	TrustStatus     string    `json:"trust_status" db:"trust_status"`
+	SkillsCount     int       `json:"skills_count" db:"skills_count"`
+	MCPServersCount int       `json:"mcp_servers_count" db:"mcp_servers_count"`
+	RulesCount      int       `json:"rules_count" db:"rules_count"`
+	HooksCount      int       `json:"hooks_count" db:"hooks_count"`
+	Capabilities    string    `json:"capabilities" db:"capabilities"`
+	FindingsCount   int       `json:"findings_count" db:"findings_count"`
+	Findings        []string  `json:"findings" db:"findings"`
+	SHA256Hash      string    `json:"sha256_hash" db:"sha256_hash"`
+	DiscoveredAt    time.Time `json:"discovered_at" db:"discovered_at"`
+	LastSeenAt      time.Time `json:"last_seen_at" db:"last_seen_at"`
+}
+
+// Scan scans a row into the PluginRecord.
+func (r *PluginRecord) Scan(scanner RowScanner) error {
+	var enabledInt int
+	var discStr, lastStr, findingsStr string
+	if err := scanner.Scan(
+		&r.ID, &r.PluginName, &r.DisplayName, &r.Version, &r.Author, &r.Description,
+		&r.Agent, &r.ManifestPath, &r.InstallPath, &enabledInt, &r.TrustStatus,
+		&r.SkillsCount, &r.MCPServersCount, &r.RulesCount, &r.HooksCount,
+		&r.Capabilities, &r.FindingsCount, &findingsStr, &r.SHA256Hash,
+		&discStr, &lastStr,
+	); err != nil {
+		return err
+	}
+	r.Enabled = (enabledInt != 0)
+	r.DiscoveredAt, _ = time.Parse(time.RFC3339Nano, discStr)
+	r.LastSeenAt, _ = time.Parse(time.RFC3339Nano, lastStr)
+	if findingsStr != "" && findingsStr != "null" {
+		_ = json.Unmarshal([]byte(findingsStr), &r.Findings)
+	}
+	if r.Findings == nil {
+		r.Findings = []string{}
+	}
+	return nil
+}
+
 // Row represents grouped count results (e.g., CountBy agent, tool, model).
 type Row struct {
 	Key string `json:"key" db:"key"`

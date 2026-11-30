@@ -26,6 +26,7 @@ import (
 	"chakshu/internal/incident"
 	"chakshu/internal/mcp"
 	"chakshu/internal/pidfile"
+	"chakshu/internal/plugin"
 	"chakshu/internal/skill"
 	"chakshu/internal/stats"
 	"chakshu/internal/store"
@@ -48,6 +49,8 @@ func printUsage(w io.Writer) {
   audit [--session ID] [--agent NAME] [--level low|medium|high|critical] [--limit N]
   audit-mcp                   audit local MCP configuration manifests & secrets
   audit-skills                audit local skill packages & prompt injection indicators
+  plugins                     catalog installed agent plugins and bundled capabilities
+  audit-plugins               audit installed plugins for dangerous hooks and injection vectors
   incidents                   list active and resolved security incidents
   ps                          discover running AI agent processes (Claude, Codex, Gemini)
   kill <pid> [action]         emergency kill switch with safety validation (action: terminate|kill|pause|resume)
@@ -483,6 +486,78 @@ func main() {
 			fmt.Printf("  • %-24s %-12s sha256:%s (%s)\n", sk.SkillName, statusTag, hashPreview, sk.ManifestPath)
 			if sk.FindingsCount > 0 {
 				fmt.Printf("    ↳ Warning: %d security/prompt-injection findings detected\n", sk.FindingsCount)
+			}
+		}
+
+	case "plugins":
+		cwd, _ := os.Getwd()
+		plugins, err := plugin.ScanAndCatalogPlugins(st, cwd)
+		if err != nil {
+			log.Fatalf("chakshu plugins failed: %v", err)
+		}
+		if len(plugins) == 0 {
+			fmt.Println("chakshu: no installed agent plugins found in workspace or global plugin directories")
+			return
+		}
+		fmt.Printf("🔌 INSTALLED AGENT PLUGINS (%d):\n", len(plugins))
+		w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		fmt.Fprintln(w, "  NAME\tAGENT\tVERSION\tSTATUS\tTRUST\tSKILLS\tMCP\tHOOKS\tLOCATION")
+		for _, p := range plugins {
+			statusTag := "ENABLED"
+			if !p.Enabled {
+				statusTag = "DISABLED"
+			}
+			trustTag := "✓ VERIFIED"
+			if p.TrustStatus == "untrusted" {
+				trustTag = "🚨 UNTRUSTED"
+			} else if p.TrustStatus == "flagged" {
+				trustTag = "⚠️ FLAGGED"
+			}
+			dispName := p.DisplayName
+			if dispName == "" {
+				dispName = p.PluginName
+			}
+			ver := p.Version
+			if ver == "" {
+				ver = "latest"
+			}
+			fmt.Fprintf(w, "  %s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%s\n",
+				dispName, p.Agent, ver, statusTag, trustTag,
+				p.SkillsCount, p.MCPServersCount, p.HooksCount, p.InstallPath)
+		}
+		w.Flush()
+
+	case "audit-plugins":
+		cwd, _ := os.Getwd()
+		plugins, err := plugin.ScanAndCatalogPlugins(st, cwd)
+		if err != nil {
+			log.Fatalf("chakshu audit-plugins failed: %v", err)
+		}
+		if len(plugins) == 0 {
+			fmt.Println("chakshu: no installed agent plugins found in workspace or global plugin directories")
+			return
+		}
+		fmt.Printf("🛡️ AUDITED %d INSTALLED AGENT PLUGINS:\n", len(plugins))
+		for _, p := range plugins {
+			trustTag := "✓ VERIFIED"
+			if p.TrustStatus == "untrusted" {
+				trustTag = "🚨 UNTRUSTED"
+			} else if p.TrustStatus == "flagged" {
+				trustTag = "⚠️ FLAGGED"
+			}
+			hashPreview := p.SHA256Hash
+			if len(hashPreview) > 12 {
+				hashPreview = hashPreview[:12] + "..."
+			}
+			dispName := p.DisplayName
+			if dispName == "" {
+				dispName = p.PluginName
+			}
+			fmt.Printf("  • %-24s [%s] %-12s sha256:%s (%s)\n", dispName, p.Agent, trustTag, hashPreview, p.ManifestPath)
+			if p.FindingsCount > 0 {
+				for _, finding := range p.Findings {
+					fmt.Printf("    ↳ Alert: %s\n", finding)
+				}
 			}
 		}
 
