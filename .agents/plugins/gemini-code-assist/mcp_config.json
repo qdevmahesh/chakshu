@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "gemini-analyzer": {
-      "command": "node",
-      "args": ["gemini-analyzer.js"]
-    }
-  }
-}

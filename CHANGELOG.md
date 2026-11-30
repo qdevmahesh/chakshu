@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SQLite `plugin_inventory` persistence table with automated schema migrations.
 - REST API endpoints `/api/plugins` and `/api/plugins/detail`.
 - Interactive App-Store web dashboard (`web/components/PluginStoreView.tsx`) with search, agent/trust/capability filters, and deep-dive inspection modals.
-- Verified sample plugins under `.agents/plugins/` (Developer Toolkit, Security Sentinel, Gemini Code Assist, Claude Git Companion).
+- Multi-agent plugin discovery and supply-chain auditing across Antigravity, Claude Code, Gemini CLI, and Cursor ecosystems.
 - Complete open-source governance suite (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `GOVERNANCE.md`, `ARCHITECTURE.md`, `ROADMAP.md`).
 - Multi-agent specifications for OpenAI Codex, Claude Code (`CLAUDE.md`), Cursor IDE (`.cursor/rules/`), and GitHub Copilot (`.github/copilot-instructions.md`).
 - Structured `.agents/` directory containing role definitions, reusable skills, guardrails, and operational workflows.

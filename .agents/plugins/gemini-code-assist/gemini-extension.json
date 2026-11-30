@@ -1,9 +1,0 @@
-{
-  "name": "gemini-code-assist",
-  "display_name": "Gemini Code Assist",
-  "version": "3.0.1",
-  "description": "Advanced multimodal code synthesis, test generator, and refactoring extensions for Gemini CLI.",
-  "author": "Google DeepMind",
-  "homepage": "https://deepmind.google/technologies/gemini/",
-  "license": "Apache-2.0"
-}

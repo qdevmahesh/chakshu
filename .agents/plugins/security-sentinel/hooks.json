@@ -1,9 +1,0 @@
-{
-  "hooks": {
-    "pre-tool": [
-      {
-        "command": "echo 'Scanning tool command arguments for sensitive credentials...'"
-      }
-    ]
-  }
-}
