@@ -241,10 +241,37 @@ export interface MemoryTrajectoryPoint {
   call_id: string;
   timestamp: string;
   tool: string;
+  target?: string;
   turn_tokens: number;
   cumulative_tokens: number;
   is_spike: boolean;
   spike_reason?: string;
+}
+
+export interface ContextFileEntry {
+  path: string;
+  tokens: number;
+  read_count: number;
+  redundant_tokens: number;
+  first_turn: number;
+  last_turn: number;
+}
+
+export interface MemoryMutation {
+  step_index: number;
+  call_id: string;
+  timestamp: string;
+  tool: string;
+  target_path: string;
+  action: 'created' | 'updated' | 'deleted' | string;
+}
+
+export interface CompactionEvent {
+  step_index: number;
+  timestamp: string;
+  before_tokens: number;
+  after_tokens: number;
+  dropped_tokens: number;
 }
 
 export interface MemoryComposition {
@@ -264,7 +291,14 @@ export interface MemoryBankItem {
   name: string;
   source_path: string;
   scope: 'workspace' | 'global' | string;
+  memory_tier?: 'user_preference' | 'short_term' | 'workspace_rule' | string;
   agent_target: string;
+  activation_mode?: 'always_on' | 'conditional' | 'manual' | string;
+  globs?: string[];
+  description?: string;
+  sections?: string[];
+  content_preview?: string;
+  applies_to_session?: boolean;
   token_count: number;
   line_count: number;
   token_tax_per_100_turns: number;
@@ -280,9 +314,15 @@ export interface SessionMemoryDetail {
   trajectory?: MemoryTrajectoryPoint[];
   composition?: MemoryComposition;
   bloat_hotspots?: MemoryTrajectoryPoint[];
+  files_in_context?: ContextFileEntry[];
+  redundant_read_tokens?: number;
+  memory_mutations?: MemoryMutation[];
+  compaction_events?: CompactionEvent[];
   persistent_rules?: MemoryBankItem[];
   total_rule_tokens: number;
   total_rule_tax_usd: number;
+  conflicts?: string[];
+  recommendations?: string[];
 }
 
 export interface GlobalMemoryOverview {
@@ -293,6 +333,9 @@ export interface GlobalMemoryOverview {
   flagged_memory_files: number;
   active_processes_count: number;
   total_process_rss_mb: number;
+  conflicts?: string[];
+  tier_counts?: Record<string, number>;
+  tier_tokens?: Record<string, number>;
 }
 
 export interface PluginCapabilities {

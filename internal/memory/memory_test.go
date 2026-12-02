@@ -237,3 +237,137 @@ func TestEmptySessionContextSerialization(t *testing.T) {
 		t.Errorf("trajectory should not serialize to null: %s", raw)
 	}
 }
+
+func TestExpandedDiscoveryAndHierarchy(t *testing.T) {
+	ws := t.TempDir()
+	home := t.TempDir()
+
+	// Workspace conditional cursor rule with frontmatter & secret literal
+	cursorDir := filepath.Join(ws, ".cursor", "rules")
+	_ = os.MkdirAll(cursorDir, 0o755)
+	_ = os.WriteFile(filepath.Join(cursorDir, "go.mdc"), []byte("---\ndescription: Go conventions\nglobs: \"*.go, go.mod\"\nalwaysApply: false\n---\n# Go Rules\nUse gofmt.\nToken: ghp_123456789012345678901234567890123456\n"), 0o644)
+
+	// Global user preference
+	gemDir := filepath.Join(home, ".gemini")
+	_ = os.MkdirAll(gemDir, 0o755)
+	_ = os.WriteFile(filepath.Join(gemDir, "GEMINI.md"), []byte("# Global Prefs\nPrefer concise replies."), 0o644)
+
+	// Global Claude auto-memory (short_term)
+	autoMemDir := filepath.Join(home, ".claude", "projects", "my-repo", "memory")
+	_ = os.MkdirAll(autoMemDir, 0o755)
+	_ = os.WriteFile(filepath.Join(autoMemDir, "MEMORY.md"), []byte("# Learned Facts\nTests use t.TempDir()."), 0o644)
+
+	items, err := DiscoverMemoryBank(ws, home)
+	if err != nil {
+		t.Fatalf("DiscoverMemoryBank failed: %v", err)
+	}
+	if len(items) != 3 {
+		t.Fatalf("expected 3 discovered items, got %d", len(items))
+	}
+
+	byName := map[string]MemoryBankItem{}
+	for _, it := range items {
+		byName[it.Name] = it
+	}
+
+	goRule := byName["go.mdc"]
+	if goRule.MemoryTier != "workspace_rule" {
+		t.Errorf("expected workspace_rule tier, got %s", goRule.MemoryTier)
+	}
+	if goRule.ActivationMode != "conditional" || len(goRule.Globs) != 2 {
+		t.Errorf("expected conditional with 2 globs, got %s (%v)", goRule.ActivationMode, goRule.Globs)
+	}
+	if len(goRule.Sections) == 0 || goRule.Sections[0] != "Go Rules" {
+		t.Errorf("expected section 'Go Rules', got %v", goRule.Sections)
+	}
+	if strings.Contains(goRule.ContentPreview, "ghp_1234") || !strings.Contains(goRule.ContentPreview, "[SECRET:REDACTED]") {
+		t.Errorf("expected secret to be redacted in ContentPreview, got %q", goRule.ContentPreview)
+	}
+
+	if byName["GEMINI.md"].MemoryTier != "user_preference" {
+		t.Errorf("expected user_preference tier for GEMINI.md, got %s", byName["GEMINI.md"].MemoryTier)
+	}
+	if byName["MEMORY.md"].MemoryTier != "short_term" {
+		t.Errorf("expected short_term tier for MEMORY.md, got %s", byName["MEMORY.md"].MemoryTier)
+	}
+
+	counts, _ := ComputeTierSummary(items)
+	if counts["workspace_rule"] != 1 || counts["user_preference"] != 1 || counts["short_term"] != 1 {
+		t.Errorf("unexpected tier counts: %v", counts)
+	}
+}
+
+func TestAnalyzeSessionWorkingContext(t *testing.T) {
+	now := time.Now()
+	bigOut := strings.Repeat("line of code in big file\n", 1500)
+	calls := []event.ToolCall{
+		{
+			ID:           "c1",
+			Agent:        "claude-code",
+			Model:        "claude-3-5-sonnet",
+			Tool:         "read_file",
+			Kind:         "tool",
+			Input:        `{"path":"internal/big.go"}`,
+			Output:       bigOut,
+			Timestamp:    now.Add(1 * time.Second),
+			InputTokens:  5000,
+			OutputTokens: 9000,
+		},
+		{
+			ID:           "c2",
+			Agent:        "claude-code",
+			Model:        "claude-3-5-sonnet",
+			Tool:         "read_file",
+			Kind:         "tool",
+			Input:        `{"path":"internal/big.go"}`,
+			Output:       bigOut,
+			Timestamp:    now.Add(2 * time.Second),
+			InputTokens:  15000,
+			OutputTokens: 500,
+		},
+		{
+			ID:           "c3",
+			Agent:        "claude-code",
+			Model:        "claude-3-5-sonnet",
+			Tool:         "edit_file",
+			Kind:         "tool",
+			Input:        `{"path":"CLAUDE.md"}`,
+			Timestamp:    now.Add(3 * time.Second),
+			InputTokens:  8000, // Compaction drop from 15000 -> 8000
+			OutputTokens: 200,
+		},
+	}
+
+	detail := AnalyzeSessionWorkingContext(calls, 1000)
+
+	if len(detail.FilesInContext) != 1 || detail.FilesInContext[0].ReadCount != 2 {
+		t.Fatalf("expected 1 file read twice, got %+v", detail.FilesInContext)
+	}
+	if detail.RedundantReadTokens <= 0 {
+		t.Errorf("expected redundant read tokens > 0, got %d", detail.RedundantReadTokens)
+	}
+	if len(detail.MemoryMutations) != 1 || detail.MemoryMutations[0].TargetPath != "CLAUDE.md" {
+		t.Errorf("expected 1 memory mutation for CLAUDE.md, got %+v", detail.MemoryMutations)
+	}
+	if len(detail.CompactionEvents) != 1 || detail.CompactionEvents[0].DroppedTokens != 7000 {
+		t.Errorf("expected 1 compaction event dropping 7000 tokens, got %+v", detail.CompactionEvents)
+	}
+	if len(detail.BloatHotspots) == 0 || detail.BloatHotspots[0].Target != "internal/big.go" {
+		t.Errorf("expected bloat hotspot with target internal/big.go, got %+v", detail.BloatHotspots)
+	}
+	if len(detail.Recommendations) == 0 {
+		t.Errorf("expected actionable recommendations, got 0")
+	}
+}
+
+func TestAuditCrossMemoryConflictsPackageManager(t *testing.T) {
+	tempDir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(tempDir, "AGENTS.md"), []byte("Always use pnpm for installs."), 0o644)
+	_ = os.WriteFile(filepath.Join(tempDir, "CLAUDE.md"), []byte("Always use npm for installs."), 0o644)
+
+	items, _ := DiscoverMemoryBank(tempDir, "")
+	conflicts := AuditCrossMemoryConflicts(items)
+	if len(conflicts) == 0 {
+		t.Errorf("expected package manager conflict, got 0")
+	}
+}

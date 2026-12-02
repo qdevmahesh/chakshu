@@ -1,6 +1,6 @@
 'use client';
 
-export type MainView = 'sessions' | 'calls' | 'skills' | 'approvals' | 'audit' | 'plugins';
+export type MainView = 'sessions' | 'calls' | 'memory' | 'skills' | 'approvals' | 'audit' | 'plugins';
 export type SessionSubTab = 'trace' | 'metrics' | 'files' | 'security' | 'memory' | 'approvals';
 export type SkillIntelSubTab =
   | 'overview'
@@ -41,6 +41,9 @@ export function parseHash(hashStr: string): RouteState {
   if (primary === 'calls') {
     return { view: 'calls' };
   }
+  if (primary === 'memory') {
+    return { view: 'memory' };
+  }
   if (primary === 'skills') {
     const rawTab = (parts[1] || 'overview') as SkillIntelSubTab;
     const skillTab = validSkillTabs.includes(rawTab) ? rawTab : 'overview';
@@ -79,6 +82,9 @@ export function parseHash(hashStr: string): RouteState {
 export function formatHash(state: RouteState): string {
   if (state.view === 'calls') {
     return '#/calls';
+  }
+  if (state.view === 'memory') {
+    return '#/memory';
   }
   if (state.view === 'skills') {
     const tab = state.skillTab || 'overview';

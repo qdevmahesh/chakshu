@@ -57,10 +57,40 @@ type MemoryTrajectoryPoint struct {
 	CallID           string    `json:"call_id"`
 	Timestamp        time.Time `json:"timestamp"`
 	Tool             string    `json:"tool"`
+	Target           string    `json:"target,omitempty"`
 	TurnTokens       int       `json:"turn_tokens"`
 	CumulativeTokens int       `json:"cumulative_tokens"`
 	IsSpike          bool      `json:"is_spike"`
 	SpikeReason      string    `json:"spike_reason,omitempty"`
+}
+
+// ContextFileEntry summarizes a file read into the session's working context.
+type ContextFileEntry struct {
+	Path            string `json:"path"`
+	Tokens          int    `json:"tokens"`
+	ReadCount       int    `json:"read_count"`
+	RedundantTokens int    `json:"redundant_tokens"`
+	FirstTurn       int    `json:"first_turn"`
+	LastTurn        int    `json:"last_turn"`
+}
+
+// MemoryMutation records an in-session write/edit/delete to a memory or rule file.
+type MemoryMutation struct {
+	StepIndex  int       `json:"step_index"`
+	CallID     string    `json:"call_id"`
+	Timestamp  time.Time `json:"timestamp"`
+	Tool       string    `json:"tool"`
+	TargetPath string    `json:"target_path"`
+	Action     string    `json:"action"` // "created" | "updated" | "deleted"
+}
+
+// CompactionEvent records a detected context window compaction / truncation.
+type CompactionEvent struct {
+	StepIndex     int       `json:"step_index"`
+	Timestamp     time.Time `json:"timestamp"`
+	BeforeTokens  int       `json:"before_tokens"`
+	AfterTokens   int       `json:"after_tokens"`
+	DroppedTokens int       `json:"dropped_tokens"`
 }
 
 // MemoryComposition breaks down what types of content occupy context memory.
@@ -81,8 +111,15 @@ type MemoryBankItem struct {
 	ID                  string    `json:"id"`
 	Name                string    `json:"name"`
 	SourcePath          string    `json:"source_path"`
-	Scope               string    `json:"scope"`        // "workspace" | "global"
-	AgentTarget         string    `json:"agent_target"` // "universal", "claude", "gemini", "cursor", "codex"
+	Scope               string    `json:"scope"`           // "workspace" | "global"
+	MemoryTier          string    `json:"memory_tier"`     // "user_preference" | "short_term" | "workspace_rule"
+	AgentTarget         string    `json:"agent_target"`    // "universal", "claude", "gemini", "cursor", "codex"
+	ActivationMode      string    `json:"activation_mode"` // "always_on" | "conditional" | "manual"
+	Globs               []string  `json:"globs,omitempty"`
+	Description         string    `json:"description,omitempty"`
+	Sections            []string  `json:"sections,omitempty"`
+	ContentPreview      string    `json:"content_preview,omitempty"`
+	AppliesToSession    bool      `json:"applies_to_session,omitempty"`
 	TokenCount          int       `json:"token_count"`
 	LineCount           int       `json:"line_count"`
 	TokenTaxPer100Turns float64   `json:"token_tax_per_100_turns"`
@@ -94,14 +131,20 @@ type MemoryBankItem struct {
 
 // SessionMemoryDetail combines context, composition, hotspots, and persistent memory for a session.
 type SessionMemoryDetail struct {
-	SessionID       string                  `json:"session_id"`
-	ContextReport   ContextSaturationReport `json:"context_report"`
-	Trajectory      []MemoryTrajectoryPoint `json:"trajectory"`
-	Composition     MemoryComposition       `json:"composition"`
-	BloatHotspots   []MemoryTrajectoryPoint `json:"bloat_hotspots"`
-	PersistentRules []MemoryBankItem        `json:"persistent_rules"`
-	TotalRuleTokens int                     `json:"total_rule_tokens"`
-	TotalRuleTaxUSD float64                 `json:"total_rule_tax_usd"`
+	SessionID           string                  `json:"session_id"`
+	ContextReport       ContextSaturationReport `json:"context_report"`
+	Trajectory          []MemoryTrajectoryPoint `json:"trajectory"`
+	Composition         MemoryComposition       `json:"composition"`
+	BloatHotspots       []MemoryTrajectoryPoint `json:"bloat_hotspots"`
+	FilesInContext      []ContextFileEntry      `json:"files_in_context,omitempty"`
+	RedundantReadTokens int                     `json:"redundant_read_tokens"`
+	MemoryMutations     []MemoryMutation        `json:"memory_mutations,omitempty"`
+	CompactionEvents    []CompactionEvent       `json:"compaction_events,omitempty"`
+	PersistentRules     []MemoryBankItem        `json:"persistent_rules"`
+	TotalRuleTokens     int                     `json:"total_rule_tokens"`
+	TotalRuleTaxUSD     float64                 `json:"total_rule_tax_usd"`
+	Conflicts           []string                `json:"conflicts,omitempty"`
+	Recommendations     []string                `json:"recommendations,omitempty"`
 }
 
 // GlobalMemoryOverview combines memory analytics across the entire environment.
@@ -113,4 +156,7 @@ type GlobalMemoryOverview struct {
 	FlaggedMemoryFiles   int              `json:"flagged_memory_files"`
 	ActiveProcessesCount int              `json:"active_processes_count"`
 	TotalProcessRSSMB    float64          `json:"total_process_rss_mb"`
+	Conflicts            []string         `json:"conflicts,omitempty"`
+	TierCounts           map[string]int   `json:"tier_counts,omitempty"`
+	TierTokens           map[string]int   `json:"tier_tokens,omitempty"`
 }

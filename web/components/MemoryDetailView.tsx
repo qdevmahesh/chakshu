@@ -2,16 +2,20 @@
 
 import React, { useState } from 'react';
 import { SessionMemoryDetail, UICall } from '../lib/types';
-import { formatTokens, formatCost, collapseHome } from '../lib/format';
+import { formatTokens, formatCost } from '../lib/format';
+import { PersistentMemoryTable } from './PersistentMemoryTable';
 import {
   Brain,
   CheckCircle2,
   TrendingUp,
   Flame,
   FileCode,
-  ShieldCheck,
-  ShieldAlert,
   Layers,
+  AlertTriangle,
+  Lightbulb,
+  FileText,
+  PenTool,
+  Scissors,
 } from 'lucide-react';
 
 interface MemoryDetailViewProps {
@@ -45,6 +49,12 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
   const trajectory = memory.trajectory || [];
   const bloat_hotspots = memory.bloat_hotspots || [];
   const persistent_rules = memory.persistent_rules || [];
+  const files_in_context = memory.files_in_context || [];
+  const redundant_read_tokens = memory.redundant_read_tokens || 0;
+  const memory_mutations = memory.memory_mutations || [];
+  const compaction_events = memory.compaction_events || [];
+  const conflicts = memory.conflicts || [];
+  const recommendations = memory.recommendations || [];
   const composition = memory.composition || {
     tool_output_tokens: 0,
     tool_output_percent: 0,
@@ -72,6 +82,36 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
 
   return (
     <div className="memory-analytics-view" style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '16px 0' }}>
+      {/* Actionable Recommendations & Cross-Memory Conflicts */}
+      {(recommendations.length > 0 || conflicts.length > 0) && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
+          {recommendations.length > 0 && (
+            <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
+              <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, color: 'var(--accent)' }}>
+                <Lightbulb size={15} /> Context Optimization Insights
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {recommendations.map((rec, i) => (
+                  <li key={i}>{rec}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {conflicts.length > 0 && (
+            <div style={{ background: 'var(--warn-subtle)', border: '1px solid var(--warn)', borderRadius: 12, padding: '14px 16px' }}>
+              <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, color: 'var(--warn)' }}>
+                <AlertTriangle size={15} /> Cross-Memory Conflicts
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {conflicts.map((c, i) => (
+                  <li key={i}>{c}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 1. Context Saturation & Health Banner */}
       <div
         className="memory-card"
@@ -299,6 +339,11 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
                     <div style={{ fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span className="badge-subtle">Turn #{h.step_index}</span>
                       <code>{h.tool}</code>
+                      {h.target && (
+                        <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' }} title={h.target}>
+                          {h.target.length > 42 ? h.target.slice(0, 39) + '...' : h.target}
+                        </span>
+                      )}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{h.spike_reason || 'High volume payload'}</div>
                   </div>
@@ -380,7 +425,9 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
                 return (
                   <>
                     <div>
-                      <b>Turn #{pt.step_index}:</b> <code>{pt.tool}</code> • Added: <b style={{ color: pt.is_spike ? 'var(--danger)' : 'var(--accent)' }}>+{formatTokens(pt.turn_tokens)} tokens</b>
+                      <b>Turn #{pt.step_index}:</b> <code>{pt.tool}</code>
+                      {pt.target && <span style={{ color: 'var(--text-muted)' }}> ({pt.target})</span>}
+                      {' '}• Added: <b style={{ color: pt.is_spike ? 'var(--danger)' : 'var(--accent)' }}>+{formatTokens(pt.turn_tokens)} tokens</b>
                     </div>
                     <div>
                       Cumulative Context: <b>{formatTokens(pt.cumulative_tokens)}</b>
@@ -388,6 +435,87 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
                   </>
                 );
               })()}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3b. Files in Working Context & In-Session Memory Mutations / Compaction */}
+      {(files_in_context.length > 0 || memory_mutations.length > 0 || compaction_events.length > 0) && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
+          {files_in_context.length > 0 && (
+            <div className="memory-card" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: '12px', padding: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div style={{ fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <FileText size={16} className="text-accent" />
+                  Files in Working Context ({files_in_context.length})
+                </div>
+                {redundant_read_tokens > 0 && (
+                  <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 10, background: 'var(--warn-subtle)', color: 'var(--warn)', fontWeight: 600 }}>
+                    {formatTokens(redundant_read_tokens)} redundant
+                  </span>
+                )}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
+                {files_in_context.slice(0, 12).map((f, idx) => (
+                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: 12 }}>
+                    <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '65%' }} title={f.path}>
+                      <code>{f.path}</code>
+                      <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 2 }}>
+                        Turns #{f.first_turn}{f.last_turn !== f.first_turn ? `–#${f.last_turn}` : ''} • {f.read_count}x read
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontWeight: 700 }}>{formatTokens(f.tokens)}</div>
+                      {f.redundant_tokens > 0 && (
+                        <div style={{ fontSize: 10, color: 'var(--warn)' }}>+{formatTokens(f.redundant_tokens)} re-read</div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(memory_mutations.length > 0 || compaction_events.length > 0) && (
+            <div className="memory-card" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: '12px', padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {memory_mutations.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <PenTool size={16} className="text-purple" />
+                    In-Session Memory Updates ({memory_mutations.length})
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {memory_mutations.map((m, idx) => (
+                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: 12 }}>
+                        <span>
+                          <span className="badge-subtle">Turn #{m.step_index}</span> <code>{m.target_path || m.tool}</code>
+                        </span>
+                        <span style={{ textTransform: 'capitalize', fontWeight: 600, color: 'var(--accent)' }}>{m.action}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {compaction_events.length > 0 && (
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Scissors size={16} className="text-warn" />
+                    Context Compaction Events ({compaction_events.length})
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {compaction_events.map((ce, idx) => (
+                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: 12 }}>
+                        <span>
+                          <span className="badge-subtle">Turn #{ce.step_index}</span> {formatTokens(ce.before_tokens)} → {formatTokens(ce.after_tokens)}
+                        </span>
+                        <span style={{ color: 'var(--warn)', fontWeight: 600 }}>-{formatTokens(ce.dropped_tokens)} dropped</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -406,85 +534,18 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div style={{ fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
             <FileCode size={16} className="text-purple" />
-            Discovered Persistent Memory Bank & Rules ({persistent_rules.length} Sources)
+            Session-Scoped Persistent Memory &amp; Rules ({persistent_rules.length} Sources)
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Baseline prompt tax: <b style={{ color: 'var(--warn)' }}>{formatCost(memory.total_rule_tax_usd)} / 100 turns</b>
+            Applicable prompt tax: <b style={{ color: 'var(--warn)' }}>{formatCost(memory.total_rule_tax_usd)} / 100 turns</b>
           </div>
         </div>
 
-        {persistent_rules.length === 0 ? (
-          <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-            No persistent memory or rule files found in workspace or global paths.
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)' }}>
-                  <th style={{ padding: '8px 12px' }}>Memory File</th>
-                  <th style={{ padding: '8px 12px' }}>Scope & Target</th>
-                  <th style={{ padding: '8px 12px' }}>Token Weight</th>
-                  <th style={{ padding: '8px 12px' }}>Token Tax (100 Turns)</th>
-                  <th style={{ padding: '8px 12px' }}>Categories</th>
-                  <th style={{ padding: '8px 12px' }}>Audit Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {persistent_rules.map((rule) => {
-                  const isFlagged = rule.audit_status === 'flagged';
-                  return (
-                    <tr key={rule.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                      <td style={{ padding: '10px 12px', fontWeight: 600 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <FileCode size={14} className="text-accent" />
-                          <span>{rule.name}</span>
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{collapseHome(rule.source_path)}</div>
-                      </td>
-                      <td style={{ padding: '10px 12px' }}>
-                        <span className="badge-subtle" style={{ textTransform: 'capitalize' }}>{rule.scope}</span>{' '}
-                        <span className="badge-subtle" style={{ textTransform: 'capitalize' }}>{rule.agent_target}</span>
-                      </td>
-                      <td style={{ padding: '10px 12px', fontWeight: 700 }}>
-                        {formatTokens(rule.token_count)}
-                        <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-dim)' }}> ({rule.line_count} lines)</span>
-                      </td>
-                      <td style={{ padding: '10px 12px', color: 'var(--warn)', fontWeight: 600 }}>
-                        {formatCost(rule.token_tax_per_100_turns)}
-                      </td>
-                      <td style={{ padding: '10px 12px' }}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                          {(rule.rule_categories || []).map((c, idx) => (
-                            <span key={idx} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: 'var(--bg-secondary)', color: 'var(--text-muted)' }}>
-                              {c}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td style={{ padding: '10px 12px' }}>
-                        {isFlagged ? (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--danger)', fontSize: 12, fontWeight: 600 }}>
-                            <ShieldAlert size={14} /> Flagged
-                          </span>
-                        ) : (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--success)', fontSize: 12, fontWeight: 600 }}>
-                            <ShieldCheck size={14} /> Clean
-                          </span>
-                        )}
-                        {rule.audit_findings && rule.audit_findings.length > 0 && (
-                          <div style={{ fontSize: 11, color: 'var(--danger)', marginTop: 4 }}>
-                            {rule.audit_findings[0]}
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <PersistentMemoryTable
+          items={persistent_rules}
+          showSessionMatch={true}
+          emptyMessage="No persistent memory or rule files found in this session's workspace or global paths."
+        />
       </div>
     </div>
   );

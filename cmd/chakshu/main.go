@@ -650,8 +650,11 @@ func main() {
 				if item.AuditStatus == "flagged" {
 					statusIcon = "⚠️"
 				}
-				fmt.Printf("  • %-24s [%s] %-10s (%d tokens, ~$%.4f/100 turns) %s %s\n",
-					item.Name, item.Scope, item.AgentTarget, item.TokenCount, item.TokenTaxPer100Turns, statusIcon, item.AuditStatus)
+				fmt.Printf("  • %-24s [%s/%s] %-10s (%s, %d tokens, ~$%.4f/100 turns) %s %s\n",
+					item.Name, item.Scope, item.MemoryTier, item.AgentTarget, item.ActivationMode, item.TokenCount, item.TokenTaxPer100Turns, statusIcon, item.AuditStatus)
+				if len(item.Sections) > 0 {
+					fmt.Printf("    ↳ Sections: %s\n", strings.Join(item.Sections, " • "))
+				}
 				if len(item.AuditFindings) > 0 {
 					for _, f := range item.AuditFindings {
 						fmt.Printf("    ↳ Warning: %s\n", f)
@@ -687,7 +690,10 @@ func main() {
 		}
 
 		if len(calls) > 0 {
-			report, _, comp, hotspots := memory.AnalyzeSessionContext(calls, totalRuleTokens)
+			memDetail := memory.AnalyzeSessionWorkingContext(calls, totalRuleTokens)
+			report := memDetail.ContextReport
+			comp := memDetail.Composition
+			hotspots := memDetail.BloatHotspots
 			shortSID := calls[0].SessionID
 			if len(shortSID) > 8 {
 				shortSID = shortSID[:8]
@@ -731,7 +737,39 @@ func main() {
 				fmt.Println()
 				fmt.Println("🔥 Top Memory Ingestion Spikes (Context Bloat Hotspots):")
 				for _, h := range hotspots {
-					fmt.Printf("  • Turn #%-2d %-16s +%d tokens  (%s)\n", h.StepIndex, h.Tool, h.TurnTokens, h.SpikeReason)
+					targetInfo := ""
+					if h.Target != "" {
+						targetInfo = " [" + h.Target + "]"
+					}
+					fmt.Printf("  • Turn #%-2d %-16s +%d tokens%s  (%s)\n", h.StepIndex, h.Tool, h.TurnTokens, targetInfo, h.SpikeReason)
+				}
+			}
+
+			if len(memDetail.FilesInContext) > 0 {
+				fmt.Println()
+				fmt.Printf("📄 Files in Working Context (%d files, %d redundant re-read tokens):\n", len(memDetail.FilesInContext), memDetail.RedundantReadTokens)
+				limit := len(memDetail.FilesInContext)
+				if limit > 8 {
+					limit = 8
+				}
+				for _, f := range memDetail.FilesInContext[:limit] {
+					fmt.Printf("  • %-40s %d tokens (%dx read)\n", f.Path, f.Tokens, f.ReadCount)
+				}
+			}
+
+			if len(memDetail.MemoryMutations) > 0 {
+				fmt.Println()
+				fmt.Println("✍️  In-Session Memory Updates:")
+				for _, m := range memDetail.MemoryMutations {
+					fmt.Printf("  • Turn #%-2d %-8s %s (%s)\n", m.StepIndex, m.Action, m.TargetPath, m.Tool)
+				}
+			}
+
+			if len(memDetail.Recommendations) > 0 {
+				fmt.Println()
+				fmt.Println("💡 Recommendations:")
+				for _, rec := range memDetail.Recommendations {
+					fmt.Printf("  • %s\n", rec)
 				}
 			}
 		}

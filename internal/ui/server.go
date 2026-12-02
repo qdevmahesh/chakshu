@@ -417,31 +417,9 @@ func Handler(st *store.Store) http.Handler {
 			credentialAccesses = append(credentialAccesses, audit.CredentialAccesses(c)...)
 		}
 
-		// Compute session memory analytics
-		cwd, _ := os.Getwd()
+		// Compute session memory analytics using session's actual workspace CWD
 		home, _ := os.UserHomeDir()
-		bank, _ := memory.DiscoverMemoryBank(cwd, home)
-		if bank == nil {
-			bank = []memory.MemoryBankItem{}
-		}
-		totalRuleTokens, ruleTax := memory.CalculateMemoryTax(bank, detail.Summary.Agent)
-		rep, traj, comp, hotspots := memory.AnalyzeSessionContext(calls, totalRuleTokens)
-		if traj == nil {
-			traj = []memory.MemoryTrajectoryPoint{}
-		}
-		if hotspots == nil {
-			hotspots = []memory.MemoryTrajectoryPoint{}
-		}
-		memDetail := &memory.SessionMemoryDetail{
-			SessionID:       queryID,
-			ContextReport:   rep,
-			Trajectory:      traj,
-			Composition:     comp,
-			BloatHotspots:   hotspots,
-			PersistentRules: bank,
-			TotalRuleTokens: totalRuleTokens,
-			TotalRuleTaxUSD: ruleTax,
-		}
+		memDetail := buildSessionMemoryDetail(queryID, detail.Summary.Agent, calls, home)
 
 		ensureApprovalsBackfilled(st, false)
 		sessionApprovals, _ := st.ApprovalsBySession(detail.Summary.SessionID)
@@ -459,8 +437,6 @@ func Handler(st *store.Store) http.Handler {
 		refresh(st)
 		cwd, _ := os.Getwd()
 		home, _ := os.UserHomeDir()
-		bank, _ := memory.DiscoverMemoryBank(cwd, home)
-		totalTokens, costTax := memory.CalculateMemoryTax(bank, "claude-code")
 
 		sid := r.URL.Query().Get("session")
 		if sid != "" {
@@ -477,32 +453,21 @@ func Handler(st *store.Store) http.Handler {
 					}
 				}
 			}
-			if bank == nil {
-				bank = []memory.MemoryBankItem{}
+			agent := ""
+			if len(calls) > 0 {
+				agent = calls[0].Agent
 			}
-			rep, traj, comp, hotspots := memory.AnalyzeSessionContext(calls, totalTokens)
-			if traj == nil {
-				traj = []memory.MemoryTrajectoryPoint{}
-			}
-			if hotspots == nil {
-				hotspots = []memory.MemoryTrajectoryPoint{}
-			}
-			writeJSON(w, memory.SessionMemoryDetail{
-				SessionID:       sid,
-				ContextReport:   rep,
-				Trajectory:      traj,
-				Composition:     comp,
-				BloatHotspots:   hotspots,
-				PersistentRules: bank,
-				TotalRuleTokens: totalTokens,
-				TotalRuleTaxUSD: costTax,
-			})
+			writeJSON(w, buildSessionMemoryDetail(sid, agent, calls, home))
 			return
 		}
 
+		bank, _ := memory.DiscoverMemoryBank(cwd, home)
 		if bank == nil {
 			bank = []memory.MemoryBankItem{}
 		}
+		totalTokens, costTax := memory.CalculateMemoryTax(bank, "claude-code")
+		conflicts := memory.AuditCrossMemoryConflicts(bank)
+		tierCounts, tierTokens := memory.ComputeTierSummary(bank)
 
 		flaggedCount := 0
 		for _, item := range bank {
@@ -525,6 +490,9 @@ func Handler(st *store.Store) http.Handler {
 			FlaggedMemoryFiles:   flaggedCount,
 			ActiveProcessesCount: len(procs),
 			TotalProcessRSSMB:    math.Round(totalRSS*10) / 10,
+			Conflicts:            conflicts,
+			TierCounts:           tierCounts,
+			TierTokens:           tierTokens,
 		})
 	})
 
@@ -769,6 +737,46 @@ func Handler(st *store.Store) http.Handler {
 	registerEvaluationRoutes(mux, st)
 
 	return mux
+}
+
+func buildSessionMemoryDetail(sessionID, agent string, calls []event.ToolCall, home string) *memory.SessionMemoryDetail {
+	cwd := ""
+	for _, c := range calls {
+		if c.CWD != "" {
+			cwd = c.CWD
+			break
+		}
+	}
+	if cwd == "" {
+		cwd, _ = os.Getwd()
+	}
+
+	bank, _ := memory.DiscoverMemoryBank(cwd, home)
+	if bank == nil {
+		bank = []memory.MemoryBankItem{}
+	}
+	taggedBank, applicableTokens := memory.FilterApplicableRules(bank, agent)
+	applicableOnly := make([]memory.MemoryBankItem, 0, len(taggedBank))
+	for _, it := range taggedBank {
+		if it.AppliesToSession && it.ActivationMode != "manual" {
+			applicableOnly = append(applicableOnly, it)
+		}
+	}
+	_, ruleTax := memory.CalculateMemoryTax(applicableOnly, agent)
+
+	detail := memory.AnalyzeSessionWorkingContext(calls, applicableTokens)
+	detail.SessionID = sessionID
+	detail.PersistentRules = taggedBank
+	detail.TotalRuleTokens = applicableTokens
+	detail.TotalRuleTaxUSD = ruleTax
+	detail.Conflicts = memory.AuditCrossMemoryConflicts(bank)
+	if detail.Trajectory == nil {
+		detail.Trajectory = []memory.MemoryTrajectoryPoint{}
+	}
+	if detail.BloatHotspots == nil {
+		detail.BloatHotspots = []memory.MemoryTrajectoryPoint{}
+	}
+	return &detail
 }
 
 // Start launches the local HTTP dashboard server.

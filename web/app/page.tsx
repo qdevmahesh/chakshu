@@ -26,6 +26,7 @@ import {
   RouteState,
 } from '../lib/router';
 import { Header } from '../components/Header';
+import { GlobalMemoryView } from '../components/GlobalMemoryView';
 import { MetricsBar, MetricKey } from '../components/MetricsBar';
 import { MetricsDrilldown } from '../components/MetricsDrilldown';
 import { SessionList } from '../components/SessionList';
@@ -566,6 +567,10 @@ export default function DashboardPage() {
             navigateTo({ view: 'sessions', sessionId: sid, subtab: 'approvals' });
           }}
         />
+      )}
+
+      {currentView === 'memory' && (
+        <GlobalMemoryView refreshTick={refreshTick} />
       )}
 
       {currentView === 'audit' && (

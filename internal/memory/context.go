@@ -1,6 +1,8 @@
 package memory
 
 import (
+	"encoding/json"
+	"fmt"
 	"math"
 	"sort"
 	"strings"
@@ -56,18 +58,29 @@ func AnalyzeSessionContext(calls []event.ToolCall, persistentRuleTokens int) (
 	MemoryComposition,
 	[]MemoryTrajectoryPoint,
 ) {
+	detail := AnalyzeSessionWorkingContext(calls, persistentRuleTokens)
+	return detail.ContextReport, detail.Trajectory, detail.Composition, detail.BloatHotspots
+}
+
+// AnalyzeSessionWorkingContext computes full working-context intelligence including
+// files in context, redundant re-reads, memory mutations, compaction events, and recommendations.
+func AnalyzeSessionWorkingContext(calls []event.ToolCall, persistentRuleTokens int) SessionMemoryDetail {
 	if len(calls) == 0 {
 		capTokens := ModelContextLimits["default"]
-		return ContextSaturationReport{
-			Model:                 "unknown",
-			ContextCapacityTokens: capTokens,
-			CurrentContextTokens:  persistentRuleTokens,
-			PeakContextTokens:     persistentRuleTokens,
-			UtilizationPercent:    0,
-			Status:                "optimal",
-			TurnsToExhaustion:     -1,
-			EstimatedTokens:       true,
-		}, []MemoryTrajectoryPoint{}, MemoryComposition{}, []MemoryTrajectoryPoint{}
+		return SessionMemoryDetail{
+			ContextReport: ContextSaturationReport{
+				Model:                 "unknown",
+				ContextCapacityTokens: capTokens,
+				CurrentContextTokens:  persistentRuleTokens,
+				PeakContextTokens:     persistentRuleTokens,
+				UtilizationPercent:    0,
+				Status:                "optimal",
+				TurnsToExhaustion:     -1,
+				EstimatedTokens:       true,
+			},
+			Trajectory:    []MemoryTrajectoryPoint{},
+			BloatHotspots: []MemoryTrajectoryPoint{},
+		}
 	}
 
 	// Sort calls chronologically
@@ -97,6 +110,10 @@ func AnalyzeSessionContext(calls []event.ToolCall, persistentRuleTokens int) (
 
 	trajectory := []MemoryTrajectoryPoint{}
 	bloatHotspots := []MemoryTrajectoryPoint{}
+	compactionList := []CompactionEvent{}
+	mutations := []MemoryMutation{}
+	fileMap := make(map[string]*ContextFileEntry)
+	dirtyFiles := make(map[string]bool)
 
 	totalTurnTokens := 0
 	currentCumulative := persistentRuleTokens
@@ -121,6 +138,13 @@ func AnalyzeSessionContext(calls []event.ToolCall, persistentRuleTokens int) (
 			// If input tokens decreased significantly, a context compaction / truncation event occurred.
 			if lastReportedInput > 0 && c.InputTokens < (lastReportedInput*8)/10 {
 				compactionEvents++
+				compactionList = append(compactionList, CompactionEvent{
+					StepIndex:     idx + 1,
+					Timestamp:     c.Timestamp,
+					BeforeTokens:  lastReportedInput,
+					AfterTokens:   c.InputTokens,
+					DroppedTokens: lastReportedInput - c.InputTokens,
+				})
 			}
 			lastReportedInput = c.InputTokens
 			currentCumulative = c.InputTokens + c.OutputTokens
@@ -149,6 +173,60 @@ func AnalyzeSessionContext(calls []event.ToolCall, persistentRuleTokens int) (
 			toolOutputTokens += inTok + outTok
 		}
 
+		target := extractCallTarget(c)
+		stepNum := idx + 1
+
+		// Track files read into working context & redundant re-reads
+		if isFileReadTool(c.Tool) && target != "" {
+			fileTok := stats.EstimateTokens(c.Output)
+			if fileTok == 0 {
+				fileTok = outTok
+			}
+			entry, exists := fileMap[target]
+			if !exists {
+				fileMap[target] = &ContextFileEntry{
+					Path:      target,
+					Tokens:    fileTok,
+					ReadCount: 1,
+					FirstTurn: stepNum,
+					LastTurn:  stepNum,
+				}
+			} else {
+				entry.ReadCount++
+				entry.LastTurn = stepNum
+				if !dirtyFiles[target] {
+					entry.RedundantTokens += fileTok
+				}
+				entry.Tokens += fileTok
+				dirtyFiles[target] = false
+			}
+		} else if isFileWriteTool(c.Tool) && target != "" {
+			dirtyFiles[target] = true
+			if isMemoryFile(target) || isMemoryTool(c.Tool) {
+				action := "updated"
+				if strings.Contains(strings.ToLower(c.Tool), "write") {
+					action = "created"
+				}
+				mutations = append(mutations, MemoryMutation{
+					StepIndex:  stepNum,
+					CallID:     c.ID,
+					Timestamp:  c.Timestamp,
+					Tool:       c.Tool,
+					TargetPath: target,
+					Action:     action,
+				})
+			}
+		} else if isMemoryTool(c.Tool) {
+			mutations = append(mutations, MemoryMutation{
+				StepIndex:  stepNum,
+				CallID:     c.ID,
+				Timestamp:  c.Timestamp,
+				Tool:       c.Tool,
+				TargetPath: target,
+				Action:     "updated",
+			})
+		}
+
 		// Detect memory spike: turn adding > 8,000 tokens or > 3x average
 		isSpike := false
 		reason := ""
@@ -161,10 +239,11 @@ func AnalyzeSessionContext(calls []event.ToolCall, persistentRuleTokens int) (
 		}
 
 		pt := MemoryTrajectoryPoint{
-			StepIndex:        idx + 1,
+			StepIndex:        stepNum,
 			CallID:           c.ID,
 			Timestamp:        c.Timestamp,
 			Tool:             c.Tool,
+			Target:           target,
 			TurnTokens:       turnDelta,
 			CumulativeTokens: currentCumulative,
 			IsSpike:          isSpike,
@@ -183,6 +262,17 @@ func AnalyzeSessionContext(calls []event.ToolCall, persistentRuleTokens int) (
 	if len(bloatHotspots) > 5 {
 		bloatHotspots = bloatHotspots[:5]
 	}
+
+	// Collect files in context sorted by total tokens descending
+	filesInContext := make([]ContextFileEntry, 0, len(fileMap))
+	redundantTotal := 0
+	for _, f := range fileMap {
+		filesInContext = append(filesInContext, *f)
+		redundantTotal += f.RedundantTokens
+	}
+	sort.Slice(filesInContext, func(i, j int) bool {
+		return filesInContext[i].Tokens > filesInContext[j].Tokens
+	})
 
 	// Utilization
 	utilization := (float64(currentCumulative) / float64(capacity)) * 100.0
@@ -240,5 +330,84 @@ func AnalyzeSessionContext(calls []event.ToolCall, persistentRuleTokens int) (
 		TotalTokens:          compTotal,
 	}
 
-	return report, trajectory, composition, bloatHotspots
+	recommendations := buildRecommendations(report, persistentRuleTokens, redundantTotal, filesInContext, bloatHotspots, compactionList)
+
+	return SessionMemoryDetail{
+		ContextReport:       report,
+		Trajectory:          trajectory,
+		Composition:         composition,
+		BloatHotspots:       bloatHotspots,
+		FilesInContext:      filesInContext,
+		RedundantReadTokens: redundantTotal,
+		MemoryMutations:     mutations,
+		CompactionEvents:    compactionList,
+		Recommendations:     recommendations,
+	}
+}
+
+func extractCallTarget(c event.ToolCall) string {
+	raw := strings.TrimSpace(c.Input)
+	if raw == "" {
+		return ""
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal([]byte(raw), &m); err == nil {
+		keys := []string{"path", "file_path", "Path", "TargetFile", "FilePath", "command", "CommandLine", "cmd", "query", "url", "SearchPath"}
+		for _, k := range keys {
+			if v, ok := m[k]; ok {
+				if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
+					s = strings.TrimSpace(s)
+					if len(s) > 100 {
+						return s[:97] + "..."
+					}
+					return s
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func isFileReadTool(tool string) bool {
+	t := strings.ToLower(tool)
+	return t == "read" || t == "read_file" || t == "view_file" || t == "cat"
+}
+
+func isFileWriteTool(tool string) bool {
+	t := strings.ToLower(tool)
+	return t == "write" || t == "edit" || t == "multiedit" ||
+		t == "write_file" || t == "edit_file" || t == "write_to_file" ||
+		t == "replace_file_content" || t == "multi_replace_file_content"
+}
+
+func isMemoryTool(tool string) bool {
+	t := strings.ToLower(tool)
+	return strings.Contains(t, "memory") || strings.Contains(t, "remember")
+}
+
+func buildRecommendations(
+	report ContextSaturationReport,
+	ruleTokens int,
+	redundantTokens int,
+	files []ContextFileEntry,
+	hotspots []MemoryTrajectoryPoint,
+	compactions []CompactionEvent,
+) []string {
+	var recs []string
+	if redundantTokens > 2000 {
+		recs = append(recs, fmt.Sprintf("Redundant file re-reads consumed ~%d extra tokens. Consider summarizing or caching unchanged files.", redundantTokens))
+	}
+	if len(hotspots) > 0 && hotspots[0].Target != "" {
+		recs = append(recs, fmt.Sprintf("Largest single context spike (+%d tokens) came from %s (%s).", hotspots[0].TurnTokens, hotspots[0].Tool, hotspots[0].Target))
+	}
+	if ruleTokens > 6000 {
+		recs = append(recs, fmt.Sprintf("Persistent rules add %d tokens on every turn. Consider moving rarely-used rules to conditional globs.", ruleTokens))
+	}
+	if len(compactions) > 0 {
+		recs = append(recs, fmt.Sprintf("%d context compaction event(s) occurred; earlier tool outputs and instructions may have been summarized or dropped.", len(compactions)))
+	}
+	if report.Status == "critical" {
+		recs = append(recs, "Context window is at critical saturation (>=75%). Starting a fresh session or compacting history is recommended.")
+	}
+	return recs
 }

@@ -18,6 +18,7 @@ import {
   Check,
   UserCheck,
   Award,
+  Brain,
 } from 'lucide-react';
 import { ChakshuIcon } from './ChakshuIcon';
 import { MainView } from '../lib/router';
@@ -96,6 +97,13 @@ export const Header: React.FC<HeaderProps> = ({
             title="All agent tool calls"
           >
             <Terminal size={14} /> Tool Calls
+          </button>
+          <button
+            className={`nav-tab-btn ${currentView === 'memory' ? 'active' : ''}`}
+            onClick={() => onNavigate('memory')}
+            title="Global agent memory hierarchy, user preferences, and auto-memory"
+          >
+            <Brain size={14} /> Memory
           </button>
           <button
             className={`nav-tab-btn ${currentView === 'skills' ? 'active' : ''}`}
