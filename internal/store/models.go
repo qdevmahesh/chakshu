@@ -206,17 +206,21 @@ type MCPServerRecord struct {
 	Recommendations []string          `json:"recommendations" db:"recommendations"`
 	DiscoveredAt    time.Time         `json:"discovered_at" db:"discovered_at"`
 	LastSeenAt      time.Time         `json:"last_seen_at" db:"last_seen_at"`
+	SchemaHash      string            `json:"schema_hash" db:"schema_hash"`
+	SchemaDrift     bool              `json:"schema_drift" db:"schema_drift"`
 }
 
 // Scan scans a row into the MCPServerRecord.
 func (r *MCPServerRecord) Scan(scanner RowScanner) error {
 	var discStr, lastStr, flagsStr, envStr, argsStr, recStr string
+	var driftInt int
 	if err := scanner.Scan(
 		&r.ID, &r.ServerName, &r.Command, &r.ConfigPath, &r.TrustStatus, &r.EnvSecretsCount,
-		&flagsStr, &envStr, &argsStr, &recStr, &discStr, &lastStr,
+		&flagsStr, &envStr, &argsStr, &recStr, &discStr, &lastStr, &r.SchemaHash, &driftInt,
 	); err != nil {
 		return err
 	}
+	r.SchemaDrift = driftInt != 0
 	r.DiscoveredAt, _ = time.Parse(time.RFC3339Nano, discStr)
 	r.LastSeenAt, _ = time.Parse(time.RFC3339Nano, lastStr)
 	if flagsStr != "" && flagsStr != "null" {

@@ -31,7 +31,34 @@ import {
   ComparisonReport,
   JudgeConfigResponse,
   EvaluationSuiteRun,
+  SearchResponse,
+  SecurityEventsResponse,
+  SessionMemoryRecord,
+  FileSnapshotRecord,
 } from './types';
+
+export async function searchCalls(params: {
+  q: string;
+  agent?: string;
+  session?: string;
+  kind?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<SearchResponse> {
+  const query = new URLSearchParams();
+  query.set('q', params.q);
+  if (params.agent) query.set('agent', params.agent);
+  if (params.session) query.set('session', params.session);
+  if (params.kind) query.set('kind', params.kind);
+  if (params.limit !== undefined) query.set('limit', String(params.limit));
+  if (params.offset !== undefined) query.set('offset', String(params.offset));
+
+  const res = await fetch(`/api/search?${query.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Search failed: ${res.statusText}`);
+  }
+  return res.json();
+}
 
 export async function fetchCalls(params?: CallsFilterParams): Promise<CallsResult> {
   const query = new URLSearchParams();
@@ -638,5 +665,70 @@ export async function testJudgeConfig(payload: {
 export async function fetchSuiteRuns(suiteId: string): Promise<EvaluationSuiteRun[]> {
   const res = await fetch(`/api/benchmarks/suites/${encodeURIComponent(suiteId)}/runs`);
   if (!res.ok) throw new Error(`Failed to fetch suite runs: ${res.statusText}`);
+  return res.json();
+}
+
+export async function fetchSecurityEvents(session?: string, limit = 100): Promise<SecurityEventsResponse> {
+  const query = new URLSearchParams();
+  if (session) query.set('session', session);
+  query.set('limit', String(limit));
+  const res = await fetch(`/api/security/events?${query.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch security events: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function fetchSessionDecisions(params?: {
+  session?: string;
+  type?: string;
+  state?: string;
+  limit?: number;
+}): Promise<SessionMemoryRecord[]> {
+  const query = new URLSearchParams();
+  if (params?.session) query.set('session', params.session);
+  if (params?.type) query.set('type', params.type);
+  if (params?.state) query.set('state', params.state);
+  if (params?.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  const res = await fetch(`/api/memory/decisions${qs ? `?${qs}` : ''}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch session decisions: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function updateSessionDecisionState(
+  id: string,
+  user_state: 'pinned' | 'verified' | 'dismissed' | 'unreviewed'
+): Promise<void> {
+  const res = await fetch('/api/memory/decisions/state', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, user_state }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to update decision state: ${res.statusText}`);
+  }
+}
+
+export async function fetchSnapshots(sessionId?: string): Promise<FileSnapshotRecord[]> {
+  const qs = sessionId ? `?session=${encodeURIComponent(sessionId)}` : '';
+  const res = await fetch(`/api/snapshots${qs}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch snapshots: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function triggerRollback(callId: string): Promise<{ status: string; snapshot: FileSnapshotRecord }> {
+  const res = await fetch('/api/rollback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ call_id: callId }),
+  });
+  if (!res.ok) {
+    throw new Error(await res.text());
+  }
   return res.json();
 }

@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Product Discovery & Roadmap (`docs/product/`):** Complete repository audit, market/user research, competitive gap analysis, prioritized feature backlog, memory intelligence strategy, product metrics, and Phase 1–2 execution tracker.
+- **Cross-Agent Full-Text Search (`OPP-01`):** SQLite `FTS5` virtual table (`tool_calls_fts`) with automatic triggers/backfill, `GET /api/search`, `chakshu search`, and Web UI `Cmd+K` / `Ctrl+K` `GlobalSearchModal`.
+- **Runaway Loop & Token Burn Guardrails (`OPP-03`):** Sliding-window retry-loop and token-spike detector (`internal/watcher/guardrails.go`), live Web UI alert banner, and CLI `tail`/`logs --follow` warnings.
+- **Runtime Policy, Hash Chain & MCP Pinning (`OPP-06`):** Wired `internal/policy` into `watcher` and `importer`, chained flagged events into `security_events` with `audit.ChainEvent`, added SHA-256 MCP config pinning/drift detection (including `~/.claude.json`), and surfaced chain integrity + drift badges in `AuditView`.
+- **Decision & Constraint Ledger + Stale/Contradiction Detection (`OPP-02`):** Extracted `constraint`, `decision`, `workaround`, and `dead_end` memories into `session_memories`, reconciled `stale`/`superseded`/`contradicted` states (`internal/memory/reconcile.go`), added `chakshu decisions`, REST endpoints, and UI Pin/Verify/Dismiss controls.
+- **Cross-Agent Local MCP Memory Server (`OPP-08`):** Zero-dependency stdio JSON-RPC 2.0 server (`chakshu mcp-memory`) exposing `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint`.
+- **Session Reliability Scoring (`OPP-07`):** `0–100` (`clean | moderate | fragile`) reliability scoring in `internal/stats` and Session List/Detail UI badges.
+- **Headless Evaluation CI Gate (`OPP-09`):** `chakshu eval [--suite ID] [--min-score N] [--ci] [--json]` for automated regression gating.
+- **Pre-Execution File Snapshots & Rollback (`OPP-04`):** Content-addressed pre-edit backups via `chakshu snapshot-hook`, `chakshu rollback`, `/api/snapshots`, `/api/rollback`, and Session `Files` rollback UI.
+- **Cursor IDE Adapter (`OPP-05`) & Multi-Harness Subagent Linking:** Added `internal/adapter/cursor.go`, Claude Code `/code-review` slash-command + `~/.claude/plugins/installed_plugins.json` + `.mcp.json`/`commands/*.md` support, parallel Gemini completion matching, nested subagent sessions across all 4 harnesses, Parallel Batch grouping, live elapsed timers, and UI tile/Judge Reset fixes.
 - **Skill Intelligence & Benchmarking (`internal/evaluation`, `internal/skill`, `web/components/skills`):**
   - Content-addressed `skill_versions` revision tracking via composite SHA-256 fingerprints over `SKILL.md` and companion files, with disambiguated skill IDs across paths.
   - Benchmark Studio (`internal/evaluation/benchmark`) with built-in templates (`Code Review`, `Test Suite Verification`, `Security Audit`), multi-rule scenario contracts, suite run history (`evaluation_suite_runs`), and dependency-free JSON/YAML import-export.

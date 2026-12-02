@@ -45,7 +45,14 @@ func InspectCapabilities(pluginDir string) BundleCapabilities {
 		Hooks:      []string{},
 	}
 
-	// 1. Scan Skills under skills/
+	// 1. Scan Skills under skills/ and slash-command skills under commands/
+	seenSkills := make(map[string]bool)
+	addSkill := func(name string) {
+		if name != "" && !seenSkills[name] {
+			seenSkills[name] = true
+			caps.Skills = append(caps.Skills, name)
+		}
+	}
 	skillsRoot := filepath.Join(pluginDir, "skills")
 	if fi, err := os.Stat(skillsRoot); err == nil && fi.IsDir() {
 		_ = filepath.WalkDir(skillsRoot, func(p string, d fs.DirEntry, err error) error {
@@ -55,8 +62,20 @@ func InspectCapabilities(pluginDir string) BundleCapabilities {
 			if strings.EqualFold(d.Name(), "SKILL.md") {
 				skillName := filepath.Base(filepath.Dir(p))
 				if skillName != "" && skillName != "." && skillName != "skills" {
-					caps.Skills = append(caps.Skills, skillName)
+					addSkill(skillName)
 				}
+			}
+			return nil
+		})
+	}
+	commandsRoot := filepath.Join(pluginDir, "commands")
+	if fi, err := os.Stat(commandsRoot); err == nil && fi.IsDir() {
+		_ = filepath.WalkDir(commandsRoot, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			if strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
+				addSkill(strings.TrimSuffix(d.Name(), filepath.Ext(d.Name())))
 			}
 			return nil
 		})
@@ -76,8 +95,8 @@ func InspectCapabilities(pluginDir string) BundleCapabilities {
 		})
 	}
 
-	// 3. Scan MCP configs (mcp_config.json, mcp.json)
-	for _, mcpName := range []string{"mcp_config.json", "mcp.json", filepath.Join(".cursor", "mcp.json")} {
+	// 3. Scan MCP configs (mcp_config.json, .mcp.json, mcp.json)
+	for _, mcpName := range []string{"mcp_config.json", ".mcp.json", "mcp.json", filepath.Join(".cursor", "mcp.json")} {
 		mcpPath := filepath.Join(pluginDir, mcpName)
 		data, err := os.ReadFile(mcpPath)
 		if err == nil {

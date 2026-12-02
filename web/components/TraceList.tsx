@@ -7,9 +7,23 @@ import { TraceToolbar } from './TraceToolbar';
 
 interface TraceListProps {
   calls: UICall[];
+  sessionIsActive?: boolean;
+  onNavigateToSession?: (sessionId: string) => void;
 }
 
-export const TraceList: React.FC<TraceListProps> = ({ calls }) => {
+function parallelBatchKey(call: UICall): string | null {
+  if (call.kind === 'message') return null;
+  const geminiMatch = (call.id || '').match(/^(.*gemini-step-\d+)-\d+$/);
+  if (geminiMatch) return geminiMatch[1];
+  if (call.timestamp) return `ts:${call.timestamp.slice(0, 19)}`;
+  return null;
+}
+
+export const TraceList: React.FC<TraceListProps> = ({
+  calls,
+  sessionIsActive,
+  onNavigateToSession,
+}) => {
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
   const [hideChatTurns, setHideChatTurns] = useState<boolean>(false);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -17,6 +31,19 @@ export const TraceList: React.FC<TraceListProps> = ({ calls }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const hasRunningCalls = (calls || []).some((c) => {
+    const st = (c.status || '').toLowerCase();
+    return st === 'pending' || st === '' || (st === 'stale' && !!sessionIsActive);
+  });
+
+  useEffect(() => {
+    if (!hasRunningCalls) return;
+    setNowMs(Date.now());
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [hasRunningCalls]);
 
   useEffect(() => {
     setPage(0);
@@ -153,16 +180,81 @@ export const TraceList: React.FC<TraceListProps> = ({ calls }) => {
             )}
           </div>
         ) : (
-          pagedCalls.map(({ call, stepNumber }, idx) => (
-            <TraceItem
-              key={call.id}
-              call={call}
-              index={pageStart + idx}
-              stepNumber={stepNumber}
-              isExpanded={!!expandedSteps[call.id]}
-              onToggle={() => toggleStep(call.id)}
-            />
-          ))
+          (() => {
+            const groups: { key: string | null; items: typeof pagedCalls }[] = [];
+            pagedCalls.forEach((entry) => {
+              const bKey = parallelBatchKey(entry.call);
+              const last = groups[groups.length - 1];
+              if (bKey && last && last.key === bKey) {
+                last.items.push(entry);
+              } else {
+                groups.push({ key: bKey, items: [entry] });
+              }
+            });
+
+            let flatIdx = 0;
+            return groups.map((g, gIdx) => {
+              if (g.items.length > 1) {
+                return (
+                  <div
+                    key={`batch-${g.key}-${gIdx}`}
+                    style={{
+                      borderLeft: '2px solid var(--accent)',
+                      paddingLeft: 10,
+                      margin: '6px 0',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: 'var(--accent)',
+                        opacity: 0.9,
+                        paddingLeft: 2,
+                      }}
+                    >
+                      Parallel Batch ({g.items.length} concurrent calls)
+                    </div>
+                    {g.items.map(({ call, stepNumber }) => {
+                      const idx = flatIdx++;
+                      return (
+                        <TraceItem
+                          key={call.id}
+                          call={call}
+                          index={pageStart + idx}
+                          stepNumber={stepNumber}
+                          isExpanded={!!expandedSteps[call.id]}
+                          onToggle={() => toggleStep(call.id)}
+                          nowMs={nowMs}
+                          sessionIsActive={sessionIsActive}
+                          onNavigateToSession={onNavigateToSession}
+                        />
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              const { call, stepNumber } = g.items[0];
+              const idx = flatIdx++;
+              return (
+                <TraceItem
+                  key={call.id}
+                  call={call}
+                  index={pageStart + idx}
+                  stepNumber={stepNumber}
+                  isExpanded={!!expandedSteps[call.id]}
+                  onToggle={() => toggleStep(call.id)}
+                  nowMs={nowMs}
+                  sessionIsActive={sessionIsActive}
+                  onNavigateToSession={onNavigateToSession}
+                />
+              );
+            });
+          })()
         )}
       </div>
 

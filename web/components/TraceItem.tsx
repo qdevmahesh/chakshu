@@ -23,6 +23,8 @@ import {
   MessageSquare,
   Sparkles,
   Cpu,
+  GitBranch,
+  ArrowRight,
 } from 'lucide-react';
 
 interface TraceItemProps {
@@ -31,6 +33,9 @@ interface TraceItemProps {
   stepNumber?: number;
   isExpanded: boolean;
   onToggle: () => void;
+  nowMs?: number;
+  sessionIsActive?: boolean;
+  onNavigateToSession?: (sessionId: string) => void;
 }
 
 export const TraceItem: React.FC<TraceItemProps> = ({
@@ -39,6 +44,9 @@ export const TraceItem: React.FC<TraceItemProps> = ({
   stepNumber,
   isExpanded,
   onToggle,
+  nowMs,
+  sessionIsActive,
+  onNavigateToSession,
 }) => {
   const [copiedPayload, setCopiedPayload] = useState(false);
   const [copiedOutput, setCopiedOutput] = useState(false);
@@ -46,10 +54,37 @@ export const TraceItem: React.FC<TraceItemProps> = ({
   const status = (call.status || '').toLowerCase();
   const isOk = status === 'success' || status === 'ok';
   const isFail = status === 'failed' || status === 'fail';
+  const isStale = status === 'stale';
   const isPending = status === 'pending' || status === '';
+  const isRunning = isPending || (isStale && !!sessionIsActive);
   const hasRisk = call.risks && call.risks.length > 0;
   const timeStr = formatTimeOnly(call.timestamp);
   const preview = getPayloadPreview(call.tool, call.kind, call.unwrapped_payload, call.input);
+
+  const callMs = call.timestamp ? new Date(call.timestamp).getTime() : 0;
+  const elapsedMs = isRunning && nowMs && callMs > 0 ? Math.max(0, nowMs - callMs) : 0;
+  const isLongJob = isRunning && elapsedMs >= 5 * 60 * 1000;
+
+  const toolLower = (call.tool || '').toLowerCase();
+  const underlyingLower = (call.underlying_tool || '').toLowerCase();
+  const isSubagent =
+    toolLower === 'invoke_subagent' ||
+    toolLower === 'agent' ||
+    toolLower === 'task' ||
+    toolLower === 'subagent' ||
+    toolLower === 'spawn_agent' ||
+    toolLower === 'collab_spawn' ||
+    underlyingLower === 'invoke_subagent' ||
+    underlyingLower === 'spawn_agent';
+
+  let childSessionId: string | null = null;
+  if (isSubagent) {
+    const src = `${call.output || ''}\n${call.input || ''}`;
+    const m = src.match(/"(?:conversationId|conversation_id|agentId|agent_id|thread_id|session_id)"\s*:\s*"([^"]+)"/);
+    if (m && m[1] && m[1] !== call.session_id) {
+      childSessionId = m[1];
+    }
+  }
 
   const copyText = (text: string, type: 'payload' | 'output') => {
     navigator.clipboard.writeText(text);
@@ -80,9 +115,17 @@ export const TraceItem: React.FC<TraceItemProps> = ({
               <XCircle size={11} /> {call.exit_code !== undefined ? `exit=${call.exit_code}` : 'fail'}
             </span>
           )}
-          {isPending && (
-            <span className="badge badge-pending">
-              <Clock size={11} /> in flight
+          {isRunning && (
+            <span className="badge badge-pending" title={isLongJob ? 'Long-running active job (>5m)' : 'Currently running'}>
+              <Clock size={11} />{' '}
+              {elapsedMs > 0
+                ? `${isLongJob ? 'Long Running' : 'Running'} ${formatDuration(elapsedMs)}`
+                : 'in flight'}
+            </span>
+          )}
+          {isStale && !isRunning && (
+            <span className="badge badge-pending" style={{ opacity: 0.7 }} title="Uncompleted call in inactive session">
+              <Clock size={11} /> stale
             </span>
           )}
 
@@ -98,6 +141,25 @@ export const TraceItem: React.FC<TraceItemProps> = ({
             </span>
           ) : (
             <span className="tool-name">{call.tool}</span>
+          )}
+
+          {isSubagent && (
+            <span className="badge badge-skill" title="Spawns or runs a subagent">
+              <GitBranch size={10} /> Subagent
+            </span>
+          )}
+          {childSessionId && onNavigateToSession && (
+            <button
+              className="btn-secondary"
+              style={{ padding: '1px 6px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 3 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onNavigateToSession(childSessionId!);
+              }}
+              title={`Open subagent session ${childSessionId}`}
+            >
+              Subagent Trace <ArrowRight size={10} />
+            </button>
           )}
 
           {/* Tokens pill */}

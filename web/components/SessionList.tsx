@@ -25,9 +25,26 @@ export const SessionList: React.FC<SessionListProps> = ({
   onSearchChange,
 }) => {
   const [sortBy, setSortBy] = useState<'recent' | 'duration' | 'calls'>('recent');
+  const [expandedParents, setExpandedParents] = useState<Record<string, boolean>>({});
+
+  const childrenByParent = useMemo(() => {
+    const map: Record<string, SessionSummary[]> = {};
+    (sessions || []).forEach((s) => {
+      if (s.parent_session_id) {
+        if (!map[s.parent_session_id]) map[s.parent_session_id] = [];
+        map[s.parent_session_id].push(s);
+      }
+    });
+    return map;
+  }, [sessions]);
+
+  const topLevelSessions = useMemo(
+    () => (sessions || []).filter((s) => !s.parent_session_id || s.session_id === selectedSessionId),
+    [sessions, selectedSessionId]
+  );
 
   const filteredAndSortedSessions = useMemo(() => {
-    let result = (sessions || []).filter((s) => {
+    let result = topLevelSessions.filter((s) => {
       if (statusFilter === 'active') {
         if (!s.is_active && s.status !== 'active' && s.pending_calls === 0) {
           return false;
@@ -52,8 +69,10 @@ export const SessionList: React.FC<SessionListProps> = ({
 
     result.sort((a, b) => {
       if (sortBy === 'recent') {
-        const tA = new Date(a.end_time || a.start_time).getTime();
-        const tB = new Date(b.end_time || b.start_time).getTime();
+        const rawA = a.end_time || a.start_time;
+        const rawB = b.end_time || b.start_time;
+        const tA = rawA ? new Date(rawA).getTime() || 0 : 0;
+        const tB = rawB ? new Date(rawB).getTime() || 0 : 0;
         return tB - tA;
       } else if (sortBy === 'duration') {
         return (b.active_duration_ms || 0) - (a.active_duration_ms || 0);
@@ -64,7 +83,7 @@ export const SessionList: React.FC<SessionListProps> = ({
     });
 
     return result;
-  }, [sessions, statusFilter, search, sortBy]);
+  }, [topLevelSessions, statusFilter, search, sortBy]);
 
   // Counts for filter pills
   const counts = useMemo(() => {
@@ -163,6 +182,7 @@ export const SessionList: React.FC<SessionListProps> = ({
                 tabIndex={0}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
                     onSelectSession(s.session_id);
                   }
                 }}
@@ -197,8 +217,54 @@ export const SessionList: React.FC<SessionListProps> = ({
                   </span>
                   <span className="session-meta">
                     {s.total_calls} calls • {formatTokens(s.total_tokens)}
+                    {s.reliability_score !== undefined && (
+                      <> • {s.reliability_score}/100</>
+                    )}
                   </span>
                 </div>
+                {(childrenByParent[s.session_id]?.length || 0) > 0 && (
+                  <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed var(--border)' }}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ padding: '2px 8px', fontSize: 11 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setExpandedParents((prev) => ({ ...prev, [s.session_id]: !prev[s.session_id] }));
+                      }}
+                    >
+                      {expandedParents[s.session_id] ? '▾' : '▸'} {childrenByParent[s.session_id].length} subagent session(s)
+                    </button>
+                    {expandedParents[s.session_id] && (
+                      <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4, paddingLeft: 10 }}>
+                        {childrenByParent[s.session_id].map((child) => (
+                          <div
+                            key={child.session_id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectSession(child.session_id);
+                            }}
+                            style={{
+                              fontSize: 11,
+                              padding: '4px 6px',
+                              borderRadius: 6,
+                              border: '1px solid var(--border)',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              gap: 6,
+                            }}
+                          >
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              ↳ {child.short_session_id} {child.title || child.agent}
+                            </span>
+                            <span style={{ opacity: 0.7, whiteSpace: 'nowrap' }}>{child.total_calls} calls</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })

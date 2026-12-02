@@ -61,14 +61,18 @@ export const RunReportDrawer: React.FC<RunReportDrawerProps> = ({ runId, onClose
 
   const handleExport = async () => {
     if (!run) return;
-    const data = await exportEvaluationReportJSON(run.id);
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `chakshu-report-${run.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const data = await exportEvaluationReportJSON(run.id);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chakshu-report-${run.id}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setMsg(err?.message || 'Export failed.');
+    }
   };
 
   const handleFeedback = async (e: React.FormEvent) => {
@@ -89,6 +93,8 @@ export const RunReportDrawer: React.FC<RunReportDrawerProps> = ({ runId, onClose
       setMsg('Human review saved.');
       onUpdated();
       setTimeout(() => setMsg(null), 3000);
+    } catch (err: any) {
+      setMsg(err?.message || 'Failed to save human review.');
     } finally {
       setBusy(false);
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { UICall, Summary, CredentialAccess, MCPServerRecord, SkillRecord, Incident, AgentProcess } from '../lib/types';
+import { UICall, Summary, CredentialAccess, MCPServerRecord, SkillRecord, Incident, AgentProcess, SecurityEventsResponse } from '../lib/types';
 import {
   formatDuration,
   formatDateTime,
@@ -15,6 +15,7 @@ import {
   resolveIncident,
   enforceKillSwitch,
   fetchAgentProcesses,
+  fetchSecurityEvents,
 } from '../lib/api';
 import {
   ShieldAlert,
@@ -81,9 +82,11 @@ export const AuditView: React.FC<AuditViewProps> = ({
   const [mcpServers, setMcpServers] = useState<MCPServerRecord[]>([]);
   const [skills, setSkills] = useState<SkillRecord[]>([]);
   const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [securityIntegrity, setSecurityIntegrity] = useState<SecurityEventsResponse | null>(null);
   const [agentProcesses, setAgentProcesses] = useState<AgentProcess[]>([]);
   const [showProcessesModal, setShowProcessesModal] = useState<boolean>(false);
   const [isLoadingSecurity, setIsLoadingSecurity] = useState(false);
+  const [securityLoadError, setSecurityLoadError] = useState<string | null>(null);
   const [killMessage, setKillMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [selectedMcp, setSelectedMcp] = useState<MCPServerRecord | null>(null);
   const [selectedSkill, setSelectedSkill] = useState<SkillRecord | null>(null);
@@ -111,18 +114,21 @@ export const AuditView: React.FC<AuditViewProps> = ({
   const loadSecurityMetadata = async (scan = false) => {
     setIsLoadingSecurity(true);
     try {
-      const [mcpData, skillsData, incidentsData, procsData] = await Promise.all([
+      const [mcpData, skillsData, incidentsData, procsData, secData] = await Promise.all([
         fetchMCPServers(scan),
         fetchSkills(scan),
         fetchIncidents(),
         fetchAgentProcesses(),
+        fetchSecurityEvents().catch(() => null),
       ]);
       setMcpServers(mcpData || []);
       setSkills(skillsData || []);
       setIncidents(incidentsData || []);
       setAgentProcesses(procsData || []);
-    } catch {
-      // Non-blocking fallback
+      setSecurityIntegrity(secData);
+      setSecurityLoadError(null);
+    } catch (err) {
+      setSecurityLoadError(err instanceof Error ? err.message : 'Failed to load security metadata');
     } finally {
       setIsLoadingSecurity(false);
     }
@@ -137,7 +143,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
       await resolveIncident(incidentId, 'Reviewed and marked resolved by SecOps auditor');
       await loadSecurityMetadata();
     } catch (err: any) {
-      alert(`Failed to resolve incident: ${err?.message || err}`);
+      setSecurityLoadError(`Failed to resolve incident: ${err?.message || err}`);
     }
   };
 
@@ -461,9 +467,9 @@ export const AuditView: React.FC<AuditViewProps> = ({
           className={`audit-stat-card card-critical ${activeSubTab === 'threats' && severityFilter === 'critical' ? 'active-card' : ''}`}
           onClick={() => {
             setActiveSubTab('threats');
-            setSeverityFilter('critical');
+            setSeverityFilter(severityFilter === 'critical' ? 'all' : 'critical');
           }}
-          title="Click to filter critical security risks"
+          title="Click to toggle critical security risks filter"
         >
           <div className="audit-stat-header">
             <span className="audit-stat-label">Critical Risks</span>
@@ -477,9 +483,9 @@ export const AuditView: React.FC<AuditViewProps> = ({
           className={`audit-stat-card card-high ${activeSubTab === 'threats' && severityFilter === 'high' ? 'active-card' : ''}`}
           onClick={() => {
             setActiveSubTab('threats');
-            setSeverityFilter('high');
+            setSeverityFilter(severityFilter === 'high' ? 'all' : 'high');
           }}
-          title="Click to filter high severity risks"
+          title="Click to toggle high severity risks filter"
         >
           <div className="audit-stat-header">
             <span className="audit-stat-label">High Severity</span>
@@ -512,7 +518,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
             <AlertOctagon size={14} className="text-danger" />
           </div>
           <div className="audit-stat-val text-danger">
-            {incidents.filter((i) => i.status === 'OPEN').length}
+            {incidents.filter((i) => (i.status || '').toUpperCase() === 'OPEN').length}
           </div>
           <div className="audit-stat-desc">Triaged across agent sessions</div>
         </div>
@@ -1165,7 +1171,17 @@ export const AuditView: React.FC<AuditViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {mcpServers.map((srv) => (
+                  {mcpServers
+                    .filter((srv) => {
+                      const q = search.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        srv.server_name.toLowerCase().includes(q) ||
+                        (srv.command || '').toLowerCase().includes(q) ||
+                        (srv.config_path || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((srv) => (
                     <tr
                       key={srv.id}
                       className="secrets-row clickable-row"
@@ -1176,6 +1192,11 @@ export const AuditView: React.FC<AuditViewProps> = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
                           <Server size={13} className="text-accent" />
                           <span>{srv.server_name}</span>
+                          {srv.schema_drift && (
+                            <span className="incident-threat-badge threat-badge-critical" title={`Pinned hash: ${srv.schema_hash || ''}`}>
+                              Schema Drift
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td>
@@ -1290,7 +1311,17 @@ export const AuditView: React.FC<AuditViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {skills.map((sk) => (
+                  {skills
+                    .filter((sk) => {
+                      const q = search.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        sk.skill_name.toLowerCase().includes(q) ||
+                        (sk.manifest_path || '').toLowerCase().includes(q) ||
+                        (sk.sha256_hash || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((sk) => (
                     <tr
                       key={sk.id}
                       className="secrets-row clickable-row"
@@ -1361,6 +1392,31 @@ export const AuditView: React.FC<AuditViewProps> = ({
       {/* 9. Sub-Tab 5: Active Incidents */}
       {activeSubTab === 'incidents' && (
         <div className="audit-list">
+          {securityIntegrity && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '8px 12px',
+                marginBottom: '8px',
+                borderRadius: '8px',
+                border: `1px solid ${securityIntegrity.integrity.chain_valid ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.5)'}`,
+                background: securityIntegrity.integrity.chain_valid ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.12)',
+                fontSize: '12px',
+              }}
+            >
+              <span>
+                <strong>Tamper-Evident Audit Chain:</strong>{' '}
+                {securityIntegrity.integrity.chain_valid
+                  ? `Verified (${securityIntegrity.events?.length || 0} chained events)`
+                  : `Integrity error at index ${securityIntegrity.integrity.failing_index}: ${securityIntegrity.integrity.error || 'hash mismatch'}`}
+              </span>
+            </div>
+          )}
+          {securityLoadError && (
+            <div style={{ fontSize: 12, color: 'var(--danger)', marginBottom: 8 }}>{securityLoadError}</div>
+          )}
           {incidents.length === 0 ? (
             <div className="audit-clean-card">
               <CheckCircle2 size={36} className="text-success" />
@@ -1370,7 +1426,18 @@ export const AuditView: React.FC<AuditViewProps> = ({
               </div>
             </div>
           ) : (
-            incidents.map((inc) => (
+            incidents
+              .filter((inc) => {
+                const q = search.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  (inc.title || '').toLowerCase().includes(q) ||
+                  (inc.summary || '').toLowerCase().includes(q) ||
+                  (inc.threat_category || '').toLowerCase().includes(q) ||
+                  (inc.target_resource || '').toLowerCase().includes(q)
+                );
+              })
+              .map((inc) => (
               <div
                 key={inc.id}
                 className="audit-item-card"

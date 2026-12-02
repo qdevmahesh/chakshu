@@ -85,7 +85,35 @@ func Open(path string) (*Store, error) {
 	// Clean up legacy orphan records and backfill missing models if needed.
 	cleanupAndBackfillLegacyData(db)
 
+	if _, err := db.Exec(ddlFTSSchema); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
+	if err := ensureFTSBackfill(db); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
 	return &Store{db: db}, nil
+}
+
+func ensureFTSBackfill(db *sql.DB) error {
+	var hasCalls, hasFTS int
+	if err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM tool_calls LIMIT 1)`).Scan(&hasCalls); err != nil {
+		return err
+	}
+	if hasCalls == 0 {
+		return nil
+	}
+	if err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM tool_calls_fts LIMIT 1)`).Scan(&hasFTS); err != nil {
+		return err
+	}
+	if hasFTS == 0 {
+		_, err := db.Exec(`INSERT INTO tool_calls_fts(tool_calls_fts) VALUES('rebuild')`)
+		return err
+	}
+	return nil
 }
 
 // migrateLegacySchema verifies existing tables for missing columns and adds them cleanly without query spam.
@@ -115,6 +143,8 @@ func migrateLegacySchema(db *sql.DB) error {
 			"env_vars TEXT",
 			"args TEXT",
 			"recommendations TEXT",
+			"schema_hash TEXT NOT NULL DEFAULT ''",
+			"schema_drift INTEGER NOT NULL DEFAULT 0",
 		},
 		"skill_inventory": {
 			"findings TEXT",
@@ -369,7 +399,17 @@ func (s *Store) writeCallsInTx(tx *sql.Tx, calls []event.ToolCall) error {
 				if err != nil {
 					return err
 				}
-				_ = res
+				if sibAffected, _ := res.RowsAffected(); sibAffected == 0 {
+					if idx := strings.Index(c.ID, "gemini-step-"); idx != -1 {
+						prefix := c.ID[:idx] + "gemini-step-%-%"
+						if _, err := tx.Exec(
+							queryUpdateLatestPendingGeminiSibling,
+							c.Status, c.ExitCode, durMS, durMS, tsStr, tsStr, tsStr, c.Output, c.Model, c.Model, prefix, tsStr,
+						); err != nil {
+							return err
+						}
+					}
+				}
 				continue
 			}
 			// If c.Agent != "", this is a completed call with full attributes (e.g. user_prompt message)
@@ -596,10 +636,15 @@ func (s *Store) UpsertMCPServer(rec MCPServerRecord) error {
 	argsBytes, _ := json.Marshal(rec.Args)
 	recBytes, _ := json.Marshal(rec.Recommendations)
 
+	driftInt := 0
+	if rec.SchemaDrift {
+		driftInt = 1
+	}
 	_, err := s.db.Exec(
 		queryUpsertMCPServer,
 		rec.ID, rec.ServerName, rec.Command, rec.ConfigPath, rec.TrustStatus, rec.EnvSecretsCount,
 		string(flagsBytes), string(envBytes), string(argsBytes), string(recBytes), discStr, lastStr,
+		rec.SchemaHash, driftInt,
 	)
 	return err
 }

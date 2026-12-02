@@ -16,6 +16,7 @@ import {
   fetchAudit,
   fetchMeta,
   triggerRefresh,
+  resolveIncident,
 } from '../lib/api';
 import {
   parseHash,
@@ -37,6 +38,7 @@ import { PluginStoreView } from '../components/PluginStoreView';
 import { ApprovalsAnalyticsView } from '../components/ApprovalsAnalyticsView';
 import { SkillIntelView } from '../components/skills/SkillIntelView';
 import { CallModal } from '../components/CallModal';
+import { GlobalSearchModal } from '../components/GlobalSearchModal';
 
 export default function DashboardPage() {
   // Routing State
@@ -82,6 +84,18 @@ export default function DashboardPage() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [activeMetric, setActiveMetric] = useState<MetricKey | null>(null);
   const [metricsScopeMode, setMetricsScopeMode] = useState<'all' | 'session'>('session');
+  const [searchOpen, setSearchOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Refs to avoid stale closures in polling intervals
   const selectedSessionIdRef = useRef<string | null>(null);
@@ -423,7 +437,71 @@ export default function DashboardPage() {
           setSelectedSessionId(null);
           setMetricsScopeMode('all');
         }}
+        onOpenSearch={() => setSearchOpen(true)}
       />
+
+      {/* Runaway Loop & Token Burn Guardrail Banner */}
+      {meta?.guardrail_alerts && meta.guardrail_alerts.length > 0 && (
+        <div
+          style={{
+            margin: '8px 16px 0',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            border: '1px solid rgba(239, 68, 68, 0.5)',
+            background: 'rgba(239, 68, 68, 0.12)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
+          }}
+        >
+          {meta.guardrail_alerts.map((alert) => (
+            <div
+              key={alert.id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                flexWrap: 'wrap',
+                fontSize: '13px',
+              }}
+            >
+              <div>
+                <strong>[{alert.severity}]</strong> {alert.summary}{' '}
+                <span style={{ opacity: 0.75 }}>({alert.agent || 'agent'} · {alert.session_id})</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {alert.session_id && (
+                  <button
+                    className="btn-secondary"
+                    style={{ padding: '3px 8px', fontSize: '12px' }}
+                    onClick={() => handleJumpToSession(alert.session_id)}
+                  >
+                    Inspect Session
+                  </button>
+                )}
+                <button
+                  className="btn-secondary"
+                  style={{ padding: '3px 8px', fontSize: '12px' }}
+                  onClick={() => handleNavigateView('audit')}
+                >
+                  Processes / Kill
+                </button>
+                <button
+                  className="btn-secondary"
+                  style={{ padding: '3px 8px', fontSize: '12px' }}
+                  onClick={async () => {
+                    await resolveIncident(alert.id, 'dismissed by user');
+                    setRefreshTick((t) => t + 1);
+                  }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* 2. Main Dynamic Content View */}
       {currentView === 'sessions' && (
@@ -472,6 +550,7 @@ export default function DashboardPage() {
               currentSubTab={sessionSubTab}
               onSubTabChange={handleSubTabChange}
               refreshTick={refreshTick}
+              onNavigateToSession={handleJumpToSession}
             />
           </div>
         </div>
@@ -606,6 +685,14 @@ export default function DashboardPage() {
       <CallModal
         call={selectedCall}
         onClose={() => setSelectedCall(null)}
+        onNavigateToSession={handleJumpToSession}
+      />
+
+      {/* 5. Global Full-Text Search Modal */}
+      <GlobalSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelectCall={setSelectedCall}
         onNavigateToSession={handleJumpToSession}
       />
     </main>

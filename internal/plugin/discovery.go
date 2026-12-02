@@ -98,11 +98,68 @@ func DiscoverPluginCandidates(workspaceRoot string) []Candidate {
 		scanPluginContainers(filepath.Join(home, ".claude", "plugins"), "claude-code")
 		scanPluginContainers(filepath.Join(home, ".config", "claude", "plugins"), "claude-code")
 		scanPluginContainers(filepath.Join(home, ".cursor", "extensions"), "cursor")
+		scanPluginContainers(filepath.Join(home, ".cursor", "plugins"), "cursor")
 
+		readInstalledPluginsJSON(filepath.Join(home, ".claude", "plugins", "installed_plugins.json"), "claude-code", checkDirForPlugin)
+		scanNestedPlugins(filepath.Join(home, ".claude", "plugins", "cache"), "claude-code", checkDirForPlugin)
+		scanNestedPlugins(filepath.Join(home, ".claude", "plugins", "marketplaces"), "claude-code", checkDirForPlugin)
 		readDeclaredPlugins(filepath.Join(home, ".gemini", "config", "plugins.json"), home, "gemini", addCandidate)
 	}
 
 	return candidates
+}
+
+// readInstalledPluginsJSON parses Claude Code's ~/.claude/plugins/installed_plugins.json
+// (mapping "name@marketplace" -> [{"installPath": "..."}] or {"installPath": "..."}).
+func readInstalledPluginsJSON(configPath, defaultAgent string, checkFn func(dir, defaultAgent string)) {
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return
+	}
+	var root struct {
+		Plugins map[string]json.RawMessage `json:"plugins"`
+	}
+	if err := json.Unmarshal(data, &root); err != nil {
+		return
+	}
+	for _, raw := range root.Plugins {
+		var list []struct {
+			InstallPath string `json:"installPath"`
+		}
+		if json.Unmarshal(raw, &list) == nil && len(list) > 0 {
+			for _, item := range list {
+				if item.InstallPath != "" {
+					checkFn(item.InstallPath, defaultAgent)
+				}
+			}
+			continue
+		}
+		var single struct {
+			InstallPath string `json:"installPath"`
+		}
+		if json.Unmarshal(raw, &single) == nil && single.InstallPath != "" {
+			checkFn(single.InstallPath, defaultAgent)
+		}
+	}
+}
+
+// scanNestedPlugins walks marketplace/cache directories (e.g. ~/.claude/plugins/cache/<mkt>/<plugin>/<ver>)
+// to discover nested plugin manifests.
+func scanNestedPlugins(rootDir, defaultAgent string, checkFn func(dir, defaultAgent string)) {
+	if _, err := os.Stat(rootDir); err != nil {
+		return
+	}
+	_ = filepath.WalkDir(rootDir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return nil
+		}
+		base := d.Name()
+		if base == "node_modules" || base == ".git" {
+			return filepath.SkipDir
+		}
+		checkFn(p, defaultAgent)
+		return nil
+	})
 }
 
 // readDeclaredPlugins reads a plugins.json configuration referencing plugins by path or object.

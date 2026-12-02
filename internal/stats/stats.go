@@ -2,6 +2,7 @@ package stats
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -409,6 +410,10 @@ type SessionSummary struct {
 	OutputTokens     int      `json:"output_tokens"`
 	TotalTokens      int      `json:"total_tokens"`
 	TokensEstimated  bool     `json:"tokens_estimated"`
+	ReliabilityScore int      `json:"reliability_score"`
+	ReliabilityLabel string   `json:"reliability_label"`
+	ParentSessionID  string   `json:"parent_session_id,omitempty"`
+	SubagentCount    int      `json:"subagent_count,omitempty"`
 	EstimatedCost    float64  `json:"estimated_cost"`
 }
 
@@ -452,15 +457,42 @@ func sessionTitle(calls []event.ToolCall) string {
 	return ""
 }
 
+var subagentChildIDRe = regexp.MustCompile(`"(?:conversationId|conversation_id|agentId|agent_id|thread_id|session_id)"\s*:\s*"([^"]+)"`)
+
+func isSubagentTool(tool, underlying string) bool {
+	switch strings.ToLower(tool) {
+	case "invoke_subagent", "agent", "task", "subagent", "spawn_agent", "collab_spawn":
+		return true
+	}
+	return strings.EqualFold(underlying, "invoke_subagent") || strings.EqualFold(underlying, "spawn_agent")
+}
+
 // ComputeSessions groups a list of calls into session summaries.
 func ComputeSessions(calls []event.ToolCall, now time.Time) []SessionSummary {
 	grouped := make(map[string][]event.ToolCall)
+	parentOf := make(map[string]string)
 	for _, c := range calls {
 		sid := c.SessionID
 		if sid == "" {
 			sid = "unknown"
 		}
 		grouped[sid] = append(grouped[sid], c)
+
+		if isSubagentTool(c.Tool, c.UnderlyingTool) {
+			for _, src := range []string{c.Output, c.Input} {
+				if m := subagentChildIDRe.FindStringSubmatch(src); len(m) > 1 && m[1] != "" && m[1] != sid {
+					parentOf[m[1]] = sid
+					break
+				}
+			}
+		}
+	}
+
+	subagentCounts := make(map[string]int)
+	for child, parent := range parentOf {
+		if _, exists := grouped[child]; exists {
+			subagentCounts[parent]++
+		}
 	}
 
 	list := []SessionSummary{}
@@ -566,6 +598,8 @@ func ComputeSessions(calls []event.ToolCall, now time.Time) []SessionSummary {
 			estimatedCost = Cost(agent, inputTokens, outputTokens)
 		}
 
+		relScore, relLabel := ComputeReliabilityScore(scalls, completed, failed, risks)
+
 		list = append(list, SessionSummary{
 			SessionID: sid, ShortSessionID: formatter.ShortSessionID(sid), Title: sessionTitle(scalls),
 			Agent: agent, PrimaryModel: primaryModel, Models: modelNames, StartTime: firstStr, EndTime: lastStr,
@@ -576,6 +610,8 @@ func ComputeSessions(calls []event.ToolCall, now time.Time) []SessionSummary {
 			LastTool: lastTool, Status: status, IsActive: isActive,
 			InputTokens: inputTokens, OutputTokens: outputTokens, TotalTokens: inputTokens + outputTokens,
 			TokensEstimated: !useReal, EstimatedCost: estimatedCost,
+			ReliabilityScore: relScore, ReliabilityLabel: relLabel,
+			ParentSessionID: parentOf[sid], SubagentCount: subagentCounts[sid],
 		})
 	}
 
@@ -758,4 +794,87 @@ func ExtractTouchedFiles(calls []event.ToolCall) []string {
 		files = files[:40]
 	}
 	return files
+}
+
+// ComputeReliabilityScore computes a 0-100 session reliability score ("clean", "moderate", "fragile")
+// based on tool failure rate, consecutive retry streaks, security risks, and context compactions.
+func ComputeReliabilityScore(scalls []event.ToolCall, completed, failed, risks int) (int, string) {
+	score := 100
+
+	if completed > 0 && failed > 0 {
+		failPct := (float64(failed) / float64(completed)) * 100.0
+		pen := int(failPct * 0.6)
+		if pen > 45 {
+			pen = 45
+		}
+		score -= pen
+	}
+
+	retryStreaks := 0
+	compactions := 0
+	lastFailTool := ""
+	consecFails := 0
+	lastInputTokens := 0
+
+	for _, c := range scalls {
+		if c.InputTokens > 0 {
+			if lastInputTokens > 0 && c.InputTokens < (lastInputTokens*8)/10 {
+				compactions++
+			}
+			lastInputTokens = c.InputTokens
+		}
+		if IsMessage(c) {
+			continue
+		}
+		isFail := strings.EqualFold(c.Status, "fail") || strings.EqualFold(c.Status, "error") || (c.ExitCode != nil && *c.ExitCode != 0)
+		if isFail {
+			tName := strings.ToLower(c.Tool)
+			if tName == lastFailTool {
+				consecFails++
+				if consecFails == 2 {
+					retryStreaks++
+				}
+			} else {
+				lastFailTool = tName
+				consecFails = 1
+			}
+		} else {
+			lastFailTool = ""
+			consecFails = 0
+		}
+	}
+
+	retryPen := retryStreaks * 8
+	if retryPen > 24 {
+		retryPen = 24
+	}
+	score -= retryPen
+
+	riskPen := risks * 10
+	if riskPen > 30 {
+		riskPen = 30
+	}
+	score -= riskPen
+
+	compPen := compactions * 5
+	if compPen > 15 {
+		compPen = 15
+	}
+	score -= compPen
+
+	if score < 0 {
+		score = 0
+	}
+	if score > 100 {
+		score = 100
+	}
+
+	label := "clean"
+	switch {
+	case score < 50:
+		label = "fragile"
+	case score < 80:
+		label = "moderate"
+	}
+	return score, label
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { SessionDetail as SessionDetailType } from '../lib/types';
+import React, { useState, useEffect } from 'react';
+import { SessionDetail as SessionDetailType, FileSnapshotRecord } from '../lib/types';
+import { fetchSnapshots, triggerRollback } from '../lib/api';
 import { TraceList } from './TraceList';
 import { MemoryDetailView } from './MemoryDetailView';
 import { SessionApprovalsView } from './SessionApprovalsView';
@@ -44,6 +45,7 @@ interface SessionDetailProps {
   currentSubTab: SessionSubTab;
   onSubTabChange: (tab: SessionSubTab) => void;
   refreshTick?: number;
+  onNavigateToSession?: (sessionId: string) => void;
 }
 
 export const SessionDetail: React.FC<SessionDetailProps> = ({
@@ -51,9 +53,24 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
   currentSubTab,
   onSubTabChange,
   refreshTick = 0,
+  onNavigateToSession,
 }) => {
   const [copiedUUID, setCopiedUUID] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [snapshots, setSnapshots] = useState<FileSnapshotRecord[]>([]);
+  const [rollbackMsg, setRollbackMsg] = useState<string | null>(null);
+  const [rollingBackId, setRollingBackId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sid = detail?.summary?.session_id;
+    if (!sid) {
+      setSnapshots([]);
+      return;
+    }
+    fetchSnapshots(sid)
+      .then((res) => setSnapshots(res || []))
+      .catch(() => setSnapshots([]));
+  }, [detail?.summary?.session_id, refreshTick]);
 
   const credentialAccesses = detail?.credential_accesses || [];
   const credential_accesses = credentialAccesses;
@@ -103,7 +120,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
   const primaryModel = summary.primary_model || (models.length > 0 ? models[0].model : '');
 
   const copyUUID = () => {
-    navigator.clipboard.writeText(summary.session_id);
+    navigator.clipboard?.writeText(summary.session_id).catch(() => {});
     setCopiedUUID(true);
     setTimeout(() => setCopiedUUID(false), 1500);
   };
@@ -111,7 +128,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
   const copyShareLink = () => {
     if (typeof window === 'undefined') return;
     const url = `${window.location.origin}${window.location.pathname}#/sessions/${summary.session_id}/${currentSubTab}`;
-    navigator.clipboard.writeText(url);
+    navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 1500);
   };
@@ -181,6 +198,21 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
               {summary.risks_count > 0 && (
                 <span className="badge badge-risk">
                   <AlertTriangle size={11} /> {summary.risks_count} Risk
+                </span>
+              )}
+
+              {summary.reliability_score !== undefined && (
+                <span
+                  className={`badge ${
+                    summary.reliability_label === 'fragile'
+                      ? 'badge-fail'
+                      : summary.reliability_label === 'moderate'
+                      ? 'badge-risk'
+                      : 'badge-ok'
+                  }`}
+                  title="Session Reliability Score (0-100)"
+                >
+                  Reliability {summary.reliability_score}/100 ({summary.reliability_label || 'clean'})
                 </span>
               )}
             </div>
@@ -270,7 +302,54 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
       </div>
 
       {/* Subtab 1: Execution Trace */}
-      {currentSubTab === 'trace' && <TraceList calls={calls} />}
+      {currentSubTab === 'trace' && (
+        <>
+          {(() => {
+            const now = Date.now();
+            const longJobs = calls.filter((c) => {
+              const st = (c.status || '').toLowerCase();
+              const running = st === 'pending' || st === '' || (st === 'stale' && summary.is_active);
+              if (!running || !c.timestamp) return false;
+              return now - new Date(c.timestamp).getTime() >= 15000;
+            });
+            if (longJobs.length === 0) return null;
+            return (
+              <div
+                style={{
+                  marginBottom: 10,
+                  padding: '8px 12px',
+                  borderRadius: 8,
+                  border: '1px solid rgba(59, 130, 246, 0.35)',
+                  background: 'rgba(59, 130, 246, 0.08)',
+                  fontSize: 12,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                }}
+              >
+                <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Clock size={13} /> Active Long-Running Job(s) ({longJobs.length})
+                </div>
+                {longJobs.slice(0, 3).map((job) => (
+                  <div key={job.id} style={{ opacity: 0.9, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <span>
+                      <strong>{job.tool}</strong> — {(job.unwrapped_payload || job.input || '').slice(0, 90)}
+                    </span>
+                    <span style={{ whiteSpace: 'nowrap' }}>
+                      running {formatDuration(Math.max(0, now - new Date(job.timestamp).getTime()))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+          <TraceList
+            calls={calls}
+            sessionIsActive={summary.is_active}
+            onNavigateToSession={onNavigateToSession}
+          />
+        </>
+      )}
 
       {/* Subtab 2: Performance & Tokens */}
       {currentSubTab === 'metrics' && (
@@ -454,6 +533,67 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
                   <span key={f} className="file-tag" title={f}>
                     {collapseHome(f)}
                   </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="touched-files-card" style={{ marginTop: 14 }}>
+            <div className="panel-title">
+              <Layers size={15} className="text-accent" />
+              <span>Pre-Execution Snapshots &amp; Rollback ({snapshots.length})</span>
+            </div>
+            {rollbackMsg && (
+              <div style={{ fontSize: 12, marginBottom: 8, color: 'var(--accent)' }}>{rollbackMsg}</div>
+            )}
+            {snapshots.length === 0 ? (
+              <div className="empty-files-text">
+                No pre-execution snapshots recorded for this session. Configure <code>chakshu snapshot-hook</code> in your PreToolUse hook to enable one-click rollback.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {snapshots.map((snap) => (
+                  <div
+                    key={snap.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      padding: '8px 10px',
+                      border: '1px solid var(--border)',
+                      borderRadius: 8,
+                      fontSize: 12,
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, wordBreak: 'break-all' }}>{collapseHome(snap.file_path)}</div>
+                      <div style={{ opacity: 0.65, fontSize: 11 }}>
+                        call={snap.call_id} • {snap.existed ? `sha256:${snap.sha256_before.slice(0, 10)}` : 'new file'}
+                      </div>
+                    </div>
+                    <button
+                      className="btn-secondary"
+                      disabled={snap.rolled_back || rollingBackId === snap.id}
+                      style={{ padding: '4px 10px', fontSize: 11, whiteSpace: 'nowrap' }}
+                      onClick={async () => {
+                        setRollingBackId(snap.id);
+                        try {
+                          const res = await triggerRollback(snap.call_id);
+                          setSnapshots((prev) =>
+                            prev.map((s) => (s.id === snap.id ? { ...s, rolled_back: true } : s))
+                          );
+                          setRollbackMsg(`Rolled back ${res.snapshot.file_path}`);
+                        } catch (err) {
+                          setRollbackMsg(err instanceof Error ? err.message : 'Rollback failed');
+                        } finally {
+                          setRollingBackId(null);
+                        }
+                      }}
+                    >
+                      {snap.rolled_back ? 'Rolled Back' : rollingBackId === snap.id ? 'Rolling back...' : 'Rollback'}
+                    </button>
+                  </div>
                 ))}
               </div>
             )}

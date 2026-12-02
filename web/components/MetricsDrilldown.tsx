@@ -51,11 +51,13 @@ function modelRows(models: ModelStat[] | undefined, metric: 'tokens' | 'cost' | 
 
 export const MetricsDrilldown: React.FC<MetricsDrilldownProps> = ({ metric, stats, detail, isScoped, activeSession, totalSessionsCount, onClose }) => {
   const header = titles[metric];
-  const models = detail?.models || (stats?.Models ? Object.values(stats.Models) : []);
-  const tools = detail?.tools || [];
-  const totalCalls = detail?.summary.total_calls ?? stats?.TotalCalls ?? 0;
-  const failedCalls = detail?.summary.failed_calls ?? stats?.FailedCalls ?? 0;
-  const successRate = detail?.summary.success_rate ?? (stats?.CompletedCalls ? 100 - stats.FailureRate : 100);
+  const models = isScoped ? (detail?.models || []) : (stats?.Models ? Object.values(stats.Models) : []);
+  const tools = isScoped ? (detail?.tools || []) : [];
+  const totalCalls = isScoped ? (detail?.summary.total_calls ?? activeSession?.total_calls ?? 0) : (stats?.TotalCalls ?? 0);
+  const failedCalls = isScoped ? (detail?.summary.failed_calls ?? activeSession?.failed_calls ?? 0) : (stats?.FailedCalls ?? 0);
+  const successRate = isScoped
+    ? (detail?.summary.completed_calls ? detail.summary.success_rate : activeSession?.completed_calls ? activeSession.success_rate : 100)
+    : (stats?.CompletedCalls ? 100 - stats.FailureRate : 100);
   const sessionIdentifier = detail?.summary.short_session_id || activeSession?.short_session_id || '';
 
   let leftTitle = '';

@@ -1212,6 +1212,37 @@ export const SkillIntelView: React.FC<SkillIntelViewProps> = ({
                     >
                       Save Judge Settings
                     </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={judgeBusy}
+                      title="Disable LLM Judge and reset to offline deterministic scoring"
+                      onClick={async () => {
+                        setJudgeBusy(true);
+                        setErrMsg(null);
+                        try {
+                          const res = await saveJudgeConfig({
+                            enabled: false,
+                            consent_granted: false,
+                            provider: 'local_agent',
+                            agent_cli: '',
+                            endpoint_url: '',
+                            model: '',
+                            api_key_env: '',
+                          });
+                          setJudgeCfg(res.config);
+                          setLocalAgents(res.available_local_agents || []);
+                          setJudgeAPIKeyInput('');
+                          setJudgeTestResult({ ok: true, message: 'Judge reset to offline deterministic mode.' });
+                        } catch (err: any) {
+                          setJudgeTestResult({ ok: false, message: err.message });
+                        } finally {
+                          setJudgeBusy(false);
+                        }
+                      }}
+                    >
+                      Reset / Disable Judge
+                    </button>
                   </div>
 
                   {judgeTestResult && (

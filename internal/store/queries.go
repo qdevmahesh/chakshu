@@ -78,7 +78,46 @@ CREATE TABLE IF NOT EXISTS mcp_inventory (
   args TEXT,
   recommendations TEXT,
   discovered_at TEXT,
-  last_seen_at TEXT
+  last_seen_at TEXT,
+  schema_hash TEXT NOT NULL DEFAULT '',
+  schema_drift INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS session_memories (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  source_call_id TEXT NOT NULL DEFAULT '',
+  agent TEXT NOT NULL DEFAULT '',
+  memory_type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  file_path TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active',
+  user_state TEXT NOT NULL DEFAULT 'unreviewed',
+  confidence REAL NOT NULL DEFAULT 0.8,
+  triggered_by TEXT NOT NULL DEFAULT 'session',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS memory_edges (
+  id TEXT PRIMARY KEY,
+  from_memory_id TEXT NOT NULL,
+  relation TEXT NOT NULL,
+  to_target TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS file_snapshots (
+  id TEXT PRIMARY KEY,
+  call_id TEXT NOT NULL,
+  session_id TEXT NOT NULL DEFAULT '',
+  file_path TEXT NOT NULL,
+  sha256_before TEXT NOT NULL DEFAULT '',
+  snapshot_path TEXT NOT NULL DEFAULT '',
+  existed INTEGER NOT NULL DEFAULT 1,
+  rolled_back INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS skill_inventory (
@@ -184,7 +223,45 @@ CREATE INDEX IF NOT EXISTS idx_approvals_decision ON approval_events(decision);
 CREATE INDEX IF NOT EXISTS idx_approvals_tool ON approval_events(tool_name);
 CREATE INDEX IF NOT EXISTS idx_approvals_requested_at ON approval_events(requested_at);
 CREATE INDEX IF NOT EXISTS idx_approvals_call_id ON approval_events(related_tool_call_id);
-CREATE INDEX IF NOT EXISTS idx_approvals_request_id ON approval_events(request_id);`
+CREATE INDEX IF NOT EXISTS idx_approvals_request_id ON approval_events(request_id);
+CREATE INDEX IF NOT EXISTS idx_session_memories_session ON session_memories(session_id);
+CREATE INDEX IF NOT EXISTS idx_session_memories_type ON session_memories(memory_type);
+CREATE INDEX IF NOT EXISTS idx_session_memories_state ON session_memories(user_state);
+CREATE INDEX IF NOT EXISTS idx_memory_edges_from ON memory_edges(from_memory_id);
+CREATE INDEX IF NOT EXISTS idx_file_snapshots_call ON file_snapshots(call_id);
+CREATE INDEX IF NOT EXISTS idx_file_snapshots_session ON file_snapshots(session_id);`
+
+	// ddlFTSSchema defines the external-content FTS5 virtual table and sync triggers for tool_calls.
+	ddlFTSSchema = `
+CREATE VIRTUAL TABLE IF NOT EXISTS tool_calls_fts USING fts5(
+  agent,
+  session_id,
+  tool,
+  kind,
+  input,
+  output,
+  cwd,
+  content='tool_calls',
+  content_rowid='rowid',
+  tokenize='unicode61'
+);
+
+CREATE TRIGGER IF NOT EXISTS tool_calls_ai AFTER INSERT ON tool_calls BEGIN
+  INSERT INTO tool_calls_fts(rowid, agent, session_id, tool, kind, input, output, cwd)
+  VALUES (new.rowid, new.agent, new.session_id, new.tool, new.kind, new.input, new.output, new.cwd);
+END;
+
+CREATE TRIGGER IF NOT EXISTS tool_calls_ad AFTER DELETE ON tool_calls BEGIN
+  INSERT INTO tool_calls_fts(tool_calls_fts, rowid, agent, session_id, tool, kind, input, output, cwd)
+  VALUES ('delete', old.rowid, old.agent, old.session_id, old.tool, old.kind, old.input, old.output, old.cwd);
+END;
+
+CREATE TRIGGER IF NOT EXISTS tool_calls_au AFTER UPDATE ON tool_calls BEGIN
+  INSERT INTO tool_calls_fts(tool_calls_fts, rowid, agent, session_id, tool, kind, input, output, cwd)
+  VALUES ('delete', old.rowid, old.agent, old.session_id, old.tool, old.kind, old.input, old.output, old.cwd);
+  INSERT INTO tool_calls_fts(rowid, agent, session_id, tool, kind, input, output, cwd)
+  VALUES (new.rowid, new.agent, new.session_id, new.tool, new.kind, new.input, new.output, new.cwd);
+END;`
 )
 
 // Standard SQL queries for tool calls.
@@ -237,6 +314,25 @@ WHERE id = (
     SELECT id FROM tool_calls
     WHERE id LIKE ? AND COALESCE(status, '') IN ('', 'pending')
     ORDER BY id LIMIT 1
+);`
+
+	// queryUpdateLatestPendingGeminiSibling attaches a subsequent parallel GENERIC step result
+	// (whose step_index advances past S+1) to the earliest still-pending parallel sibling in the same session.
+	queryUpdateLatestPendingGeminiSibling = `
+UPDATE tool_calls
+SET status = ?,
+    exit_code = ?,
+    duration_ms = CASE
+        WHEN ? > 0 THEN ?
+        WHEN ts != '' AND ? != '' AND julianday(?) > julianday(ts) THEN CAST(ROUND((julianday(?) - julianday(ts)) * 86400000) AS INTEGER)
+        ELSE duration_ms
+    END,
+    output = ?,
+    model = CASE WHEN ? != '' THEN ? ELSE model END
+WHERE id = (
+    SELECT id FROM tool_calls
+    WHERE id LIKE ? AND COALESCE(status, '') IN ('', 'pending') AND (ts = '' OR ts <= ?)
+    ORDER BY ts ASC, id ASC LIMIT 1
 );`
 
 	queryPropagateSessionModel = `
@@ -323,8 +419,8 @@ const (
 	queryUpsertMCPServer = `
 INSERT INTO mcp_inventory (
 	id, server_name, command, config_path, trust_status, env_secrets_count,
-	flags, env_vars, args, recommendations, discovered_at, last_seen_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	flags, env_vars, args, recommendations, discovered_at, last_seen_at, schema_hash, schema_drift
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
 	command = excluded.command,
 	config_path = excluded.config_path,
@@ -334,12 +430,14 @@ ON CONFLICT(id) DO UPDATE SET
 	env_vars = excluded.env_vars,
 	args = excluded.args,
 	recommendations = excluded.recommendations,
-	last_seen_at = excluded.last_seen_at;`
+	last_seen_at = excluded.last_seen_at,
+	schema_hash = excluded.schema_hash,
+	schema_drift = excluded.schema_drift;`
 
 	queryListMCPServers = `
 SELECT id, server_name, command, config_path, trust_status, env_secrets_count,
 	COALESCE(flags, ''), COALESCE(env_vars, ''), COALESCE(args, ''), COALESCE(recommendations, ''),
-	discovered_at, last_seen_at
+	discovered_at, last_seen_at, COALESCE(schema_hash, ''), COALESCE(schema_drift, 0)
 FROM mcp_inventory ORDER BY server_name ASC;`
 
 	queryUpsertSkill = `

@@ -16,6 +16,8 @@ import (
 	"chakshu/internal/adapter"
 	"chakshu/internal/approval"
 	"chakshu/internal/event"
+	"chakshu/internal/memory"
+	"chakshu/internal/policy"
 	"chakshu/internal/store"
 )
 
@@ -188,8 +190,10 @@ func ingest(st *store.Store, ad adapter.Adapter, path string) error {
 		trimmed := bytes.TrimSpace(line)
 		for _, c := range ad.Parse(trimmed) {
 			c.Source = path
-			if c.SessionID == "" {
-				c.SessionID = fallbackSessionID
+			if c.SessionID == "" || strings.Contains(filepath.ToSlash(path), "/subagents/") {
+				if fallbackSessionID != "" {
+					c.SessionID = fallbackSessionID
+				}
 			}
 			if ad.Name() == "gemini" && c.SessionID != "" && !strings.Contains(c.ID, c.SessionID) {
 				c.ID = c.SessionID + "-" + c.ID
@@ -201,5 +205,31 @@ func ingest(st *store.Store, ad adapter.Adapter, path string) error {
 		}
 	}
 	approvals := correlator.Finalize()
-	return st.CommitWithApprovals(path, calls, approvals, off)
+	if err := st.CommitWithApprovals(path, calls, approvals, off); err != nil {
+		return err
+	}
+	if len(calls) > 0 {
+		policy.ProcessCalls(st, nil, calls)
+		bySession := make(map[string][]event.ToolCall)
+		for _, c := range existingCalls {
+			if c.SessionID != "" {
+				bySession[c.SessionID] = append(bySession[c.SessionID], c)
+			}
+		}
+		for _, c := range calls {
+			if c.SessionID != "" {
+				bySession[c.SessionID] = append(bySession[c.SessionID], c)
+			}
+		}
+		now := time.Now()
+		for _, sc := range bySession {
+			if alerts := DetectRunawayGuardrails(sc, now); len(alerts) > 0 {
+				PersistLoopAlerts(st, alerts)
+			}
+			if mems, edges := memory.ExtractSessionMemories(sc); len(mems) > 0 {
+				_ = st.UpsertSessionMemories(mems, edges)
+			}
+		}
+	}
+	return nil
 }

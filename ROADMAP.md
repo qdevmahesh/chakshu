@@ -23,15 +23,15 @@ This document outlines the current status, planned milestones, and future direct
 
 ## Milestone 1: Automated File Snapshots & Rollback (v1.1)
 
-- [ ] **Pre-Execution File Snapshots:** Automatically take lightweight git-tree or copy-on-write diffs of files before an agent modifies them.
-- [ ] **Interactive CLI Rollback (`chakshu rollback <call-id>`):** Allow developers to revert specific tool file modifications with a single command.
-- [ ] **Web UI Rollback Trigger:** Visual one-click rollback diff inspection and confirmation in the Session Detail trace view.
+- [x] **Pre-Execution File Snapshots:** Lightweight content-addressed snapshots via `chakshu snapshot-hook` (`internal/snapshot`).
+- [x] **Interactive CLI Rollback (`chakshu rollback <call-id>`):** Allow developers to revert specific tool file modifications with a single command.
+- [x] **Web UI Rollback Trigger:** Visual one-click rollback trigger in the Session Detail `Files` view.
 
 ---
 
 ## Milestone 2: Additional Agent Adapters (v1.2)
 
-- [ ] **Cursor IDE Adapter:** Ingest Cursor agent session transcripts and composer logs.
+- [x] **Cursor IDE Adapter:** Ingest Cursor agent session transcripts and composer logs (`internal/adapter/cursor.go`).
 - [ ] **Aider Adapter:** Parse `.aider.chat.history.md` and analytics logs.
 - [ ] **Windsurf / Cascade Adapter:** Native support for Cascade log formats.
 - [ ] **GitHub Copilot CLI Adapter:** Monitor Copilot CLI session history.

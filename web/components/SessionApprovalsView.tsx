@@ -331,7 +331,10 @@ export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') setSelected(item);
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelected(item);
+                  }
                 }}
               >
                 <div className="appr-timeline-top">

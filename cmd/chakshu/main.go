@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -26,10 +28,12 @@ import (
 	"chakshu/internal/importer"
 	"chakshu/internal/incident"
 	"chakshu/internal/mcp"
+	"chakshu/internal/mcpserver"
 	"chakshu/internal/memory"
 	"chakshu/internal/pidfile"
 	"chakshu/internal/plugin"
 	"chakshu/internal/skill"
+	"chakshu/internal/snapshot"
 	"chakshu/internal/stats"
 	"chakshu/internal/store"
 	"chakshu/internal/ui"
@@ -46,9 +50,15 @@ func printUsage(w io.Writer) {
   reset [--yes] [--from-now]  clear recorded calls (use --from-now to only record future events)
   count [--by session|agent|tool|kind]
   logs  [N] [-f|--follow] [--limit N] [--session ID] [--agent NAME] [--status ok|fail|pending] [--full|--wide] [--details]
+  search <query> [--session ID] [--agent NAME] [--kind KIND] [--limit N] [--full]
   tail  [-n N] [--session ID] [--agent NAME]
   stats [--session ID] [--agent NAME] [--limit N]
   memory [--session ID]       analyze agent context window, memory bank tax & process RAM
+  decisions [--session ID]    list extracted decisions, constraints, workarounds & dead ends
+  mcp-memory                  run stdio MCP memory server for Claude Code, Cursor, Codex & Gemini
+  eval [--suite ID] [--ci]    run headless skill/rule evaluation & regression CI gate
+  rollback [<call-id>]        restore a file from a pre-execution snapshot (--list to view)
+  snapshot-hook               capture pre-edit snapshot from PreToolUse JSON on stdin
   approvals [--session ID] [--agent NAME] [--risk LEVEL] [--decision DEC] [--limit N]
   audit [--session ID] [--agent NAME] [--level low|medium|high|critical] [--limit N]
   audit-mcp                   audit local MCP configuration manifests & secrets
@@ -251,7 +261,7 @@ func main() {
 		if *follow {
 			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			tailStream(ctx, st, *session, *agentFilter, opts)
+			tailStream(ctx, st, 0, *session, *agentFilter, opts)
 			return
 		}
 
@@ -313,8 +323,47 @@ func main() {
 			}
 		}
 
+	case "search":
+		fs := flag.NewFlagSet("search", flag.ExitOnError)
+		limit := fs.Int("limit", 25, "maximum number of results")
+		session := fs.String("session", "", "filter by session ID")
+		agent := fs.String("agent", "", "filter by agent name")
+		kind := fs.String("kind", "", "filter by call kind")
+		full := fs.Bool("full", false, "disable payload truncation")
+		fs.Parse(reorderFlagsFirst(os.Args[2:], map[string]bool{"limit": true, "session": true, "agent": true, "kind": true}))
+
+		query := strings.TrimSpace(strings.Join(fs.Args(), " "))
+		if query == "" {
+			log.Fatal("usage: chakshu search <query> [--session ID] [--agent NAME] [--kind KIND] [--limit N]")
+		}
+		results, total, err := st.SearchCalls(store.SearchOptions{
+			Query:     query,
+			Agent:     *agent,
+			SessionID: *session,
+			Kind:      *kind,
+			Limit:     *limit,
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+		if len(results) == 0 {
+			fmt.Printf("chakshu: no matches for %q\n", query)
+			return
+		}
+		opts := formatter.DefaultOptions()
+		opts.FullWidth = *full
+		calls := make([]event.ToolCall, 0, len(results))
+		for _, r := range results {
+			calls = append(calls, r.Call)
+		}
+		fmt.Printf("chakshu: %d match(es) (showing %d)\n", total, len(results))
+		for _, line := range formatter.FormatTable(calls, opts) {
+			fmt.Println(line)
+		}
+
 	case "tail":
 		fs := flag.NewFlagSet("tail", flag.ExitOnError)
+		n := fs.Int("n", 0, "number of recent matching calls to print before streaming")
 		session := fs.String("session", "", "filter by session ID")
 		agent := fs.String("agent", "", "filter by agent name")
 		full := fs.Bool("full", false, "disable payload truncation")
@@ -325,7 +374,7 @@ func main() {
 
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		tailStream(ctx, st, *session, *agent, opts)
+		tailStream(ctx, st, *n, *session, *agent, opts)
 
 	case "stats":
 		fs := flag.NewFlagSet("stats", flag.ExitOnError)
@@ -379,7 +428,7 @@ func main() {
 				continue
 			}
 			highest := audit.HighestRisk(reports)
-			if *level != "" && strings.ToLower(string(highest)) != strings.ToLower(*level) {
+			if *level != "" && riskRank(string(highest)) < riskRank(*level) {
 				continue
 			}
 			found++
@@ -851,6 +900,129 @@ func main() {
 			log.Fatalf("chakshu kill failed: %s", res.Message)
 		}
 
+	case "decisions":
+		fs := flag.NewFlagSet("decisions", flag.ExitOnError)
+		session := fs.String("session", "", "filter by session ID")
+		memType := fs.String("type", "all", "filter by type: all|constraint|decision|workaround|dead_end")
+		userState := fs.String("state", "all", "filter by state: all|pinned|verified|unreviewed|dismissed")
+		limit := fs.Int("limit", 50, "maximum number of entries")
+		pinID := fs.String("pin", "", "pin a memory ID")
+		verifyID := fs.String("verify", "", "verify a memory ID")
+		dismissID := fs.String("dismiss", "", "dismiss a memory ID")
+		fs.Parse(os.Args[2:])
+
+		if *pinID != "" {
+			if err := st.UpdateSessionMemoryState(*pinID, "pinned"); err != nil {
+				log.Fatal(err)
+			}
+			fmt.Printf("chakshu: pinned %s\n", *pinID)
+			return
+		}
+		if *verifyID != "" {
+			if err := st.UpdateSessionMemoryState(*verifyID, "verified"); err != nil {
+				log.Fatal(err)
+			}
+			fmt.Printf("chakshu: verified %s\n", *verifyID)
+			return
+		}
+		if *dismissID != "" {
+			if err := st.UpdateSessionMemoryState(*dismissID, "dismissed"); err != nil {
+				log.Fatal(err)
+			}
+			fmt.Printf("chakshu: dismissed %s\n", *dismissID)
+			return
+		}
+
+		items, err := st.ListSessionMemories(*session, *memType, *userState, *limit)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if len(items) == 0 {
+			fmt.Println("chakshu: no extracted session decisions or constraints found")
+			return
+		}
+		cwd, _ := os.Getwd()
+		items = memory.ReconcileSessionMemories(st, items, cwd)
+		for _, m := range items {
+			fmt.Printf("[%s] (%s/%s/%s) %s\n  session=%s call=%s triggered_by=%s file=%s\n",
+				strings.ToUpper(m.MemoryType), m.Status, m.UserState, m.Agent, m.Title, m.SessionID, m.SourceCallID, m.TriggeredBy, m.FilePath)
+		}
+
+	case "mcp-memory":
+		srv := mcpserver.New(st)
+		if err := srv.ServeStdio(os.Stdin, os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+
+	case "eval":
+		fs := flag.NewFlagSet("eval", flag.ExitOnError)
+		suiteID := fs.String("suite", "", "optional benchmark suite ID to execute")
+		minScore := fs.Float64("min-score", 70.0, "minimum passing average score (0-100)")
+		ciMode := fs.Bool("ci", false, "exit non-zero if regressions or suite failures are detected")
+		jsonOut := fs.Bool("json", false, "print machine-readable JSON result")
+		fs.Parse(os.Args[2:])
+
+		res, err := runEvalCI(st, *suiteID, *minScore)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if *jsonOut {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			_ = enc.Encode(res)
+		} else {
+			status := "PASS"
+			if !res.Passed {
+				status = "FAIL"
+			}
+			fmt.Printf("chakshu eval: %s (regressions=%d)\n", status, len(res.Regressions))
+			for _, r := range res.FailureReasons {
+				fmt.Printf("  - %s\n", r)
+			}
+		}
+		if *ciMode && !res.Passed {
+			os.Exit(1)
+		}
+
+	case "snapshot-hook":
+		raw, err := io.ReadAll(os.Stdin)
+		if err != nil || len(bytes.TrimSpace(raw)) == 0 {
+			return
+		}
+		_, _ = snapshot.CaptureFromHook(st, "", raw)
+
+	case "rollback":
+		fs := flag.NewFlagSet("rollback", flag.ExitOnError)
+		listOnly := fs.Bool("list", false, "list captured snapshots")
+		session := fs.String("session", "", "filter listed snapshots by session ID")
+		fs.Parse(os.Args[2:])
+
+		if *listOnly || fs.NArg() == 0 {
+			snaps, err := st.ListFileSnapshots(*session, 50)
+			if err != nil {
+				log.Fatal(err)
+			}
+			if len(snaps) == 0 {
+				fmt.Println("chakshu: no file snapshots recorded yet")
+				return
+			}
+			for _, s := range snaps {
+				state := "ready"
+				if s.RolledBack {
+					state = "rolled_back"
+				}
+				fmt.Printf("%s  [%s]  %s  (session=%s)\n", s.CallID, state, s.FilePath, s.SessionID)
+			}
+			return
+		}
+
+		targetID := fs.Arg(0)
+		restored, err := snapshot.Rollback(st, targetID)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("chakshu: rolled back %s (call=%s)\n", restored.FilePath, restored.CallID)
+
 	case "approvals":
 		fs := flag.NewFlagSet("approvals", flag.ExitOnError)
 		session := fs.String("session", "", "filter by full or short session ID")
@@ -918,16 +1090,72 @@ func main() {
 	}
 }
 
-func tailStream(ctx context.Context, st *store.Store, sessionFilter, agentFilter string, opts formatter.FormatOptions) {
+func reorderFlagsFirst(args []string, valueFlags map[string]bool) []string {
+	var flags, pos []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if strings.HasPrefix(a, "-") && a != "-" && a != "--" {
+			flags = append(flags, a)
+			name := strings.TrimLeft(a, "-")
+			if !strings.Contains(name, "=") && valueFlags[name] && i+1 < len(args) {
+				i++
+				flags = append(flags, args[i])
+			}
+		} else {
+			pos = append(pos, a)
+		}
+	}
+	return append(flags, pos...)
+}
+
+func riskRank(level string) int {
+	switch strings.ToLower(strings.TrimSpace(level)) {
+	case "low":
+		return 1
+	case "medium":
+		return 2
+	case "high":
+		return 3
+	case "critical":
+		return 4
+	default:
+		return 0
+	}
+}
+
+func tailStream(ctx context.Context, st *store.Store, initialN int, sessionFilter, agentFilter string, opts formatter.FormatOptions) {
 	seen := make(map[string]bool)
-	recent, err := st.Recent(20)
+	fetchLimit := 20
+	if initialN > fetchLimit {
+		fetchLimit = initialN * 4
+	}
+	recent, err := st.Recent(fetchLimit)
 	lastTS := time.Now().Add(-10 * time.Second)
+	var initial []event.ToolCall
 	if err == nil {
 		for _, c := range recent {
 			seen[c.ID] = true
 			if !c.Timestamp.IsZero() && c.Timestamp.After(lastTS) {
 				lastTS = c.Timestamp
 			}
+			if sessionFilter != "" && !formatter.MatchSessionID(sessionFilter, c.SessionID) {
+				continue
+			}
+			if agentFilter != "" && !strings.EqualFold(c.Agent, agentFilter) {
+				continue
+			}
+			if initialN > 0 && len(initial) < initialN {
+				initial = append(initial, c)
+			}
+		}
+	}
+	if len(initial) > 0 {
+		// Reverse so initial lines print oldest-to-newest before live tailing.
+		for i, j := 0, len(initial)-1; i < j; i, j = i+1, j-1 {
+			initial[i], initial[j] = initial[j], initial[i]
+		}
+		for _, line := range formatter.FormatTable(initial, opts) {
+			fmt.Println(line)
 		}
 	}
 
@@ -963,6 +1191,18 @@ func tailStream(ctx context.Context, st *store.Store, sessionFilter, agentFilter
 				lines := formatter.FormatTable(toPrint, opts)
 				for _, line := range lines {
 					fmt.Println(line)
+				}
+				checkedSessions := make(map[string]bool)
+				for _, c := range toPrint {
+					if c.SessionID == "" || checkedSessions[c.SessionID] {
+						continue
+					}
+					checkedSessions[c.SessionID] = true
+					if sc, err := st.BySession(c.SessionID); err == nil {
+						for _, alert := range watcher.DetectRunawayGuardrails(sc, time.Now()) {
+							fmt.Fprintf(os.Stderr, "[GUARDRAIL ALERT] [%s] %s (session %s) — run `chakshu ps` / `chakshu kill <pid>` to intervene\n", alert.Severity, alert.Summary, alert.SessionID)
+						}
+					}
 				}
 			}
 		}

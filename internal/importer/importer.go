@@ -11,6 +11,8 @@ import (
 	"chakshu/internal/adapter"
 	"chakshu/internal/approval"
 	"chakshu/internal/event"
+	"chakshu/internal/memory"
+	"chakshu/internal/policy"
 	"chakshu/internal/store"
 )
 
@@ -90,8 +92,10 @@ func ImportPath(st *store.Store, root string, targetAgent string) (ImportStats, 
 				if len(parsed) > 0 {
 					for i := range parsed {
 						parsed[i].Source = path
-						if parsed[i].SessionID == "" {
-							parsed[i].SessionID = sessionID
+						if parsed[i].SessionID == "" || strings.Contains(filepath.ToSlash(path), "/subagents/") {
+							if sessionID != "" {
+								parsed[i].SessionID = sessionID
+							}
 						}
 						if matchedAdapter.Name() == "gemini" && parsed[i].SessionID != "" && !strings.Contains(parsed[i].ID, parsed[i].SessionID) {
 							parsed[i].ID = parsed[i].SessionID + "-" + parsed[i].ID
@@ -115,6 +119,13 @@ func ImportPath(st *store.Store, root string, targetAgent string) (ImportStats, 
 		if len(calls) > 0 || len(approvals) > 0 {
 			if err := st.CommitWithApprovals(path, calls, approvals, offset); err != nil {
 				return err
+			}
+			policy.ProcessCalls(st, nil, calls)
+			if len(calls) > 0 {
+				allSessionCalls := append(append([]event.ToolCall(nil), existingCalls...), calls...)
+				if mems, edges := memory.ExtractSessionMemories(allSessionCalls); len(mems) > 0 {
+					_ = st.UpsertSessionMemories(mems, edges)
+				}
 			}
 			stats.CallsImported += len(calls)
 		}

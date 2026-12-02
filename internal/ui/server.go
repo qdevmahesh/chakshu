@@ -25,6 +25,7 @@ import (
 	"chakshu/internal/pidfile"
 	"chakshu/internal/plugin"
 	"chakshu/internal/skill"
+	"chakshu/internal/snapshot"
 	"chakshu/internal/stats"
 	"chakshu/internal/store"
 	"chakshu/internal/watcher"
@@ -79,11 +80,26 @@ type UISessionDetail struct {
 
 // UIMeta describes server state so the UI can show freshness and scope.
 type UIMeta struct {
-	TotalEvents         int    `json:"total_events"`
-	LastEvent           string `json:"last_event"`
-	ServerTime          string `json:"server_time"`
-	ActiveWindowSeconds int    `json:"active_window_seconds"`
-	DaemonRunning       bool   `json:"daemon_running"`
+	TotalEvents         int              `json:"total_events"`
+	LastEvent           string           `json:"last_event"`
+	ServerTime          string           `json:"server_time"`
+	ActiveWindowSeconds int              `json:"active_window_seconds"`
+	DaemonRunning       bool             `json:"daemon_running"`
+	GuardrailAlerts     []store.Incident `json:"guardrail_alerts,omitempty"`
+}
+
+// UISearchResult represents a single FTS5 search hit with highlighted snippet and rank.
+type UISearchResult struct {
+	Call    UICall  `json:"call"`
+	Snippet string  `json:"snippet"`
+	Rank    float64 `json:"rank"`
+}
+
+// UISearchResponse is returned by GET /api/search.
+type UISearchResponse struct {
+	Query   string           `json:"query"`
+	Total   int              `json:"total"`
+	Results []UISearchResult `json:"results"`
 }
 
 func toUICall(c event.ToolCall, now time.Time, opts formatter.FormatOptions) UICall {
@@ -144,6 +160,22 @@ func toUICall(c event.ToolCall, now time.Time, opts formatter.FormatOptions) UIC
 				}
 			}
 		}
+	} else if kind == "tool" && (strings.Contains(c.Input, "/.claude/commands/") || strings.Contains(c.Input, "\\.claude\\commands\\")) && strings.Contains(c.Input, ".md") {
+		clean := strings.ReplaceAll(c.Input, "\\", "/")
+		idx := strings.Index(clean, "/.claude/commands/")
+		if idx != -1 {
+			sub := clean[idx+len("/.claude/commands/"):]
+			end := strings.Index(sub, ".md")
+			if end != -1 {
+				raw := strings.Trim(sub[:end], "\"' ")
+				parts := strings.Split(raw, "/")
+				if len(parts) > 0 && parts[len(parts)-1] != "" {
+					kind = "skill"
+					underlyingTool = toolName
+					toolName = parts[len(parts)-1]
+				}
+			}
+		}
 	}
 
 	creds := audit.CredentialAccesses(c)
@@ -157,8 +189,8 @@ func toUICall(c event.ToolCall, now time.Time, opts formatter.FormatOptions) UIC
 		Tool:           toolName, Kind: kind, UnderlyingTool: underlyingTool,
 		Status: status, ExitCode: c.ExitCode, DurationMS: dur.Milliseconds(),
 		Timestamp: tsStr, CWD: formatter.CollapseHomeWith(c.CWD, opts.HomeDir),
-		Input: c.Input, UnwrappedPayload: formatter.CleanPayload(c.Input, opts.HomeDir),
-		Output: c.Output, Risks: risks, RiskLevel: level,
+		Input: formatter.RedactSecrets(c.Input), UnwrappedPayload: formatter.CleanPayload(c.Input, opts.HomeDir),
+		Output: formatter.RedactSecrets(c.Output), Risks: risks, RiskLevel: level,
 		CredentialAccesses: creds,
 		Tokens:             in + out, InputTokens: in, OutputTokens: out, TokensEstimated: estimated,
 	}
@@ -236,11 +268,21 @@ func Handler(st *store.Store) http.Handler {
 			last = recent[0].Timestamp.UTC().Format(time.RFC3339Nano)
 		}
 		running, _ := pidfile.Running()
+		var guardrailAlerts []store.Incident
+		if incs, err := st.ListIncidents(50); err == nil {
+			for _, inc := range incs {
+				if !strings.EqualFold(inc.Status, "resolved") &&
+					(inc.ThreatCategory == "runaway_loop" || inc.ThreatCategory == "token_spike") {
+					guardrailAlerts = append(guardrailAlerts, inc)
+				}
+			}
+		}
 		writeJSON(w, UIMeta{
 			TotalEvents: total, LastEvent: last,
 			ServerTime:          time.Now().UTC().Format(time.RFC3339Nano),
 			ActiveWindowSeconds: int(stats.ActiveWindow.Seconds()),
 			DaemonRunning:       running,
+			GuardrailAlerts:     guardrailAlerts,
 		})
 	})
 
@@ -313,7 +355,11 @@ func Handler(st *store.Store) http.Handler {
 			if agentFilter != "" && !strings.EqualFold(c.Agent, agentFilter) {
 				continue
 			}
-			if modelFilter != "" && !strings.EqualFold(c.Model, modelFilter) {
+			effectiveModel := c.Model
+			if effectiveModel == "" {
+				effectiveModel = c.Agent
+			}
+			if modelFilter != "" && !strings.EqualFold(effectiveModel, modelFilter) {
 				continue
 			}
 			if kindFilter != "" && kindFilter != "all" && !strings.EqualFold(c.Kind, kindFilter) {
@@ -338,6 +384,55 @@ func Handler(st *store.Store) http.Handler {
 		w.Header().Set("X-Total-Count", strconv.Itoa(matched))
 		w.Header().Set("X-Has-More", strconv.FormatBool(matched > offset+len(result)))
 		writeJSON(w, result)
+	})
+
+	// API: full-text search across all stored tool calls and prompts
+	mux.HandleFunc("/api/search", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		refresh(st)
+		q := r.URL.Query()
+		query := strings.TrimSpace(q.Get("q"))
+		if query == "" {
+			writeJSON(w, UISearchResponse{Query: "", Total: 0, Results: []UISearchResult{}})
+			return
+		}
+		limit, _ := strconv.Atoi(q.Get("limit"))
+		offset, _ := strconv.Atoi(q.Get("offset"))
+		if limit <= 0 {
+			limit = 50
+		}
+
+		hits, total, err := st.SearchCalls(store.SearchOptions{
+			Query:     query,
+			Agent:     q.Get("agent"),
+			SessionID: q.Get("session"),
+			Kind:      q.Get("kind"),
+			Limit:     limit,
+			Offset:    offset,
+		})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		now := time.Now()
+		opts := formatter.DefaultOptions()
+		out := make([]UISearchResult, 0, len(hits))
+		for _, h := range hits {
+			out = append(out, UISearchResult{
+				Call:    toUICall(h.Call, now, opts),
+				Snippet: formatter.RedactSecrets(h.Snippet),
+				Rank:    h.Rank,
+			})
+		}
+		writeJSON(w, UISearchResponse{
+			Query:   query,
+			Total:   total,
+			Results: out,
+		})
 	})
 
 	// API: flagged security audit calls
@@ -430,6 +525,113 @@ func Handler(st *store.Store) http.Handler {
 			Files: detail.Files, Risks: detail.Risks, CredentialAccesses: credentialAccesses,
 			Memory: memDetail, ApprovalsSummary: &apprSummary, ApprovalsCount: len(sessionApprovals),
 		})
+	})
+
+	// API: extracted session decisions, constraints, workarounds & dead ends
+	mux.HandleFunc("/api/memory/decisions", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		refresh(st)
+		q := r.URL.Query()
+		limit, _ := strconv.Atoi(q.Get("limit"))
+		if limit <= 0 {
+			limit = 100
+		}
+		items, err := st.ListSessionMemories(q.Get("session"), q.Get("type"), q.Get("state"), limit)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if len(items) == 0 && q.Get("session") == "" && q.Get("type") == "" && q.Get("state") == "" {
+			if recent, err := st.Recent(maxScan); err == nil && len(recent) > 0 {
+				bySession := make(map[string][]event.ToolCall)
+				for _, c := range recent {
+					if c.SessionID != "" {
+						bySession[c.SessionID] = append(bySession[c.SessionID], c)
+					}
+				}
+				for _, sc := range bySession {
+					if mems, edges := memory.ExtractSessionMemories(sc); len(mems) > 0 {
+						_ = st.UpsertSessionMemories(mems, edges)
+					}
+				}
+				items, _ = st.ListSessionMemories("", "", "", limit)
+			}
+		}
+		if items == nil {
+			items = []store.SessionMemoryRecord{}
+		}
+		if len(items) > 0 {
+			cwd, _ := os.Getwd()
+			items = memory.ReconcileSessionMemories(st, items, cwd)
+		}
+		writeJSON(w, items)
+	})
+
+	// API: update user review state (pinned, verified, dismissed, unreviewed) for a session memory
+	mux.HandleFunc("/api/memory/decisions/state", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		var req struct {
+			ID        string `json:"id"`
+			UserState string `json:"user_state"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if req.ID == "" {
+			http.Error(w, "missing id", http.StatusBadRequest)
+			return
+		}
+		if err := st.UpdateSessionMemoryState(req.ID, req.UserState); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, map[string]any{"status": "ok", "id": req.ID, "user_state": req.UserState})
+	})
+
+	// API: list pre-execution file snapshots
+	mux.HandleFunc("/api/snapshots", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		sid := r.URL.Query().Get("session")
+		snaps, err := st.ListFileSnapshots(sid, 100)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if snaps == nil {
+			snaps = []store.FileSnapshotRecord{}
+		}
+		writeJSON(w, snaps)
+	})
+
+	// API: rollback a file from its pre-execution snapshot
+	mux.HandleFunc("/api/rollback", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		var req struct {
+			CallID string `json:"call_id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.CallID == "" {
+			http.Error(w, "call_id is required", http.StatusBadRequest)
+			return
+		}
+		rec, err := snapshot.Rollback(st, req.CallID)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, map[string]any{"status": "ok", "snapshot": rec})
 	})
 
 	// API: agent memory analytics across sessions, persistent memory files, and processes

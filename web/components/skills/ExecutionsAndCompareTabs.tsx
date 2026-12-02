@@ -353,7 +353,7 @@ export const ExecutionsInspectorTab: React.FC<ExecutionsTabProps> = ({
                     </div>
                     <p className="si-card-sub">
                       Agent: <strong>{activeExec.agent}</strong> · Model: <strong>{activeExec.model}</strong> · Duration:{' '}
-                      {formatDuration(activeExec.duration_ms * 1e6)} · Scoped Actions: {activeExec.total_calls} (Failed:{' '}
+                      {formatDuration(activeExec.duration_ms)} · Scoped Actions: {activeExec.total_calls} (Failed:{' '}
                       {activeExec.failed_calls})
                     </p>
                   </div>
@@ -371,9 +371,17 @@ export const ExecutionsInspectorTab: React.FC<ExecutionsTabProps> = ({
                     </button>
                     <button
                       className="btn-secondary"
+                      disabled={busy}
                       onClick={async () => {
-                        await detachExecution(activeExec.id);
-                        onChanged();
+                        setBusy(true);
+                        try {
+                          await detachExecution(activeExec.id);
+                          onChanged();
+                        } catch (err: any) {
+                          setStatusMsg({ type: 'err', text: err?.message || 'Failed to detach execution' });
+                        } finally {
+                          setBusy(false);
+                        }
                       }}
                     >
                       <Trash2 size={13} />
@@ -388,7 +396,7 @@ export const ExecutionsInspectorTab: React.FC<ExecutionsTabProps> = ({
                       <div className="si-title-row">
                         <strong>Latest Run: {execRuns[0].status}</strong>
                         <span className="si-score-badge">
-                          Score: {execRuns[0].score !== null ? execRuns[0].score.toFixed(1) : 'UNEVALUATED'}
+                          Score: {execRuns[0].score != null ? execRuns[0].score.toFixed(1) : 'UNEVALUATED'}
                         </span>
                         <span
                           className={`si-pill ${

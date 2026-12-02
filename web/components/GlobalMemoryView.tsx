@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { fetchMemoryOverview } from '../lib/api';
-import { GlobalMemoryOverview } from '../lib/types';
+import { fetchMemoryOverview, fetchSessionDecisions, updateSessionDecisionState } from '../lib/api';
+import { GlobalMemoryOverview, SessionMemoryRecord } from '../lib/types';
 import { formatTokens, formatCost } from '../lib/format';
 import { PersistentMemoryTable } from './PersistentMemoryTable';
 import { Brain, AlertTriangle, Layers, Cpu, ShieldAlert, RefreshCw } from 'lucide-react';
@@ -18,13 +18,26 @@ export const GlobalMemoryView: React.FC<GlobalMemoryViewProps> = ({ refreshTick 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tierFilter, setTierFilter] = useState<TierFilter>('all');
+  const [decisions, setDecisions] = useState<SessionMemoryRecord[]>([]);
+  const [decisionTypeFilter, setDecisionTypeFilter] = useState<string>('all');
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+  const [updatingDecisionId, setUpdatingDecisionId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    fetchMemoryOverview()
-      .then((res) => {
+    Promise.all([
+      fetchMemoryOverview(),
+      fetchSessionDecisions({ limit: 100 }).catch((err) => {
+        if (active) {
+          setDecisionError(err instanceof Error ? err.message : 'Failed to load decisions');
+        }
+        return [] as SessionMemoryRecord[];
+      }),
+    ])
+      .then(([res, decs]) => {
         if (active) {
           setData(res);
+          setDecisions(decs || []);
           setError(null);
           setLoading(false);
         }
@@ -89,7 +102,7 @@ export const GlobalMemoryView: React.FC<GlobalMemoryViewProps> = ({ refreshTick 
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 }}>
             <Cpu size={12} /> Active Agent RAM
           </div>
-          <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{overview.total_process_rss_mb.toFixed(1)} MB</div>
+          <div style={{ fontSize: 22, fontWeight: 800, marginTop: 4 }}>{(overview.total_process_rss_mb ?? 0).toFixed(1)} MB</div>
           <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{overview.active_processes_count} running process(es)</div>
         </div>
       </div>
@@ -145,6 +158,108 @@ export const GlobalMemoryView: React.FC<GlobalMemoryViewProps> = ({ refreshTick 
           items={filteredItems}
           emptyMessage="No memory files found in this hierarchy tier."
         />
+      </div>
+
+      {/* Extracted Session Decisions, Constraints & Workarounds Ledger */}
+      <div className="memory-card" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 12, padding: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
+          <div style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Layers size={18} className="text-accent" />
+            Decision &amp; Constraint Ledger ({decisions.filter((d) => d.user_state !== 'dismissed').length})
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {(['all', 'constraint', 'decision', 'workaround', 'dead_end'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setDecisionTypeFilter(t)}
+                className={`nav-tab-btn ${decisionTypeFilter === t ? 'active' : ''}`}
+                style={{ fontSize: 12, padding: '5px 10px' }}
+              >
+                {t === 'all' ? 'All' : t.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {decisionError && (
+          <div style={{ fontSize: 12, color: 'var(--danger)', marginBottom: 10 }}>{decisionError}</div>
+        )}
+        {decisions.filter((d) => d.user_state !== 'dismissed' && (decisionTypeFilter === 'all' || d.memory_type === decisionTypeFilter)).length === 0 ? (
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '16px 0' }}>
+            No extracted decisions or constraints match this filter yet.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {decisions
+              .filter((d) => d.user_state !== 'dismissed' && (decisionTypeFilter === 'all' || d.memory_type === decisionTypeFilter))
+              .map((d) => (
+                <div
+                  key={d.id}
+                  style={{
+                    border: '1px solid var(--border)',
+                    borderRadius: 8,
+                    padding: '10px 14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="badge-tag">{d.memory_type.toUpperCase()}</span>
+                      <span style={{ fontWeight: 700, fontSize: 13 }}>{d.title}</span>
+                      {d.status && d.status !== 'active' && (
+                        <span
+                          className={`incident-threat-badge ${
+                            d.status === 'contradicted' ? 'threat-badge-critical' : 'threat-badge-medium'
+                          }`}
+                        >
+                          {d.status.toUpperCase()}
+                        </span>
+                      )}
+                      {d.user_state !== 'unreviewed' && (
+                        <span style={{ fontSize: 11, opacity: 0.8 }}>[{d.user_state}]</span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      {(['pinned', 'verified', 'dismissed'] as const).map((st) => (
+                        <button
+                          key={st}
+                          className="btn-secondary"
+                          disabled={updatingDecisionId === d.id}
+                          style={{ padding: '2px 8px', fontSize: 11 }}
+                          onClick={async () => {
+                            setUpdatingDecisionId(d.id);
+                            setDecisionError(null);
+                            try {
+                              await updateSessionDecisionState(d.id, st);
+                              setDecisions((prev) =>
+                                prev.map((item) => (item.id === d.id ? { ...item, user_state: st } : item))
+                              );
+                            } catch (err) {
+                              setDecisionError(err instanceof Error ? err.message : 'Failed to update decision state');
+                            } finally {
+                              setUpdatingDecisionId(null);
+                            }
+                          }}
+                        >
+                          {st === 'pinned' ? 'Pin' : st === 'verified' ? 'Verify' : 'Dismiss'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 12.5, opacity: 0.9 }}>{d.content}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                    <span>agent: {d.agent || 'unknown'}</span>
+                    <span>session: {d.session_id}</span>
+                    {d.source_call_id && <span>call: {d.source_call_id}</span>}
+                    <span>trigger: {d.triggered_by}</span>
+                    {d.file_path && <span>file: {d.file_path}</span>}
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
       </div>
 
       {overview.flagged_memory_files > 0 && (

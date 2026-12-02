@@ -39,6 +39,10 @@ export const CallModal: React.FC<CallModalProps> = ({
   const [activeTab, setActiveTab] = useState<'payload' | 'output' | 'raw'>('payload');
 
   useEffect(() => {
+    setActiveTab('payload');
+  }, [call?.id]);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -54,10 +58,11 @@ export const CallModal: React.FC<CallModalProps> = ({
   const status = (call.status || '').toLowerCase();
   const isOk = status === 'success' || status === 'ok';
   const isFail = status === 'failed' || status === 'fail';
+  const isStale = status === 'stale';
   const hasRisk = call.risks && call.risks.length > 0;
 
   const copyText = (text: string, type: 'payload' | 'output') => {
-    navigator.clipboard.writeText(text);
+    navigator.clipboard?.writeText(text).catch(() => {});
     if (type === 'payload') {
       setCopiedPayload(true);
       setTimeout(() => setCopiedPayload(false), 1500);
@@ -88,7 +93,7 @@ export const CallModal: React.FC<CallModalProps> = ({
             )}
             {!isOk && !isFail && (
               <span className="badge badge-pending">
-                <Clock size={11} /> in flight
+                <Clock size={11} /> {isStale ? 'stale' : 'in flight'}
               </span>
             )}
           </div>

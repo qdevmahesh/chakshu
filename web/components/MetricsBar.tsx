@@ -51,7 +51,7 @@ export const MetricsBar: React.FC<MetricsBarProps> = ({
   const successCalls = Math.max(0, completedCalls - failedCalls);
 
   const successRate = isScoped
-    ? activeSession.success_rate
+    ? (activeSession.completed_calls > 0 ? activeSession.success_rate : 100)
     : stats && stats.CompletedCalls > 0
     ? 100 - stats.FailureRate
     : 100;

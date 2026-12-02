@@ -16,5 +16,5 @@ type Adapter interface {
 
 // All returns every adapter enabled by default.
 func All() []Adapter {
-	return []Adapter{Codex{}, Gemini{}, ClaudeCode{}}
+	return []Adapter{Codex{}, Gemini{}, ClaudeCode{}, Cursor{}}
 }

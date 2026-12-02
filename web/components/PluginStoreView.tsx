@@ -37,20 +37,22 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
   const [agentFilter, setAgentFilter] = useState<string>('all');
   const [trustFilter, setTrustFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'enabled' | 'disabled'>('all');
-  const [capabilityFilter, setCapabilityFilter] = useState<'all' | 'skills' | 'mcp' | 'rules' | 'hooks'>('all');
+  const [capabilityFilter, setCapabilityFilter] = useState<'all' | 'skills' | 'mcp' | 'mcp_or_hooks' | 'rules' | 'hooks'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [selectedPlugin, setSelectedPlugin] = useState<PluginRecord | null>(null);
   const [modalTab, setModalTab] = useState<'overview' | 'skills' | 'mcp' | 'rules' | 'hooks' | 'security'>('overview');
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadData = async (scan = false) => {
     if (scan) setIsRefreshing(true);
     else setLoading(true);
+    setLoadError(null);
     try {
       const data = await fetchPlugins({ scan });
       setPlugins(data || []);
     } catch (err) {
-      console.error('Failed to load plugins:', err);
+      setLoadError(err instanceof Error ? err.message : 'Failed to load plugins');
     } finally {
       setLoading(false);
       setIsRefreshing(false);
@@ -93,7 +95,10 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
       if (agentFilter !== 'all' && p.agent.toLowerCase() !== agentFilter.toLowerCase()) {
         return false;
       }
-      if (trustFilter !== 'all' && p.trust_status.toLowerCase() !== trustFilter.toLowerCase()) {
+      if (trustFilter === 'alerts') {
+        const st = (p.trust_status || '').toLowerCase();
+        if (st !== 'flagged' && st !== 'untrusted') return false;
+      } else if (trustFilter !== 'all' && p.trust_status.toLowerCase() !== trustFilter.toLowerCase()) {
         return false;
       }
       if (statusFilter === 'enabled' && !p.enabled) return false;
@@ -101,6 +106,7 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
 
       if (capabilityFilter === 'skills' && (p.skills_count || 0) === 0) return false;
       if (capabilityFilter === 'mcp' && (p.mcp_servers_count || 0) === 0) return false;
+      if (capabilityFilter === 'mcp_or_hooks' && (p.mcp_servers_count || 0) === 0 && (p.hooks_count || 0) === 0) return false;
       if (capabilityFilter === 'rules' && (p.rules_count || 0) === 0) return false;
       if (capabilityFilter === 'hooks' && (p.hooks_count || 0) === 0) return false;
 
@@ -119,7 +125,13 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
       if (!raw || raw === 'null') {
         return { skills: [], rules: [], mcp_servers: [], hooks: [] };
       }
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw) || {};
+      return {
+        skills: Array.isArray(parsed.skills) ? parsed.skills : [],
+        rules: Array.isArray(parsed.rules) ? parsed.rules : [],
+        mcp_servers: Array.isArray(parsed.mcp_servers) ? parsed.mcp_servers : [],
+        hooks: Array.isArray(parsed.hooks) ? parsed.hooks : [],
+      };
     } catch {
       return { skills: [], rules: [], mcp_servers: [], hooks: [] };
     }
@@ -235,13 +247,26 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
         </div>
       </div>
 
+      {loadError && (
+        <div style={{ padding: '10px 14px', borderRadius: 8, border: '1px solid var(--danger)', color: 'var(--danger)', fontSize: 13 }}>
+          {loadError}
+        </div>
+      )}
+
       {/* 2. Key Metric Cards */}
       <div className="audit-summary-cards">
         <div
-          className={`audit-stat-card ${statusFilter === 'all' && trustFilter === 'all' ? 'active-card' : ''}`}
+          className={`audit-stat-card ${
+            statusFilter === 'all' && trustFilter === 'all' && capabilityFilter === 'all' && agentFilter === 'all' && !search
+              ? 'active-card'
+              : ''
+          }`}
           onClick={() => {
             setStatusFilter('all');
             setTrustFilter('all');
+            setCapabilityFilter('all');
+            setAgentFilter('all');
+            setSearch('');
           }}
           style={{ cursor: 'pointer' }}
         >
@@ -255,7 +280,7 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
 
         <div
           className={`audit-stat-card ${trustFilter === 'verified' ? 'active-card' : ''}`}
-          onClick={() => setTrustFilter('verified')}
+          onClick={() => setTrustFilter(trustFilter === 'verified' ? 'all' : 'verified')}
           style={{ cursor: 'pointer' }}
         >
           <div className="audit-stat-header">
@@ -267,8 +292,8 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
         </div>
 
         <div
-          className={`audit-stat-card ${trustFilter === 'flagged' || trustFilter === 'untrusted' ? 'active-card' : ''}`}
-          onClick={() => setTrustFilter('flagged')}
+          className={`audit-stat-card ${trustFilter === 'alerts' || trustFilter === 'flagged' || trustFilter === 'untrusted' ? 'active-card' : ''}`}
+          onClick={() => setTrustFilter(trustFilter === 'alerts' ? 'all' : 'alerts')}
           style={{ cursor: 'pointer' }}
         >
           <div className="audit-stat-header">
@@ -279,7 +304,7 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
             {flaggedCount + untrustedCount}
           </div>
           <div className="audit-stat-desc">
-            {untrustedCount > 0 ? `${untrustedCount} untrusted hook(s)` : `${flaggedCount} flagged warning(s)`}
+            {untrustedCount > 0 ? `${untrustedCount} untrusted · ${flaggedCount} flagged` : `${flaggedCount} flagged warning(s)`}
           </div>
         </div>
 
@@ -297,8 +322,8 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
         </div>
 
         <div
-          className={`audit-stat-card ${capabilityFilter === 'mcp' ? 'active-card' : ''}`}
-          onClick={() => setCapabilityFilter(capabilityFilter === 'mcp' ? 'all' : 'mcp')}
+          className={`audit-stat-card ${capabilityFilter === 'mcp_or_hooks' ? 'active-card' : ''}`}
+          onClick={() => setCapabilityFilter(capabilityFilter === 'mcp_or_hooks' ? 'all' : 'mcp_or_hooks')}
           style={{ cursor: 'pointer' }}
         >
           <div className="audit-stat-header">
@@ -415,6 +440,7 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
             >
               <option value="all">All Trust Ratings</option>
               <option value="verified">✓ Verified Only</option>
+              <option value="alerts">⚠ Security Alerts (Flagged &amp; Untrusted)</option>
               <option value="flagged">⚠️ Flagged Only</option>
               <option value="untrusted">🚨 Untrusted Only</option>
             </select>
@@ -525,7 +551,7 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
                           fontSize: '15px',
                         }}
                       >
-                        {p.display_name.slice(0, 2).toUpperCase()}
+                        {(p.display_name || p.plugin_name || 'PL').slice(0, 2).toUpperCase()}
                       </div>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

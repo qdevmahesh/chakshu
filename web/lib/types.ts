@@ -93,6 +93,10 @@ export interface SessionSummary {
   total_tokens?: number;
   tokens_estimated?: boolean;
   estimated_cost?: number;
+  reliability_score?: number;
+  reliability_label?: 'clean' | 'moderate' | 'fragile' | string;
+  parent_session_id?: string;
+  subagent_count?: number;
 }
 
 export interface ToolStat {
@@ -134,9 +138,11 @@ export interface CredentialAccess {
 
 export interface UIMeta {
   total_events: number;
+  last_event?: string;
   server_time: string;
-  active_window_sec: number;
+  active_window_seconds: number;
   daemon_running: boolean;
+  guardrail_alerts?: Incident[];
 }
 
 export interface CallsFilterParams {
@@ -171,6 +177,48 @@ export interface MCPServerRecord {
   recommendations?: string[];
   discovered_at: string;
   last_seen_at: string;
+  schema_hash?: string;
+  schema_drift?: boolean;
+}
+
+export interface SecurityEventsIntegrity {
+  chain_valid: boolean;
+  failing_index: number;
+  error?: string;
+}
+
+export interface SecurityEventsResponse {
+  events: unknown[];
+  integrity: SecurityEventsIntegrity;
+}
+
+export interface SessionMemoryRecord {
+  id: string;
+  session_id: string;
+  source_call_id: string;
+  agent: string;
+  memory_type: 'constraint' | 'decision' | 'workaround' | 'dead_end' | string;
+  title: string;
+  content: string;
+  file_path: string;
+  status: string;
+  user_state: 'unreviewed' | 'pinned' | 'verified' | 'dismissed' | string;
+  confidence: number;
+  triggered_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FileSnapshotRecord {
+  id: string;
+  call_id: string;
+  session_id: string;
+  file_path: string;
+  sha256_before: string;
+  snapshot_path: string;
+  existed: boolean;
+  rolled_back: boolean;
+  created_at: string;
 }
 
 export interface SkillRecord {
@@ -1126,4 +1174,16 @@ export interface EvaluationSuiteRun {
   average_score: number | null;
   security_verdict: string;
   created_at: string;
+}
+
+export interface SearchResult {
+  call: UICall;
+  snippet: string;
+  rank: number;
+}
+
+export interface SearchResponse {
+  query: string;
+  total: number;
+  results: SearchResult[];
 }

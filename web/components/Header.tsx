@@ -19,6 +19,7 @@ import {
   UserCheck,
   Award,
   Brain,
+  Search,
 } from 'lucide-react';
 import { ChakshuIcon } from './ChakshuIcon';
 import { MainView } from '../lib/router';
@@ -40,6 +41,7 @@ interface HeaderProps {
   lastUpdated: Date | null;
   selectedSessionId?: string | null;
   onClearSessionScope?: () => void;
+  onOpenSearch?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -58,6 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
   lastUpdated,
   selectedSessionId,
   onClearSessionScope,
+  onOpenSearch,
 }) => {
   return (
     <header className="header-container">
@@ -171,6 +174,18 @@ export const Header: React.FC<HeaderProps> = ({
             {isRefreshing ? 'Refreshing...' : justRefreshed ? 'Updated!' : 'Refresh'}
           </span>
         </button>
+
+        {/* Global Search Button */}
+        {onOpenSearch && (
+          <button
+            onClick={onOpenSearch}
+            className="btn-secondary"
+            title="Full-text search across all sessions (Cmd+K / Ctrl+K)"
+          >
+            <Search size={13} />
+            <span className="hide-sm">Search</span>
+          </button>
+        )}
 
         {/* Export Button */}
         <button onClick={onExport} className="btn-secondary" title="Export current telemetry view as JSON">
