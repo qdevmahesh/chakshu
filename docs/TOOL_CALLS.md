@@ -9,7 +9,7 @@ Tool calls are the foundational unit of observability in Chakshu. Every command,
 | Field | Type | Description |
 | :--- | :--- | :--- |
 | `ID` | `string` | Unique call identifier (from the agent's own tool-use ID) |
-| `Agent` | `string` | Source agent (`codex`, `claude-code`, `gemini`) |
+| `Agent` | `string` | Source agent (`codex`, `claude-code`, `gemini`, `cursor`) |
 | `Model` | `string` | LLM model that issued the call (e.g., `claude-3-5-sonnet`, `gemini-2.5-pro`) |
 | `SessionID` | `string` | Parent session identifier |
 | `Tool` | `string` | Tool name, or skill name when `Kind == "skill"` |
@@ -59,11 +59,15 @@ chakshu logs --session #ab12cd34 --details --full
 chakshu logs -f
 chakshu tail --session #ab12cd34
 
+# Full-text search across commands, inputs, and outputs (SQLite FTS5)
+chakshu search "npm test" --agent claude-code
+
 # Aggregate counts by tool, session, agent, or kind (tool vs skill)
 chakshu count --by tool
 chakshu count --by kind
 ```
 
 ### Web Dashboard
+- **Global Search (`Cmd+K` / `Ctrl+K`):** Instant cross-agent full-text search modal (`GlobalSearchModal`) backed by `GET /api/search`.
 - **Global Tool Calls (`#/calls`):** Searchable, filterable table (`CallsTable`) across all sessions and agents. Click any row to open `CallModal` with full input/output payloads, model attribution, token counts, and timing.
 - **Session Execution Trace (`#/sessions/:id/trace`):** Chronological step-by-step accordion (`TraceList`) with duration badges, model tags, exit codes, unwrapped command previews, and one-click copy for inputs and outputs.

@@ -60,5 +60,41 @@ chakshu memory
 chakshu memory --session #ab12cd34
 ```
 
-### Web Dashboard (`#/sessions/:id/memory`)
-In the Web UI, open any session and select the **Context & Memory** subtab (`MemoryDetailView`) to inspect interactive saturation gauges, turn-by-turn growth curves, bloat hotspots, persistent rule token tax tables, and live process RAM.
+### Web Dashboard (`#/memory` and `#/sessions/:id/memory`)
+- **Global Memory (`#/memory`, `GlobalMemoryView`):** Cross-session overview of the Decision & Constraint Ledger (`session_memories`), persistent rule inventory, and token tax analytics.
+- **Session Context & Memory (`#/sessions/:id/memory`, `MemoryDetailView`):** Interactive saturation gauges, turn-by-turn growth curves, bloat hotspots, persistent rule token tax tables, session decisions/constraints with Pin/Verify/Dismiss controls, and live process RAM.
+
+---
+
+## Decision & Constraint Ledger (`chakshu decisions`)
+
+Chakshu automatically extracts structured `decision`, `constraint`, `workaround`, and `dead_end` entries from agent sessions into `session_memories` (with relationship links in `memory_edges`). The reconciliation engine (`internal/memory/reconcile.go`) detects `stale`, `superseded`, and `contradicted` memories across sessions.
+
+```bash
+# List recent decisions and constraints
+chakshu decisions
+
+# Filter by type or user review state
+chakshu decisions --type constraint --state unreviewed --limit 50
+
+# Pin, verify, or dismiss a specific memory entry
+chakshu decisions --pin <memory-id>
+chakshu decisions --verify <memory-id>
+chakshu decisions --dismiss <memory-id>
+```
+
+---
+
+## Cross-Agent Local MCP Memory Server (`chakshu mcp-memory`)
+
+Chakshu includes a zero-dependency stdio JSON-RPC 2.0 MCP server (`internal/mcpserver`) so Claude Code, Cursor, Codex, and Gemini can query your local Decision Ledger and session history directly:
+
+```bash
+chakshu mcp-memory
+```
+
+Exposed MCP tools:
+- `search_decisions` — Search extracted decisions, constraints, workarounds, and dead ends
+- `get_file_context` — Retrieve recent tool calls and decisions touching a specific file path
+- `search_sessions` — Full-text search across recorded sessions
+- `record_constraint` — Persist a new project constraint into `session_memories`

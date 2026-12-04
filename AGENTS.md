@@ -11,25 +11,29 @@ Whether you are OpenAI Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, o
 Chakshu is a local-first, single-binary Go daemon, terminal CLI, and embedded Next.js web observability dashboard for AI agent activity.
 
 ### Subsystem Directory Map
-- `cmd/chakshu/main.go`: CLI entry point wiring all subcommands (`daemon`, `stop`, `reset`, `count`, `logs`, `tail`, `stats`, `memory`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `kill`, `import`, `export`, `ui`).
-- `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`). Keep agent-specific parsing in its adapter and register new adapters through `internal/adapter/adapter.go`.
-- `internal/watcher/`: Tails transcript logs incrementally with transactional byte-offset checkpointing.
-- `internal/event/`: Core `ToolCall` and `SecurityEvent` schema with model attribution.
-- `internal/store/`: SQLite persistence (`modernc.org/sqlite`, zero CGO) with automatic schema migration and backfill (`tool_calls`, `offsets`, `security_events`, `incidents`, `mcp_inventory`, `skill_inventory`, `plugin_inventory`).
+- `cmd/chakshu/main.go`: CLI entry point wiring all subcommands (`daemon`, `stop`, `reset`, `count`, `logs`, `search`, `tail`, `stats`, `memory`, `decisions`, `mcp-memory`, `eval`, `rollback`, `snapshot-hook`, `approvals`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `kill`, `import`, `export`, `ui`), plus `cmd/chakshu/eval_ci.go` for headless CI evaluation.
+- `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`, `Cursor`). Keep agent-specific parsing in its adapter and register new adapters through `internal/adapter/adapter.go`.
+- `internal/approval/`: Passive human approval extraction, correlation engine, independent risk classification, pre-persistence secret redaction, and cross-session approval analytics.
+- `internal/watcher/`: Tails transcript logs incrementally with transactional byte-offset checkpointing and runaway-loop/token-burn guardrails (`guardrails.go`).
+- `internal/event/`: Core `ToolCall`, `SecurityEvent`, and `ApprovalEvent` schemas with model attribution.
+- `internal/store/`: SQLite persistence (`modernc.org/sqlite`, zero CGO) with automatic schema migration and backfill (`tool_calls`, `tool_calls_fts`, `offsets`, `security_events`, `incidents`, `mcp_inventory`, `skill_inventory`, `plugin_inventory`, `approval_events`, `session_memories`, `memory_edges`, `file_snapshots`, `skill_versions`, `evaluation_*`).
 - `internal/formatter/`: Terminal row formatting, command wrapper unwrapping, home-path collapsing, short session ID collision resolution, column alignment, and terminal truncation.
-- `internal/audit/`: Security anomaly detection (destructive commands, credential leaks, remote script execution, path traversal, chained attack sequences).
+- `internal/audit/`: Security anomaly detection (destructive commands, credential leaks, remote script execution, path traversal, SHA-256 chained `ChainEvent` sequences).
+- `internal/evaluation/`: Skill intelligence, Benchmark Studio, deterministic scoring (`chakshu-eval-v1.0`), paired comparisons, insights, and optional consent-gated LLM-as-a-Judge.
 - `internal/incident/`: Incident management, running agent process discovery with RSS RAM tracking (`chakshu ps`), and emergency controls (`chakshu kill`).
-- `internal/memory/`: 3-tier agent memory engine (context window saturation metrics, turn trajectory growth curves, context bloat hotspot detection, persistent memory bank cataloging, prompt token tax calculations, and rule security auditing).
-- `internal/mcp/`: Passive MCP server manifest discovery and security audits.
+- `internal/memory/`: 3-tier agent memory engine (context window saturation metrics, turn trajectory growth curves, context bloat hotspot detection, persistent memory bank cataloging, prompt token tax calculations, rule security auditing, and Decision & Constraint Ledger reconciliation).
+- `internal/mcp/`: Passive MCP server manifest discovery, SHA-256 config pinning/drift detection, and security audits.
+- `internal/mcpserver/`: Local stdio JSON-RPC 2.0 MCP memory server (`chakshu mcp-memory`) exposing `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint`.
 - `internal/skill/`: Local agent skill cataloging and prompt-injection auditing.
+- `internal/snapshot/`: Content-addressed pre-execution file snapshots (`chakshu snapshot-hook`) and rollback (`chakshu rollback`).
 - `internal/plugin/`: Passive multi-agent plugin discovery (Antigravity, Claude Code, Gemini CLI, Cursor), manifest parsing (`plugin.json`, `gemini-extension.json`, `.claude-plugin/plugin.json`), bundled capability inspection (Skills, Rules, MCP, Hooks), and static supply-chain security auditing.
-- `internal/policy/`: Security policy evaluation engine.
-- `internal/stats/`: Session and agent telemetry aggregation, model-wise session metrics (`ModelStat`), latency distributions, failure rates, model-specific pricing calculation, and 5-minute active window tracking.
+- `internal/policy/`: Security policy evaluation engine wired into `watcher` and `importer`.
+- `internal/stats/`: Session and agent telemetry aggregation, `0–100` session reliability scoring, model-wise session metrics (`ModelStat`), latency distributions, failure rates, model-specific pricing calculation, and 5-minute active window tracking.
 - `internal/importer/`: Retroactive transcript log file and directory ingestion with SQLite batch commits.
 - `internal/exporter/`: Telemetry export in structured JSON and CSV formats.
-- `internal/ui/`: Embedded HTTP server and REST API for the web dashboard (`/api/calls`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/audit`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/incidents`, `/api/processes`, `/api/memory`, `/api/meta`).
+- `internal/ui/`: Embedded HTTP server and REST API for the web dashboard (`/api/calls`, `/api/search`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/audit`, `/api/security/events`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/incidents`, `/api/processes`, `/api/kill`, `/api/memory`, `/api/memory/decisions*`, `/api/snapshots`, `/api/rollback`, `/api/approvals*`, `/api/analytics/approvals*`, `/api/skill-intel/*`, `/api/benchmarks/*`, `/api/evaluation/*`, `/api/meta`, `/api/refresh`).
 - `internal/pidfile/`: Daemon lifecycle and single-instance PID management.
-- `web/`: Next.js 16 (React 19 + TypeScript) web dashboard statically exported (`output: 'export'`) to `internal/ui/dist/` and served natively by `chakshu ui` (including Sessions, Tool Calls, Security Audit, Plugin Store, and Context & Memory Analytics).
+- `web/`: Next.js 16 (React 19 + TypeScript) web dashboard statically exported (`output: 'export'`) to `internal/ui/dist/` and served natively by `chakshu ui` (including Sessions, Tool Calls, Global Memory, Skill Intelligence, Approvals, Security Audit, Plugin Store, and `Cmd+K` Global Search).
 
 ---
 

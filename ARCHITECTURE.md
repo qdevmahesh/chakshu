@@ -14,26 +14,29 @@ flowchart TD
         Codex["OpenAI Codex (~/.codex)"]
         Claude["Claude Code (~/.claude)"]
         Gemini["Gemini CLI / Antigravity (~/.gemini)"]
+        Cursor["Cursor IDE (~/.cursor)"]
     end
 
     subgraph ChakshuDaemon["Chakshu Daemon (Background Process)"]
-        Watcher["Watcher / Poller (internal/watcher)"]
+        Watcher["Watcher & Guardrails (internal/watcher)"]
         Adapters["Agent Adapters (internal/adapter)"]
         AuditEngine["Audit & Chaining Engine (internal/audit)"]
         PolicyEngine["Policy Engine (internal/policy)"]
         IncidentMgr["Incident Manager (internal/incident)"]
-        Store["SQLite Engine (modernc.org/sqlite, ~/.chakshu/chakshu.db)"]
+        Store["SQLite + FTS5 Engine (modernc.org/sqlite, ~/.chakshu/chakshu.db)"]
     end
 
     subgraph UserInterfaces["User Interfaces"]
         CLI["Terminal CLI (cmd/chakshu)"]
         WebUI["Embedded Web UI (internal/ui - Next.js)"]
+        MCPMem["MCP Memory Server (internal/mcpserver)"]
         Export["JSON / CSV Exporter (internal/exporter)"]
     end
 
     Codex -->|Append JSONL| Watcher
     Claude -->|Append JSONL| Watcher
     Gemini -->|Append JSONL| Watcher
+    Cursor -->|Append JSONL| Watcher
 
     Watcher --> Adapters
     Adapters -->|ToolCall records| Store
@@ -45,6 +48,7 @@ flowchart TD
 
     Store --> CLI
     Store --> WebUI
+    Store --> MCPMem
     Store --> Export
 ```
 
@@ -52,19 +56,22 @@ flowchart TD
 
 ## Core Components
 
-### 1. Watcher (`internal/watcher`)
+### 1. Watcher & Guardrails (`internal/watcher`)
 - Continuously polls known agent transcript directories for file changes.
-- Tracks exact byte offsets per file in the SQLite `files` table.
+- Tracks exact byte offsets per file in the SQLite `offsets` table.
+- Evaluates incoming tool calls against `internal/policy` and chains violations into `security_events`.
+- Runs a sliding-window retry-loop and token-burn guardrail (`guardrails.go`) to warn on runaway loops and token spikes.
 - Tolerates log rotations, file truncation, and daemon restarts with zero event duplication.
 
 ### 2. Adapters (`internal/adapter`)
 - **Codex Adapter:** Parses Codex session rollout logs, extracts bash execution, skill invocations, and user prompt turns.
 - **Claude Code Adapter:** Extracts assistant tool use blocks, tool results, API token usage metadata (`input_tokens`, `output_tokens`), and chat conversations.
 - **Gemini CLI / Antigravity Adapter:** Parses multi-agent JSONL transcripts, steps, subagent delegations, and model execution metrics.
+- **Cursor IDE Adapter (`cursor.go`):** Parses Cursor agent/composer JSONL transcripts under `~/.cursor/{projects,chats,sessions}` including subagent transcripts.
 
 ### 3. Store (`internal/store`)
 - Implemented with pure Go SQLite (`modernc.org/sqlite`), eliminating CGO dependencies and enabling seamless cross-compilation.
-- Stores normalized `ToolCall`, `ApprovalEvent`, `SecurityEvent`, `Incident`, `MCPServerRecord`, `SkillRecord`, `PluginRecord`, and `files` offsets.
+- Stores normalized `ToolCall`, `tool_calls_fts` (`FTS5` full-text search), `ApprovalEvent`, `SecurityEvent`, `Incident`, `MCPServerRecord`, `SkillRecord`, `PluginRecord`, `session_memories`, `memory_edges`, `file_snapshots`, `skill_versions`, `evaluation_*` tables, and `offsets`.
 - Automatically executes migrations on startup to ensure backwards and forwards schema compatibility.
 
 ### 4. Security & Audit Engine (`internal/audit`)
@@ -82,9 +89,9 @@ flowchart TD
 
 ### 6. Embedded Web UI (`internal/ui` & `web/`)
 - Modern Next.js 16 (React 19 + TypeScript) dashboard statically compiled and embedded into the Go binary using `embed.FS`.
-- Communicates with local REST endpoints (`/api/calls`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/sessions/{sessionId}/approvals`, `/api/approvals`, `/api/approvals/{approvalId}`, `/api/analytics/approvals`, `/api/analytics/approvals/agents`, `/api/analytics/approvals/tools`, `/api/audit`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/processes`, `/api/memory`, `/api/meta`).
-- Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`) ensuring robust page refreshes on static servers.
-- Features deep-dive session subtabs: Execution Trace, Performance & Tokens, Touched Files & Safety, Secret Variables, Context & Memory Analytics, and Human Approvals.
+- Communicates with local REST endpoints (`/api/calls`, `/api/search`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/sessions/{sessionId}/approvals`, `/api/approvals`, `/api/approvals/{approvalId}`, `/api/analytics/approvals*`, `/api/audit`, `/api/security/events`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/plugins/detail`, `/api/processes`, `/api/kill`, `/api/memory`, `/api/memory/decisions*`, `/api/snapshots`, `/api/rollback`, `/api/skill-intel/*`, `/api/benchmarks/*`, `/api/evaluation/*`, `/api/meta`, `/api/refresh`).
+- Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/memory`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`) ensuring robust page refreshes on static servers, plus `Cmd+K` / `Ctrl+K` Global Search (`GlobalSearchModal`).
+- Features deep-dive session subtabs: Execution Trace, Performance & Tokens, Touched Files & Safety (with one-click snapshot rollback), Security & Secrets, Context & Memory Analytics, and Human Approvals.
 - Automatic polling suspension when browser tab is inactive (Pause-on-Blur).
 
 ### 7. Plugin Engine & Discovery Catalog (`internal/plugin`)
@@ -119,7 +126,15 @@ flowchart TD
 - **Benchmark Studio (`benchmark/`):** Manages repeatable suites and multi-rule scenarios, built-in templates, and dependency-free JSON/YAML import-export.
 - **Windowed Execution Attribution (`attribution.go`):** Scopes captured session events to skill-specific turn windows with explicit confidence scores and baseline pairing without re-executing commands.
 - **Deterministic & Human Evaluation (`rules/`, `human/`, `scorer.go`):** Executes `chakshu-eval-v1.0` normalized scoring (`NOT_APPLICABLE` exclusion, `UNOBSERVABLE` telemetry separation, evidence deduplication, required-rule gating, and independent `SecurityVerdict` reporting).
-- **Paired Comparisons, Insights & Optional Judge (`comparison.go`, `insights.go`, `judge/`):** Compares revisions or baselines with compatibility and trial-count guards (`INSUFFICIENT_TRIALS` when `< 3` trials), emits evidence-linked recommendations, and optionally invokes a consent-gated local agent CLI (`agy`, `claude`, `codex`, `gemini`) or HTTP LLM judge (`net/http`). See [Skill Intelligence Docs](docs/SKILL_INTELLIGENCE.md).
+- **Paired Comparisons, Insights & Optional Judge (`comparison.go`, `insights.go`, `judge/`):** Compares revisions or baselines with compatibility and trial-count guards (`INSUFFICIENT_TRIALS` when `< 3` trials), emits evidence-linked recommendations, and optionally invokes a consent-gated local agent CLI (`agy`, `claude`, `codex`, `gemini`) or HTTP LLM judge (`net/http`). Supports headless CI regression gating via `chakshu eval --ci`. See [Skill Intelligence Docs](docs/SKILL_INTELLIGENCE.md).
+
+### 11. Pre-Execution File Snapshots & Rollback (`internal/snapshot`)
+- Captures content-addressed pre-edit file backups via `chakshu snapshot-hook` (reading `PreToolUse` JSON on stdin) and stores metadata in `file_snapshots`.
+- Supports listing and restoring captured snapshots via `chakshu rollback [--list] [<call-id>]` or one-click rollback in the Session `Files` Web UI (`/api/snapshots`, `/api/rollback`).
+
+### 12. Local MCP Memory Server (`internal/mcpserver`)
+- Zero-dependency stdio JSON-RPC 2.0 server (`chakshu mcp-memory`) exposing Chakshu's SQLite store to Claude Code, Cursor, Codex, and Gemini.
+- Exposes four tools: `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint`.
 
 ---
 

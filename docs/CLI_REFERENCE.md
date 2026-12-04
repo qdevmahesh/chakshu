@@ -29,7 +29,7 @@ Log tables automatically:
 ### Lifecycle Commands
 
 #### `chakshu daemon`
-Starts the foreground/background transcript watcher daemon. Acquires a single-instance PID lock (`~/.chakshu/`), backfills tracked approvals, and polls all registered agent transcript directories (`Codex`, `Claude Code`, `Gemini CLI / Antigravity`) every 1 second using transactional byte-offset checkpointing.
+Starts the foreground/background transcript watcher daemon. Acquires a single-instance PID lock (`~/.chakshu/`), backfills tracked approvals, and polls all registered agent transcript directories (`Codex`, `Claude Code`, `Gemini CLI / Antigravity`, `Cursor IDE`) every 1 second using transactional byte-offset checkpointing. Also evaluates incoming tool calls against `internal/policy`, chains violations into `security_events`, and runs runaway-loop/token-burn guardrails.
 
 ```bash
 chakshu daemon
@@ -69,7 +69,7 @@ Displays formatted tool calls and skill invocations.
 | `[N]` / `--limit N` | Number of recent calls to display | `20` |
 | `-f`, `--follow` | Stream new events in real time (1-second poll) | `false` |
 | `--session ID` | Filter by full or short session ID | All sessions |
-| `--agent NAME` | Filter by agent name (case-insensitive, e.g., `codex`, `claude-code`, `gemini`) | All agents |
+| `--agent NAME` | Filter by agent name (case-insensitive, e.g., `codex`, `claude-code`, `gemini`, `cursor`) | All agents |
 | `--status STATUS` | Filter by resolved status: `ok` (`success`), `fail` (`failed`, `error`), `pending`, `stale` | All statuses |
 | `--full`, `--wide` | Disable payload truncation | `false` |
 | `--details` | Append working directory (`CWD`) and cleaned output preview | `false` |
@@ -79,6 +79,22 @@ chakshu logs 50
 chakshu logs --status fail --agent codex
 chakshu logs --session #ab12cd34 --details --full
 chakshu logs -f
+```
+
+#### `chakshu search <query> [flags]`
+Performs full-text search across recorded tool calls, commands, inputs, and outputs using SQLite `FTS5` (`tool_calls_fts`).
+
+| Flag | Description | Default |
+| :--- | :--- | :--- |
+| `--limit N` | Maximum number of results | `25` |
+| `--session ID` | Filter by full or short session ID | All sessions |
+| `--agent NAME` | Filter by agent name | All agents |
+| `--kind KIND` | Filter by call kind (`tool`, `skill`) | All kinds |
+| `--full` | Disable payload truncation | `false` |
+
+```bash
+chakshu search "npm test"
+chakshu search "migration" --agent claude-code --limit 50
 ```
 
 #### `chakshu tail [flags]`
@@ -135,6 +151,68 @@ Runs the 3-tier Agent Memory Analytics report (see [Agent Memory & Context Analy
 ```bash
 chakshu memory
 chakshu memory --session #ab12cd34
+```
+
+#### `chakshu decisions [flags]`
+Lists and manages extracted **Decisions, Constraints, Workarounds, and Dead Ends** from the Decision & Constraint Ledger (`session_memories`).
+
+| Flag | Description | Default |
+| :--- | :--- | :--- |
+| `--session ID` | Filter by session ID | All sessions |
+| `--type TYPE` | Filter by memory type: `all`, `constraint`, `decision`, `workaround`, `dead_end` | `all` |
+| `--state STATE` | Filter by user state: `all`, `pinned`, `verified`, `unreviewed`, `dismissed` | `all` |
+| `--limit N` | Maximum number of entries to display | `50` |
+| `--pin ID` | Pin a memory ID | — |
+| `--verify ID` | Mark a memory ID as verified | — |
+| `--dismiss ID` | Dismiss a memory ID | — |
+
+```bash
+chakshu decisions
+chakshu decisions --type constraint --state unreviewed
+chakshu decisions --pin <memory-id>
+```
+
+#### `chakshu mcp-memory`
+Runs a local, zero-dependency stdio JSON-RPC 2.0 MCP server (`chakshu-memory`) exposing `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint` to Claude Code, Cursor, Codex, and Gemini.
+
+```bash
+chakshu mcp-memory
+```
+
+#### `chakshu eval [flags]`
+Runs headless skill/rule evaluation and regression CI gating against recorded executions or a benchmark suite.
+
+| Flag | Description | Default |
+| :--- | :--- | :--- |
+| `--suite ID` | Optional benchmark suite ID to execute | All suites / recent executions |
+| `--min-score N` | Minimum passing average score (`0–100`) | `70.0` |
+| `--ci` | Exit non-zero if regressions or suite failures are detected | `false` |
+| `--json` | Print machine-readable JSON result | `false` |
+
+```bash
+chakshu eval --ci --min-score 75
+chakshu eval --suite suite-code-review --json
+```
+
+#### `chakshu rollback [<call-id>] [flags]`
+Restores a modified file from a pre-execution content-addressed snapshot captured by `chakshu snapshot-hook`.
+
+| Flag / Argument | Description | Default |
+| :--- | :--- | :--- |
+| `<call-id>` | Tool call ID whose pre-edit snapshot to restore | Required unless `--list` |
+| `--list` | List captured snapshots without restoring | `false` |
+| `--session ID` | Filter listed snapshots by session ID | All sessions |
+
+```bash
+chakshu rollback --list
+chakshu rollback <call-id>
+```
+
+#### `chakshu snapshot-hook`
+Reads `PreToolUse` JSON from `stdin` and captures a content-addressed pre-edit file snapshot in `~/.chakshu/` and `file_snapshots`. Intended for agent pre-tool lifecycle hooks.
+
+```bash
+chakshu snapshot-hook < pre_tool_use.json
 ```
 
 #### `chakshu approvals [flags]`

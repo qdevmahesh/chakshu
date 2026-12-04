@@ -100,3 +100,17 @@ Out of the box, Skill Intelligence works **100% offline** using deterministic ch
 3. Click **Test Connection** to verify it works.
 
 > **Privacy note:** The AI judge only ever receives redacted summaries of tool calls—any detected secrets or credentials are stripped before leaving your machine.
+
+---
+
+## Headless CI Regression Gating (`chakshu eval`)
+
+Use `chakshu eval` in local scripts or CI pipelines to run skill/rule evaluations headlessly and fail builds when scores drop below threshold or regressions are detected:
+
+```bash
+# Run headless evaluation and exit non-zero on regression or score < 70
+chakshu eval --ci --min-score 70
+
+# Target a specific benchmark suite with JSON output
+chakshu eval --suite suite-code-review --ci --json
+```

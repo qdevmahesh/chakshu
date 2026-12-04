@@ -23,7 +23,9 @@ Customize the bind address or port with `--host` and `--port`:
 
 ## Global Header & UX Controls
 
+- **Global Search (`Cmd+K` / `Ctrl+K`):** Opens `GlobalSearchModal` for instant cross-agent SQLite `FTS5` search across tool calls, commands, inputs, and outputs (`/api/search`).
 - **Daemon & Connection Status:** Shows whether the background watcher daemon is active and whether live polling is **Live**, **Paused**, or **Offline**.
+- **Runaway Loop & Token Burn Alert Banner:** Surfaces live guardrail warnings when sliding-window retry loops or token spikes are detected.
 - **Live / Pause Toggle:** Manually pause or resume automatic background polling.
 - **Pause-on-Blur:** Automatically suspends polling when the browser tab is hidden to conserve CPU and battery, resuming when you return.
 - **Refresh:** Triggers an immediate telemetry refresh (`/api/refresh`).
@@ -38,23 +40,26 @@ Customize the bind address or port with `--host` and `--port`:
 Chakshu uses client-side hash routing (`web/lib/router.ts`) so every view and subtab supports direct deep-linking and survives browser reloads on static file servers.
 
 ### 1. Sessions (`#/sessions` and `#/sessions/:id/:subtab`)
-Browse all recorded agent sessions with auto-generated titles from user prompts, active in-flight status indicators (5-minute calibration window), total duration, and token/cost summaries.
+Browse all recorded agent sessions with auto-generated titles from user prompts, active in-flight status indicators (5-minute calibration window), session reliability badges (`0–100` `clean | moderate | fragile`), total duration, and token/cost summaries.
 
 Selecting a session opens the **Session Cockpit** with 6 deep-dive subtabs:
 
 | Subtab | Hash Route | What It Shows |
 | :--- | :--- | :--- |
-| **Execution Trace** | `#/sessions/:id/trace` | Step-by-step accordion of tool calls & skills with duration badges, model tags, exit codes, unwrapped command previews, and one-click copy for payloads and outputs. |
+| **Execution Trace** | `#/sessions/:id/trace` | Step-by-step accordion of tool calls & skills with duration badges, parallel batch grouping, model tags, exit codes, unwrapped command previews, and one-click copy for payloads and outputs. |
 | **Performance & Tokens** | `#/sessions/:id/metrics` | Session-level KPIs and **Model-Wise Analysis** (call share %, prompt/completion tokens, duration, and subtotal cost per model), distinguishing API-measured vs. estimated tokens. |
-| **Touched Files & Safety** | `#/sessions/:id/files` | Workspace files created/read/modified during the session alongside flagged security anomalies. |
+| **Touched Files & Safety** | `#/sessions/:id/files` | Workspace files created/read/modified during the session alongside flagged security anomalies and one-click pre-execution snapshot rollback. |
 | **Security & Secrets** | `#/sessions/:id/security` | Security findings, risk severities, and redacted secret variable accesses within the session. |
-| **Context & Memory** | `#/sessions/:id/memory` | 3-tier memory analytics: working context saturation gauge, turns-to-exhaustion forecast, growth curve, bloat hotspots, persistent rule token tax, and OS process RAM. |
+| **Context & Memory** | `#/sessions/:id/memory` | 3-tier memory analytics: working context saturation gauge, turns-to-exhaustion forecast, growth curve, bloat hotspots, persistent rule token tax, Decision & Constraint Ledger (Pin/Verify/Dismiss), and OS process RAM. |
 | **Human Approvals** | `#/sessions/:id/approvals` | Session-level timeline of permission requests, human decisions, approval latency, independent risk classification, and post-decision execution outcomes. |
 
 ### 2. Tool Calls (`#/calls`)
 Global, filterable table of all tool calls across sessions and agents. Clicking any row opens the **Call Detail Modal** (`CallModal`) with full arguments, outputs, model attribution, and timing.
 
-### 3. Skill Intelligence (`#/skills/:tab`)
+### 3. Global Memory (`#/memory`)
+Cross-session memory cockpit (`GlobalMemoryView`) aggregating the **Decision & Constraint Ledger** (`session_memories`, stale/superseded/contradicted reconciliation, Pin/Verify/Dismiss controls), persistent rule bank inventory, and token tax analytics.
+
+### 4. Skill Intelligence (`#/skills/:tab`)
 Dedicated workspace for skill revision tracking, repeatable benchmarks, and execution evaluation (see [Skill Intelligence & Benchmarking](SKILL_INTELLIGENCE.md)). Supports 7 subtabs:
 
 - `#/skills/overview` — Global skill intelligence KPIs and recent activity
@@ -65,13 +70,13 @@ Dedicated workspace for skill revision tracking, repeatable benchmarks, and exec
 - `#/skills/profiles` — Evaluation profiles & declarative rules
 - `#/skills/reports` — Explainable evaluation reports & JSON export
 
-### 4. Approvals (`#/approvals`)
+### 5. Approvals (`#/approvals`)
 Cross-session Human Approval & Intervention analytics (`ApprovalsAnalyticsView`), showing approval/rejection rates, P95 decision latency, agent intelligence, tool & MCP hotspots, repeated requests, and high-risk approvals (see [Human Approval & Intervention Tracking](APPROVAL_TRACKING.md)).
 
-### 5. Security Audit (`#/audit`)
-Unified security cockpit (`AuditView`) surfacing real-time tool-call anomalies, tracked incidents, MCP server audit results, local skill package audits, and running agent processes with emergency process controls.
+### 6. Security Audit (`#/audit`)
+Unified security cockpit (`AuditView`) surfacing real-time tool-call anomalies, SHA-256 hash-chained `security_events`, tracked incidents, MCP server audit & config drift results, local skill package audits, and running agent processes with emergency process controls.
 
-### 6. Plugins (`#/plugins`)
+### 7. Plugins (`#/plugins`)
 Interactive App-Store-style inventory (`PluginStoreView`) of installed agent plugins across Antigravity, Claude Code, Gemini CLI, and Cursor, displaying bundled Skills, Rules, MCP servers, Lifecycle Hooks, and supply-chain audit findings.
 
 ---
@@ -85,9 +90,14 @@ The embedded HTTP server (`internal/ui/`) exposes the following JSON endpoints l
 - `POST /api/refresh` — Trigger an immediate transcript scan
 - `GET /api/stats` — Global or session-scoped telemetry metrics
 - `GET /api/calls` — Filtered list of recent tool calls
-- `GET /api/sessions` — List of sessions with summaries
+- `GET /api/search` — Cross-agent `FTS5` full-text search across tool calls
+- `GET /api/sessions` — List of sessions with summaries and reliability scores
 - `GET /api/session` — Detailed session payload (calls, files, risks, memory, approvals count)
 - `GET /api/memory` — 3-tier memory analytics (memory bank, context report, OS processes)
+- `GET /api/memory/decisions` — List extracted decisions, constraints, workarounds, and dead ends
+- `POST /api/memory/decisions/state` — Update decision user state (`pinned`, `verified`, `dismissed`, `unreviewed`)
+- `GET /api/snapshots` — List pre-execution file snapshots
+- `POST /api/rollback` — Restore a file from a pre-execution snapshot
 
 ### Security, Supply-Chain & Process Controls
 - `GET /api/audit` — Security audit findings across tool calls

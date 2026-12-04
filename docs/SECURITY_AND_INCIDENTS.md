@@ -96,9 +96,14 @@ rules:
       alert: true
 ```
 
+### Runtime Policy Wiring, MCP Pinning & Guardrails
+- **Watcher & Importer Policy Evaluation:** `internal/policy` is evaluated automatically during live `chakshu daemon` ingestion and `chakshu import`, chaining flagged events into `security_events` via `audit.ChainEvent`.
+- **Runaway Loop & Token Burn Guardrails (`internal/watcher/guardrails.go`):** Detects sliding-window retry loops and sudden token spikes in real time, surfacing live alert banners in the Web UI and warnings in `chakshu tail` / `chakshu logs -f`.
+- **MCP Config Pinning & Drift Detection:** `internal/mcp` records SHA-256 hashes of discovered MCP server configurations (including `~/.claude.json`) and flags configuration drift in `AuditView` (`#/audit`).
+
 ---
 
-## 3. Incident Management (`internal/incident`)
+## 3. Incident Management & Pre-Execution Rollback (`internal/incident`, `internal/snapshot`)
 
 High- and critical-severity security events are correlated into tracked **Security Incidents** stored in SQLite (`incidents` table):
 
@@ -108,6 +113,11 @@ High- and critical-severity security events are correlated into tracked **Securi
 ```bash
 chakshu incidents
 ```
+
+### Pre-Execution File Snapshots & Rollback (`internal/snapshot`)
+Chakshu supports content-addressed pre-edit file backups so unintended agent edits can be reverted cleanly:
+- **Capture (`chakshu snapshot-hook`):** Reads `PreToolUse` JSON on `stdin` and stores a content-addressed backup in `file_snapshots`.
+- **Restore (`chakshu rollback`):** List captured snapshots (`chakshu rollback --list [--session ID]`) or restore a file by call ID (`chakshu rollback <call-id>`), or trigger one-click rollback from the Session `Files` Web UI (`/api/snapshots`, `/api/rollback`).
 
 ---
 

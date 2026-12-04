@@ -24,8 +24,14 @@ cd web && npx tsc --noEmit && npm run build && cd ..
 # Run CLI Commands
 ./chakshu daemon
 ./chakshu logs 20
+./chakshu search "query"
 ./chakshu stats
 ./chakshu memory
+./chakshu decisions
+./chakshu mcp-memory
+./chakshu eval --ci
+./chakshu rollback --list
+./chakshu approvals
 ./chakshu audit
 ./chakshu plugins
 ./chakshu audit-plugins
@@ -36,14 +42,18 @@ cd web && npx tsc --noEmit && npm run build && cd ..
 
 ## Architecture & Code Map
 
-- `cmd/chakshu/`: CLI command entry points.
-- `internal/adapter/`: Transcript parsers (`codex`, `claudecode`, `gemini`). Implement the `Adapter` interface.
-- `internal/watcher/`: Incremental log polling with byte-offset checkpointing.
-- `internal/store/`: SQLite storage (`modernc.org/sqlite`, zero CGO).
-- `internal/audit/`: Anomaly detection rules (`audit.go`) and chain correlation (`chainer.go`).
+- `cmd/chakshu/`: CLI command entry points (`main.go`, `eval_ci.go`).
+- `internal/adapter/`: Transcript parsers (`codex`, `claudecode`, `gemini`, `cursor`). Implement the `Adapter` interface.
+- `internal/approval/`: Passive approval extraction, correlation, and risk classification.
+- `internal/watcher/`: Incremental log polling with byte-offset checkpointing and runaway-loop/token-burn guardrails.
+- `internal/store/`: SQLite storage (`modernc.org/sqlite`, zero CGO, `FTS5` full-text search).
+- `internal/audit/`: Anomaly detection rules (`audit.go`) and SHA-256 chain correlation (`chainer.go`).
+- `internal/evaluation/`: Skill intelligence, benchmarks, deterministic scoring, comparisons, and judge.
 - `internal/incident/`: Process discovery (RSS RAM tracking) and emergency controls.
-- `internal/memory/`: 3-tier memory engine (context saturation, growth trajectory, bloat hotspots, persistent rule discovery, and token tax).
+- `internal/mcpserver/`: Local stdio JSON-RPC 2.0 MCP memory server (`chakshu mcp-memory`).
+- `internal/memory/`: 3-tier memory engine (context saturation, growth trajectory, bloat hotspots, persistent rule discovery, token tax, and decision ledger reconciliation).
 - `internal/plugin/`: Installed agent plugin discovery, bundle capability cataloging, and supply-chain auditing.
+- `internal/snapshot/`: Content-addressed pre-execution file snapshots (`snapshot-hook`) and `rollback`.
 - `internal/ui/`: Embedded dashboard server serving Next.js static build from `dist/`.
 - `web/`: Next.js 16 + React 19 + TypeScript dashboard. Statically exported to `internal/ui/dist/`.
 

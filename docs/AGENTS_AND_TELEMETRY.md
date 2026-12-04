@@ -11,6 +11,9 @@ Chakshu operates **zero-proxy**: it never sits in the network path of your AI co
 | **OpenAI Codex** | `codex` | `~/.codex/sessions/**/rollout-*.jsonl` | Tool calls, skill reads, user prompts, agent chat, approval signals |
 | **Claude Code** | `claude-code` | `~/.claude/projects/*/*.jsonl` | Assistant tool use blocks, tool results, API token usage (`input_tokens`, `output_tokens`), chat turns, permission signals |
 | **Gemini CLI / Antigravity** | `gemini` | `~/.gemini/antigravity-cli/brain/**/*.jsonl` | Planner tool calls, step outputs, turn token attribution, subagent delegations, confirmation signals |
+| **Cursor IDE** | `cursor` | `~/.cursor/{projects,chats,sessions}/**/*.jsonl` | Agent/composer tool calls, subagent transcripts, token usage |
+
+Multi-harness subagent linking is supported across all four adapters, grouping nested subagent sessions and parallel tool batches in the Session Cockpit.
 
 ### Incremental Watcher & Checkpointing (`internal/watcher`, `internal/store`)
 - `chakshu daemon` polls all registered adapter `Roots()` every 1 second.
@@ -39,6 +42,7 @@ Chakshu aggregates raw `ToolCall` records into session, agent, and model-level t
 
 - **Auto-Generated Session Titles:** Derived automatically from the session's initial user prompt.
 - **Active Session Detection:** Sessions with events within the `ActiveWindow` (5 minutes) are flagged as active/in-flight.
+- **Session Reliability Scoring:** Computes a `0–100` reliability score (`clean`, `moderate`, or `fragile`) from failure rates, retry loops, and security anomalies, surfaced in Session List and Session Detail badges.
 - **Model-Wise Session Analysis (`ModelStat`):** Tracks call share %, prompt/completion tokens, duration, and subtotal cost for each LLM model used within a session.
 - **API-Measured vs. Estimated Tokens:** Uses exact `input_tokens` and `output_tokens` when present in agent API logs (such as Claude Code and Gemini), falling back to estimation with explicit UI badges when unavailable.
 - **Latency & Failure Rates:** Computes average/total execution duration and failure counts per tool, agent, and session.
