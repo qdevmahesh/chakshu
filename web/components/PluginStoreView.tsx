@@ -26,13 +26,15 @@ import {
 } from 'lucide-react';
 
 interface PluginStoreViewProps {
+  refreshTick?: number;
   onNavigateToAudit?: () => void;
 }
 
-export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAudit }) => {
+export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ refreshTick = 0, onNavigateToAudit }) => {
   const [plugins, setPlugins] = useState<PluginRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [justRescanned, setJustRescanned] = useState<boolean>(false);
   const [search, setSearch] = useState<string>('');
   const [agentFilter, setAgentFilter] = useState<string>('all');
   const [trustFilter, setTrustFilter] = useState<string>('all');
@@ -45,12 +47,25 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadData = async (scan = false) => {
-    if (scan) setIsRefreshing(true);
-    else setLoading(true);
+    if (scan) {
+      setIsRefreshing(true);
+      setJustRescanned(false);
+    } else {
+      setLoading(true);
+    }
     setLoadError(null);
+    const startTime = Date.now();
     try {
       const data = await fetchPlugins({ scan });
       setPlugins(data || []);
+      if (scan) {
+        const elapsed = Date.now() - startTime;
+        if (elapsed < 350) {
+          await new Promise((r) => setTimeout(r, 350 - elapsed));
+        }
+        setJustRescanned(true);
+        setTimeout(() => setJustRescanned(false), 1200);
+      }
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Failed to load plugins');
     } finally {
@@ -60,8 +75,8 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    loadData(false);
+  }, [refreshTick]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -237,12 +252,13 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ onNavigateToAu
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button
             onClick={() => loadData(true)}
+            disabled={isRefreshing}
             className="btn-export-audit"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px', fontWeight: 600 }}
             title="Scan workspace and agent roots for newly installed plugins"
           >
             <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
-            <span>{isRefreshing ? 'Scanning Roots...' : 'Rescan Plugins'}</span>
+            <span>{isRefreshing ? 'Scanning Roots...' : justRescanned ? 'Rescanned!' : 'Rescan Plugins'}</span>
           </button>
         </div>
       </div>

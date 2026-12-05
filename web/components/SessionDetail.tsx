@@ -38,6 +38,7 @@ import {
   Layers,
   Brain,
   UserCheck,
+  Download,
 } from 'lucide-react';
 
 interface SessionDetailProps {
@@ -136,6 +137,17 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 1500);
+  };
+
+  const exportSessionJSON = () => {
+    const filename = `chakshu-session-${summary.short_session_id}-${new Date().toISOString().slice(0, 10)}.json`;
+    const blob = new Blob([JSON.stringify(detail, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const renderSemanticValue = (val: string) => {
@@ -241,6 +253,10 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
                 {copiedLink ? <Check size={11} className="text-success" /> : <Share2 size={11} />}
                 <span>{copiedLink ? 'Link Copied' : 'Share'}</span>
               </button>
+              <button onClick={exportSessionJSON} className="btn-copy-id" title="Export session telemetry as JSON">
+                <Download size={11} />
+                <span>Export</span>
+              </button>
               <button
                 onClick={() => setShowContextRail((v) => !v)}
                 className="btn-copy-id"
@@ -317,7 +333,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: showContextRail ? 'minmax(0, 1fr) 290px' : 'minmax(0, 1fr)',
+          gridTemplateColumns: showContextRail ? 'minmax(0, 1fr) clamp(290px, 20vw, 360px)' : 'minmax(0, 1fr)',
           gap: 14,
           alignItems: 'start',
         }}

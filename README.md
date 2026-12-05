@@ -14,204 +14,154 @@
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8.svg?logo=go" alt="Go Version" /></a>
 </p>
 
-Chakshu is a local-first observability and security monitoring tool for AI coding agents (**Codex**, **Claude Code**, **Gemini CLI / Antigravity**, **Cursor IDE**, etc.). It watches what your AI agents actually did: which tools they called, which skills they used, how long operations took, real token consumption & costs, and whether dangerous or sensitive commands were attempted.
+Chakshu is a local-first, single-binary observability and security monitoring platform for AI coding agents (**Codex**, **Claude Code**, **Gemini CLI / Antigravity**, **Cursor IDE**). It passively watches what your AI agents actually do—every tool call, skill invocation, shell command, token/cost breakdown, network connection, memory footprint, and security risk—without sitting in the middle as a proxy.
 
-It works with any agent that leaves a session log on disk, with zero configuration required per agent.
-
-> **Status:** Local observability daemon, terminal monitor, security audit engine, policy engine, incident management, emergency agent process controls, REST API, and Next.js web dashboard.
+> **Zero config per agent. Zero CGO. 100% local SQLite (`~/.chakshu/chakshu.db`).**
 
 ---
 
-## Why
-
-Coding agents run dozens of tool calls and shell commands autonomously on your machine. Afterwards, it's hard to answer basic questions:
-- *What did it just execute and what output did it produce?*
-- *Did it touch sensitive files (`.env`, SSH keys) or execute dangerous operations (`rm -rf`, `git reset --hard`)?*
-- *How many tokens were consumed and what was the estimated API cost?*
-- *How much active tool execution latency did the session consume?*
-- *Which sessions are currently active and in flight?*
-
-Chakshu records and audits this in one secure, local place.
-
----
-
-## Design Principles
-
-- **Not a proxy.** Chakshu never sits between your agent and anything else. It only reads what the agent already writes to disk.
-- **Agent-agnostic, zero config.** Each supported agent has a lightweight adapter that knows where its transcripts live and how to parse them.
-- **Privacy-first & local only.** Everything stays in a local SQLite file (`~/.chakshu/chakshu.db`). Nothing is sent to any remote server.
-- **Guardian security audit.** Actively analyzes tool invocations for security anomalies, sensitive file access, and destructive commands.
-- **Real token consumption & cost tracking.** Tracks precise prompt and completion tokens parsed from agent APIs, with blended pricing models per agent.
-- **Lightweight & single-binary.** Core backend is written in pure Go with zero CGO and zero external runtime dependencies. The web UI is compiled into production static assets and embedded directly into the Go binary.
-
----
-
-## Features
-
-- **Session Cockpit**: Inspect full session chronology, auto-generated titles from user prompts, active in-flight status indicators, session reliability scores (`0–100` `clean | moderate | fragile`), parallel batch grouping, and total duration.
-- **Cross-Agent Full-Text Search**: Instant SQLite `FTS5` search across all tool calls, commands, inputs, and outputs via `chakshu search` or `Cmd+K` / `Ctrl+K` in the Web UI.
-- **Session Model-Wise Analysis**: Dedicated breakdown of all LLM models used within a session (call share %, prompt/completion tokens, duration, and subtotal cost per model).
-- **Execution Trace**: Step-by-step accordion with duration badges, model tags, exit codes, unwrapped command previews, and one-click copy for payloads and terminal outputs.
-- **Token & Cost Intelligence**: Measures real `input_tokens` and `output_tokens` directly from assistant API logs, displaying prompt vs completion breakdown, API-measured vs estimated badges, and model-specific API pricing.
-- **Agent Memory Analytics & Decision Ledger**: Comprehensive 3-tier memory observability: working context window saturation gauge, remaining turns to exhaustion forecast, turn-by-turn growth curve, context bloat hotspots, persistent knowledge memory bank cataloging (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, etc.), extracted Decision & Constraint Ledger (`chakshu decisions`, Pin/Verify/Dismiss), Global Memory view (`#/memory`), continuous prompt token tax calculation, and real-time OS process RAM (RSS & %MEM).
-- **Cross-Agent Local MCP Memory Server**: Zero-dependency stdio JSON-RPC 2.0 MCP server (`chakshu mcp-memory`) exposing `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint` to Claude Code, Cursor, Codex, and Gemini.
-- **Pre-Execution File Snapshots & Rollback**: Content-addressed pre-edit file backups via `chakshu snapshot-hook`, interactive CLI `chakshu rollback`, and one-click rollback in the Session `Files` view.
-- **Runaway Loop & Token Burn Guardrails**: Real-time sliding-window retry-loop and token-spike detector with live Web UI alert banners and CLI `tail`/`logs -f` warnings.
-- **Human Approval & Intervention Tracking**: Passive observability into when agents request permission, what operation requires approval, why permission is required, human decisions & approval latency, post-decision execution outcomes, independent risk classification, session-level approval timelines, and cross-session approval analytics. See [Approval Tracking Docs](docs/guides/APPROVAL_TRACKING.md).
-- **Safety & Security Audit**: Real-time anomaly detection for destructive shell commands, credential leaks, remote script execution (`curl | bash`), path traversal, runtime policy evaluation, SHA-256 hash-chained `security_events`, and MCP config pinning/drift detection.
-- **Skill Intelligence & Benchmarking**: Content-addressed skill revision tracking (`SKILL.md` + companion files), repeatable Benchmark Studio with built-in templates & YAML/JSON import/export, 1-click evaluation of observed agent sessions (`chakshu-eval-v1.0`), headless CI regression gate (`chakshu eval --ci`), human reviews, paired version/baseline comparison, regression detection, improvement insights, and an optional consent-gated LLM-as-a-Judge (`agy`, `claude`, `codex`, `gemini` local CLIs or Ollama/OpenAI/Anthropic/Gemini APIs). See [Skill Intelligence Docs](docs/reference/SKILL_INTELLIGENCE.md).
-- **MCP & Skill Auditing**: Catalog local MCP server configurations and agent skills, including credential, package, integrity, and prompt injection findings.
-- **Installed Plugin Store**: Passive multi-agent plugin discovery (Antigravity, Claude Code, Gemini CLI, Cursor), bundle capability inspection (Skills, Rules, MCP, Hooks), static audit for dangerous hooks, and interactive App-Store dashboard.
-- **Policy & Incident Response**: Evaluate activity against security policies, track incidents, inspect agent processes, and use validated terminate/kill/pause/resume controls.
-- **Scoped vs Global Metrics**: Toggle between single-session deep dive KPIs and global system rollups with the *"Reset to All Sessions"* control.
-- **Client-Side Hash Routing**: Deep-link support (`#/sessions/:id/:subtab`, `#/calls`, `#/memory`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`) that survives page reloads on static file servers.
-- **Theme Support**: Seamless Dark Mode and Light Mode with system preference detection and localStorage persistence.
-- **Pause-on-Blur**: Automatically suspends polling when the browser tab is hidden to conserve CPU and battery.
-
----
-
-## Install
-
-Requires Go 1.22 or newer.
+## Quick Start
 
 ```bash
 git clone https://github.com/qdevmahesh/chakshu.git
 cd chakshu
 go build -o chakshu ./cmd/chakshu
+
+# Start transcript watchers, network monitoring, and the web dashboard in one command
+./chakshu start
 ```
+
+Open **`http://127.0.0.1:7777`** in your browser. Press `Ctrl+C` or run `./chakshu stop` from another terminal to stop cleanly.
+
+---
+
+## Why Chakshu?
+
+Autonomous coding agents execute dozens of tool calls and shell commands on your machine. Afterwards, it's hard to answer basic questions:
+
+- *What did the agent just execute, and what output did it produce?*
+- *Did it touch sensitive files (`.env`, SSH keys), run destructive commands (`rm -rf`, `git reset --hard`), or leak credentials?*
+- *How many tokens and dollars did each model consume?*
+- *Is an agent stuck in a retry loop, burning context, or spiking outbound network traffic?*
+- *When did it ask for human approval, and what happened next?*
+
+Chakshu records, correlates, and audits all of this in one local place.
+
+---
+
+## Design Principles
+
+- **Not a proxy.** Chakshu never intercepts or proxies agent traffic—it only reads transcripts and OS process/socket state locally.
+- **Agent-agnostic, zero config.** Lightweight adapters auto-discover logs for Codex, Claude Code, Gemini CLI / Antigravity, and Cursor IDE.
+- **Privacy-first & local only.** Everything is stored in `~/.chakshu/chakshu.db`; nothing leaves your machine.
+- **Single-binary simplicity.** Pure Go backend (zero CGO via `modernc.org/sqlite`) with the Next.js web UI embedded directly inside the binary.
+
+---
+
+## Features
+
+### Observability & Telemetry
+- **Session Cockpit**: Chronological session timeline, auto-generated prompt titles, active in-flight indicators, session reliability scores (`0–100` `clean | moderate | fragile`), parallel batch grouping, and duration tracking.
+- **Execution Trace & FTS5 Search**: Step-by-step accordion with unwrapped commands, exit codes, duration badges, and instant full-text search via `chakshu search` or `Cmd+K` / `Ctrl+K`.
+- **Model-Wise Token & Cost Intelligence**: Parses exact `input_tokens` and `output_tokens` from API logs with per-model call share, latency, and estimated API cost.
+- **Agent-Only Network Attribution**: Passive inspection of AI agent and child/MCP process connections, endpoint provider classification, and upload-spike detection (`chakshu network`).
+
+### Security, Guardrails & Approvals
+- **Safety & Security Audit**: Real-time detection of destructive commands, credential leaks, remote script execution (`curl | bash`), path traversal, policy violations, and SHA-256 hash-chained `security_events`.
+- **Runaway Loop & Token Burn Guardrails**: Sliding-window retry-loop and token-spike detector with live UI alert banners and CLI `logs -f` / `tail` warnings.
+- **Human Approval & Intervention Tracking**: Passive correlation of permission requests, risk classification, human decision latency, and post-decision outcomes ([Approval Tracking Docs](docs/guides/APPROVAL_TRACKING.md)).
+- **Pre-Execution Snapshots & Rollback**: Content-addressed pre-edit backups (`chakshu snapshot-hook`), CLI `chakshu rollback`, and one-click UI file restoration.
+- **Supply-Chain Auditing**: Audits local MCP manifests (`audit-mcp`), skill packages & prompt-injection vectors (`audit-skills`), and installed multi-agent plugins (`plugins`, `audit-plugins`).
+- **Process Discovery & Kill Switch**: Inspect running agent processes (`chakshu ps`) and safely intervene (`chakshu kill <pid> [terminate|kill|pause|resume]`).
+
+### Agent Memory & MCP
+- **3-Tier Memory Analytics**: Context window saturation gauge, remaining turns forecast, turn-by-turn growth curve, bloat hotspots, persistent memory bank cataloging (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`), prompt token tax, and OS process RSS RAM.
+- **Decision & Constraint Ledger**: Extracts decisions, constraints, workarounds, and dead ends (`chakshu decisions`, Pin/Verify/Dismiss).
+- **Local MCP Memory Server**: Zero-dependency stdio JSON-RPC 2.0 server (`chakshu mcp-memory`) exposing `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint` to Claude Code, Cursor, Codex, and Gemini.
+
+### Skill Intelligence & Benchmarks
+- **Skill Revision & Evaluation**: Content-addressed `SKILL.md` tracking, Benchmark Studio with YAML/JSON import/export, 1-click deterministic session scoring (`chakshu-eval-v1.0`), headless CI regression gate (`chakshu eval --ci`), paired comparisons, and optional consent-gated LLM-as-a-Judge ([Skill Intelligence Docs](docs/reference/SKILL_INTELLIGENCE.md)).
+
+### Web Dashboard
+- **Embedded Next.js UI**: Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/memory`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`), Dark/Light themes, scoped vs. global KPI toggle, and pause-on-blur polling conservation.
 
 ---
 
 ## Usage
 
-### 1. Start the Background Watcher Daemon
+### 1. Start & Lifecycle
 
 ```bash
-./chakshu daemon
-```
+# Recommended: start watchers, network monitor, and UI together (http://127.0.0.1:7777)
+./chakshu start
+./chakshu start --port 9090          # custom UI port
+./chakshu start --no-network         # disable passive network polling
 
-Scans agent transcripts continuously (polling once a second), records new tool calls, and remembers byte offsets transactionally so restarts pick up where they left off.
+# Or run components individually
+./chakshu daemon [--network]         # headless transcript watcher (1s poll)
+./chakshu ui [--host 127.0.0.1] [--port 7777]
 
-To stop the daemon cleanly from any terminal:
-```bash
+# Stop cleanly from any terminal
 ./chakshu stop
-```
 
-To clear recorded calls and reset file offsets:
-```bash
+# Clear recorded calls and reset offsets (--from-now skips historical logs)
 ./chakshu reset --yes
 ```
-
----
 
 ### 2. Inspect & Query Activity (CLI)
 
 ```bash
-# Formatted tool calls with status, duration, unwrapped cmd & short session ID
-./chakshu logs 20
+./chakshu logs 20                              # recent 20 tool calls
+./chakshu logs -f                              # live follow mode (like tail -f)
+./chakshu logs --status fail --agent codex     # filter by status/agent
+./chakshu logs --session #ab12cd34 --full      # full payload without truncation
+./chakshu tail --session #ab12cd34             # tail a specific session
 
-# Live follow mode (streams events in real time, like tail -f)
-./chakshu logs -f
-./chakshu tail --session #ab12cd34
-
-# Filter logs by status, agent, or short session ID
-./chakshu logs --status fail
-./chakshu logs --agent codex
-./chakshu logs --session #ab12cd34
-./chakshu logs --full                     # disable payload terminal truncation
-
-# Full-text search across tool calls, commands, inputs, and outputs (FTS5)
 ./chakshu search "npm test" --agent claude-code
-
-# Grouped counts
-./chakshu count                           # total calls grouped by tool (default)
-./chakshu count --by session              # calls per session
-./chakshu count --by agent                # calls per agent
-./chakshu count --by kind                 # tools vs skills
+./chakshu count --by session                   # group by tool|session|agent|kind
 ```
 
----
-
-### 3. Observability Analytics & Security Audit
+### 3. Analytics, Memory, Security & Controls
 
 ```bash
-# Session and agent performance overview (latency, failure rate, active time, tokens)
-./chakshu stats
-./chakshu stats --session #ab12cd34
+# Telemetry & Memory
+./chakshu stats [--session #ab12cd34]
+./chakshu memory [--session #ab12cd34]
+./chakshu decisions [--type constraint --pin <memory-id>]
+./chakshu mcp-memory                           # stdio MCP server for agents
 
-# Agent Memory Observability: analyze context window saturation, bloat hotspots & memory bank tax
-./chakshu memory
-./chakshu memory --session #ab12cd34
-
-# Decision & Constraint Ledger: list, pin, verify, or dismiss extracted decisions
-./chakshu decisions
-./chakshu decisions --type constraint --pin <memory-id>
-
-# Run local stdio MCP memory server for Claude Code, Cursor, Codex & Gemini
-./chakshu mcp-memory
-
-# Headless Skill Evaluation CI Gate
+# Skill Evaluation & Rollback
 ./chakshu eval --ci --min-score 70
-
-# Pre-execution file snapshots & rollback
 ./chakshu rollback --list
 ./chakshu rollback <call-id>
 
-# Human Approval & Intervention Tracking: inspect permission requests, human decisions & risk levels
-./chakshu approvals
-./chakshu approvals --session #ab12cd34 --risk HIGH
-
-# Security audit: inspect commands for destructive ops, .env/key leaks, reverse shells
-./chakshu audit
-./chakshu audit --level high
-
-# Passive MCP Security: audit MCP manifests, unpinned packages & exposed credentials
+# Approvals, Security & Supply Chain
+./chakshu approvals [--session #ab12cd34 --risk HIGH]
+./chakshu audit [--level high]
 ./chakshu audit-mcp
-
-# Skills Supply-Chain: verify SKILL.md SHA-256 hashes & prompt-injection directives
 ./chakshu audit-skills
-
-# Installed Plugin Store: catalog installed agent plugins and bundle capabilities
 ./chakshu plugins
-
-# Audit Plugins: verify plugin hooks, credentials, and cryptographic integrity
 ./chakshu audit-plugins
 
-# List tracked incidents and discover running agent processes
+# Incidents, Network & Processes
 ./chakshu incidents
+./chakshu network --live --spikes
 ./chakshu ps
-
-# Emergency process controls (PID must validate as an agent)
 ./chakshu kill <pid> [terminate|kill|pause|resume]
 ```
-
----
 
 ### 4. Historical Ingestion & Export
 
 ```bash
-# Backfill and import past session files or folders directly
 ./chakshu import ~/.codex/sessions/
 ./chakshu import /path/to/transcript.jsonl --agent codex
 
-# Export telemetry to structured JSON or CSV
 ./chakshu export --format json > telemetry.json
 ./chakshu export --format csv > telemetry.csv
 ```
 
----
+### 5. Developing the Next.js Frontend (`web/`)
 
-### 5. Web Dashboard (UI)
-
-Chakshu includes an embedded single-binary web dashboard served locally:
-
-```bash
-# Launch local web dashboard (http://127.0.0.1:8080)
-./chakshu ui
-./chakshu ui --port 9090
-```
-
-#### Developing the Next.js Frontend (`web/`):
 ```bash
 cd web
 npm install
@@ -241,19 +191,20 @@ internal/
   ├── approval/       passive approval extraction, correlation engine, risk classification & analytics
   ├── audit/          security and safety risk detection and SHA-256 event chaining
   ├── evaluation/     skill intelligence, benchmarks, deterministic rules, scoring, comparisons & judge
-  ├── incident/       incident lifecycle, agent process discovery, and kill switch
-  ├── mcp/            local MCP configuration discovery, SHA-256 pinning, and auditing
-  ├── mcpserver/      stdio JSON-RPC 2.0 MCP memory server (chakshu mcp-memory)
-  ├── memory/         3-tier memory engine, context analytics, decision ledger & conflict reconciliation
-  ├── plugin/         installed agent plugin discovery and supply-chain auditing
-  ├── policy/         security policy schema and runtime evaluation engine
-  ├── skill/          local agent skill catalog and security auditing
-  ├── snapshot/       content-addressed pre-execution file snapshots and rollback
   ├── event/          ToolCall, SecurityEvent, and ApprovalEvent record definitions
   ├── exporter/       structured JSON and CSV export logic
   ├── formatter/      unwrapping, home-collapsing, short IDs, aligned column formatter
   ├── importer/       retroactive log ingestion engine
+  ├── incident/       incident lifecycle, agent process discovery, and kill switch
+  ├── mcp/            local MCP configuration discovery, SHA-256 pinning, and auditing
+  ├── mcpserver/      stdio JSON-RPC 2.0 MCP memory server (chakshu mcp-memory)
+  ├── memory/         3-tier memory engine, context analytics, decision ledger & conflict reconciliation
+  ├── network/        agent-only OS socket attribution, provider classification & spike detection
   ├── pidfile/        pid file lifecycle and single-instance locks
+  ├── plugin/         installed agent plugin discovery and supply-chain auditing
+  ├── policy/         security policy schema and runtime evaluation engine
+  ├── skill/          local agent skill catalog and security auditing
+  ├── snapshot/       content-addressed pre-execution file snapshots and rollback
   ├── stats/          telemetry metrics, reliability scoring, latency analytics, and cost calculations
   ├── store/          SQLite persistence (FTS5, real token columns, snapshots, decisions, offset checkpointing)
   ├── ui/             embedded dashboard HTTP server and REST API
@@ -296,4 +247,3 @@ web/                  Next.js + TypeScript + Tailwind web dashboard
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
-

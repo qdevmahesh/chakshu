@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Summary,
   UICall,
@@ -24,21 +25,51 @@ import {
   MainView,
   SessionSubTab,
   SkillIntelSubTab,
-  RouteState,
 } from '../lib/router';
 import { Header } from '../components/Header';
-import { GlobalMemoryView } from '../components/GlobalMemoryView';
 import { MetricsBar, MetricKey } from '../components/MetricsBar';
-import { MetricsDrilldown } from '../components/MetricsDrilldown';
 import { SessionList } from '../components/SessionList';
 import { SessionDetail } from '../components/SessionDetail';
 import { CallsTable } from '../components/CallsTable';
-import { AuditView } from '../components/AuditView';
-import { PluginStoreView } from '../components/PluginStoreView';
-import { ApprovalsAnalyticsView } from '../components/ApprovalsAnalyticsView';
-import { SkillIntelView } from '../components/skills/SkillIntelView';
-import { CallModal } from '../components/CallModal';
-import { GlobalSearchModal } from '../components/GlobalSearchModal';
+
+const ViewLoadingFallback = () => (
+  <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+    Loading view...
+  </div>
+);
+
+const MetricsDrilldown = dynamic(
+  () => import('../components/MetricsDrilldown').then((m) => m.MetricsDrilldown),
+  { ssr: false }
+);
+const GlobalMemoryView = dynamic(
+  () => import('../components/GlobalMemoryView').then((m) => m.GlobalMemoryView),
+  { ssr: false, loading: ViewLoadingFallback }
+);
+const AuditView = dynamic(
+  () => import('../components/AuditView').then((m) => m.AuditView),
+  { ssr: false, loading: ViewLoadingFallback }
+);
+const PluginStoreView = dynamic(
+  () => import('../components/PluginStoreView').then((m) => m.PluginStoreView),
+  { ssr: false, loading: ViewLoadingFallback }
+);
+const ApprovalsAnalyticsView = dynamic(
+  () => import('../components/ApprovalsAnalyticsView').then((m) => m.ApprovalsAnalyticsView),
+  { ssr: false, loading: ViewLoadingFallback }
+);
+const SkillIntelView = dynamic(
+  () => import('../components/skills/SkillIntelView').then((m) => m.SkillIntelView),
+  { ssr: false, loading: ViewLoadingFallback }
+);
+const CallModal = dynamic(
+  () => import('../components/CallModal').then((m) => m.CallModal),
+  { ssr: false }
+);
+const GlobalSearchModal = dynamic(
+  () => import('../components/GlobalSearchModal').then((m) => m.GlobalSearchModal),
+  { ssr: false }
+);
 
 export default function DashboardPage() {
   // Routing State
@@ -228,19 +259,43 @@ export default function DashboardPage() {
     }
   };
 
-  const loadCallsList = async () => {
+  const callsParamsRef = useRef({
+    callsPageSize,
+    callsPageIndex,
+    callsSearch,
+    callsAgentFilter,
+    callsModelFilter,
+    callsStatusFilter,
+    callsKindFilter,
+    callsIncludeMessages,
+    callsOrder,
+  });
+  callsParamsRef.current = {
+    callsPageSize,
+    callsPageIndex,
+    callsSearch,
+    callsAgentFilter,
+    callsModelFilter,
+    callsStatusFilter,
+    callsKindFilter,
+    callsIncludeMessages,
+    callsOrder,
+  };
+
+  const loadCallsList = useCallback(async () => {
+    const p = callsParamsRef.current;
     setCallsLoading(true);
     try {
       const res = await fetchCalls({
-        limit: callsPageSize,
-        offset: callsPageIndex * callsPageSize,
-        q: callsSearch || undefined,
-        agent: callsAgentFilter || undefined,
-        model: callsModelFilter || undefined,
-        status: callsStatusFilter || undefined,
-        kind: callsKindFilter || undefined,
-        messages: callsIncludeMessages,
-        order: callsOrder,
+        limit: p.callsPageSize,
+        offset: p.callsPageIndex * p.callsPageSize,
+        q: p.callsSearch || undefined,
+        agent: p.callsAgentFilter || undefined,
+        model: p.callsModelFilter || undefined,
+        status: p.callsStatusFilter || undefined,
+        kind: p.callsKindFilter || undefined,
+        messages: p.callsIncludeMessages,
+        order: p.callsOrder,
       });
       setCalls(res.calls || []);
       setCallsTotal(res.total || 0);
@@ -251,7 +306,7 @@ export default function DashboardPage() {
     } finally {
       setCallsLoading(false);
     }
-  };
+  }, []);
 
   const loadAuditList = async () => {
     try {
@@ -275,17 +330,7 @@ export default function DashboardPage() {
     } else if (currentViewRef.current === 'approvals') {
       setRefreshTick((t) => t + 1);
     }
-  }, [
-    callsPageSize,
-    callsPageIndex,
-    callsOrder,
-    callsSearch,
-    callsAgentFilter,
-    callsModelFilter,
-    callsStatusFilter,
-    callsKindFilter,
-    callsIncludeMessages,
-  ]);
+  }, [loadCallsList]);
 
   // Tactile manual refresh with immediate disk scan & loading feedback
   const handleManualRefresh = async () => {
@@ -397,29 +442,6 @@ export default function DashboardPage() {
     };
   }, [isLive, refreshAll]);
 
-  // Export JSON functionality
-  const handleExport = () => {
-    let data: any = null;
-    let filename = `chakshu-${currentView}-${new Date().toISOString().slice(0, 10)}.json`;
-
-    if (currentView === 'sessions' && sessionDetail) {
-      data = sessionDetail;
-      filename = `chakshu-session-${sessionDetail.summary.short_session_id}-${new Date().toISOString().slice(0, 10)}.json`;
-    } else if (currentView === 'audit') {
-      data = auditCalls;
-    } else {
-      data = calls;
-    }
-
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   // Find active session object for MetricsBar
   const currentSessionSummary =
     sessions.find((s) => s.session_id === selectedSessionId) ||
@@ -433,11 +455,10 @@ export default function DashboardPage() {
         currentView={currentView}
         onNavigate={handleNavigateView}
         isLive={isLive}
-        onToggleLive={() => setIsLive(!isLive)}
+        onToggleLive={() => setIsLive((prev) => !prev)}
         onRefresh={handleManualRefresh}
         isRefreshing={isRefreshing}
         justRefreshed={justRefreshed}
-        onExport={handleExport}
         theme={theme}
         onToggleTheme={toggleTheme}
         meta={meta}
@@ -667,6 +688,7 @@ export default function DashboardPage() {
         <AuditView
           auditCalls={auditCalls}
           stats={globalStats}
+          refreshTick={refreshTick}
           onSelectCall={setSelectedCall}
           onNavigateToSession={handleJumpToSession}
         />
@@ -688,6 +710,7 @@ export default function DashboardPage() {
 
       {currentView === 'plugins' && (
         <PluginStoreView
+          refreshTick={refreshTick}
           onNavigateToAudit={() => handleNavigateView('audit')}
         />
       )}
@@ -706,7 +729,7 @@ export default function DashboardPage() {
         onSelectCall={setSelectedCall}
         onNavigateToSession={handleJumpToSession}
         onNavigate={handleNavigateView}
-        onToggleLive={() => setIsLive(!isLive)}
+        onToggleLive={() => setIsLive((prev) => !prev)}
         onToggleTheme={toggleTheme}
         onRefresh={handleManualRefresh}
         isLive={isLive}

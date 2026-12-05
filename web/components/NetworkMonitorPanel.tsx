@@ -101,9 +101,9 @@ export const NetworkMonitorPanel: React.FC = () => {
           >
             Recorded History ({data?.history.length ?? 0})
           </button>
-          <button onClick={load} className="btn-jump-session" title="Refresh network telemetry">
+          <button onClick={load} disabled={loading} className="btn-jump-session" title="Refresh network telemetry">
             <RefreshCw size={12} className={loading ? 'spin' : ''} />
-            <span>Refresh</span>
+            <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
           </button>
         </div>
       </div>

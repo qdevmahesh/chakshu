@@ -180,9 +180,9 @@ export const ApprovalsAnalyticsView: React.FC<ApprovalsAnalyticsViewProps> = ({
               {preset === 'all' ? 'All Time' : `Last ${preset}`}
             </button>
           ))}
-          <button className="btn-secondary" onClick={handleRescan} title="Scan transcripts and reload approval analytics">
+          <button className="btn-secondary" onClick={handleRescan} disabled={loading} title="Scan transcripts and reload approval analytics">
             <RefreshCw size={12} className={loading ? 'spin-icon' : ''} />
-            <span>Scan &amp; Reload</span>
+            <span>{loading ? 'Scanning...' : 'Scan & Reload'}</span>
           </button>
         </div>
       </div>

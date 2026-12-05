@@ -8,7 +8,6 @@ import {
   Activity,
   Play,
   Pause,
-  Download,
   Sun,
   Moon,
   Radio,
@@ -33,7 +32,6 @@ interface HeaderProps {
   onRefresh: () => void;
   isRefreshing?: boolean;
   justRefreshed?: boolean;
-  onExport: () => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   meta: UIMeta | null;
@@ -52,7 +50,6 @@ export const Header: React.FC<HeaderProps> = ({
   onRefresh,
   isRefreshing = false,
   justRefreshed = false,
-  onExport,
   theme,
   onToggleTheme,
   meta,
@@ -65,7 +62,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="header-container">
       <div className="header-left">
-        <div className="brand-logo" onClick={() => onNavigate('sessions')} style={{ cursor: 'pointer' }} title="Chakshu AI Agent Observability">
+        <div className="brand-logo" onClick={() => onNavigate('sessions')} style={{ cursor: 'pointer' }} title="Chakshu — Guardian Eye for AI Agents">
           <ChakshuIcon size={26} />
         </div>
         <div>
@@ -188,12 +185,6 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="hide-sm">Search</span>
           </button>
         )}
-
-        {/* Export Button */}
-        <button onClick={onExport} className="btn-secondary" title="Export current telemetry view as JSON">
-          <Download size={13} />
-          <span className="hide-sm">Export</span>
-        </button>
 
         {/* Theme Toggle */}
         <button

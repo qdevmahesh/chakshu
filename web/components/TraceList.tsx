@@ -73,65 +73,71 @@ export const TraceList: React.FC<TraceListProps> = ({
     setExpandedSteps(next);
   };
 
-  // Pre-calculate counts across the full call set
-  const skillsCount = (calls || []).filter((c) => c.kind === 'skill').length;
-  const toolsCount = (calls || []).filter((c) => c.kind === 'tool').length;
+  // Single-pass aggregation + chronological step indexing
+  const { skillsCount, toolsCount, skillCounts, toolCounts, uniqueSkills, uniqueTools, indexedCalls } = useMemo(() => {
+    let skills = 0;
+    let tools = 0;
+    const sCounts: Record<string, number> = {};
+    const tCounts: Record<string, number> = {};
+    const list = calls || [];
+    const indexed = new Array<{ call: UICall; stepNumber: number }>(list.length);
 
-  const skillCounts: Record<string, number> = {};
-  (calls || []).forEach((c) => {
-    if (c.kind === 'skill') {
-      skillCounts[c.tool] = (skillCounts[c.tool] || 0) + 1;
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      if (c.kind === 'skill') {
+        skills++;
+        sCounts[c.tool] = (sCounts[c.tool] || 0) + 1;
+      } else if (c.kind === 'tool') {
+        tools++;
+        tCounts[c.tool] = (tCounts[c.tool] || 0) + 1;
+      }
+      indexed[i] = { call: c, stepNumber: i + 1 };
     }
-  });
-  const uniqueSkills = Object.keys(skillCounts).sort();
 
-  const toolCounts: Record<string, number> = {};
-  (calls || []).forEach((c) => {
-    if (c.kind === 'tool') {
-      toolCounts[c.tool] = (toolCounts[c.tool] || 0) + 1;
+    return {
+      skillsCount: skills,
+      toolsCount: tools,
+      skillCounts: sCounts,
+      toolCounts: tCounts,
+      uniqueSkills: Object.keys(sCounts).sort(),
+      uniqueTools: Object.keys(tCounts).sort(),
+      indexedCalls: indexed,
+    };
+  }, [calls]);
+
+  // Memoize filtering + sorting so pagedCalls retains stable references
+  const orderedCalls = useMemo(() => {
+    let displayed = hideChatTurns
+      ? indexedCalls.filter(({ call }) => call.kind !== 'message')
+      : indexedCalls;
+
+    if (filterType === 'skills') {
+      displayed = displayed.filter(({ call }) => call.kind === 'skill');
+    } else if (filterType === 'tools') {
+      displayed = displayed.filter(({ call }) => call.kind === 'tool');
+    } else if (filterType.startsWith('skill:')) {
+      const skillName = filterType.slice(6);
+      displayed = displayed.filter(({ call }) => call.kind === 'skill' && call.tool === skillName);
+    } else if (filterType.startsWith('tool:')) {
+      const toolName = filterType.slice(5);
+      displayed = displayed.filter(({ call }) => call.kind === 'tool' && call.tool === toolName);
     }
-  });
-  const uniqueTools = Object.keys(toolCounts).sort();
 
-  // 1. Maintain true chronological step numbers (#1 to #N)
-  const indexedCalls = (calls || []).map((call, idx) => ({
-    call,
-    stepNumber: idx + 1,
-  }));
+    if (searchQuery.trim() !== '') {
+      const q = searchQuery.toLowerCase();
+      displayed = displayed.filter(({ call }) => {
+        const idMatch = (call.id || '').toLowerCase().includes(q);
+        const toolMatch = (call.tool || '').toLowerCase().includes(q);
+        const inputMatch = (call.unwrapped_payload || call.input || '').toLowerCase().includes(q);
+        const outputMatch = (call.output || '').toLowerCase().includes(q);
+        const modelMatch = (call.model || '').toLowerCase().includes(q);
+        return idMatch || toolMatch || inputMatch || outputMatch || modelMatch;
+      });
+    }
 
-  // 2. Filter chat messages if requested
-  let displayed = hideChatTurns
-    ? indexedCalls.filter(({ call }) => call.kind !== 'message')
-    : indexedCalls;
+    return sortOrder === 'asc' ? displayed : [...displayed].reverse();
+  }, [indexedCalls, hideChatTurns, filterType, searchQuery, sortOrder]);
 
-  // 3. Filter by skill / tool / kind
-  if (filterType === 'skills') {
-    displayed = displayed.filter(({ call }) => call.kind === 'skill');
-  } else if (filterType === 'tools') {
-    displayed = displayed.filter(({ call }) => call.kind === 'tool');
-  } else if (filterType.startsWith('skill:')) {
-    const skillName = filterType.slice(6);
-    displayed = displayed.filter(({ call }) => call.kind === 'skill' && call.tool === skillName);
-  } else if (filterType.startsWith('tool:')) {
-    const toolName = filterType.slice(5);
-    displayed = displayed.filter(({ call }) => call.kind === 'tool' && call.tool === toolName);
-  }
-
-  // 4. Filter by search query
-  if (searchQuery.trim() !== '') {
-    const q = searchQuery.toLowerCase();
-    displayed = displayed.filter(({ call }) => {
-      const idMatch = (call.id || '').toLowerCase().includes(q);
-      const toolMatch = (call.tool || '').toLowerCase().includes(q);
-      const inputMatch = (call.unwrapped_payload || call.input || '').toLowerCase().includes(q);
-      const outputMatch = (call.output || '').toLowerCase().includes(q);
-      const modelMatch = (call.model || '').toLowerCase().includes(q);
-      return idMatch || toolMatch || inputMatch || outputMatch || modelMatch;
-    });
-  }
-
-  // 5. Sort Ascending or Descending
-  const orderedCalls = sortOrder === 'asc' ? displayed : [...displayed].reverse();
   const pageCount = Math.max(1, Math.ceil(orderedCalls.length / pageSize));
   const safePage = Math.min(page, pageCount - 1);
   const pageStart = safePage * pageSize;
@@ -179,7 +185,7 @@ export const TraceList: React.FC<TraceListProps> = ({
       {/* Modular Trace Toolbar */}
       <TraceToolbar
         totalCount={calls.length}
-        filteredCount={displayed.length}
+        filteredCount={orderedCalls.length}
         sortOrder={sortOrder}
         onSortOrderChange={setSortOrder}
         filterType={filterType}

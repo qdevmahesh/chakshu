@@ -1102,8 +1102,6 @@ func buildSessionMemoryDetail(sessionID, agent string, calls []event.ToolCall, h
 
 // Start launches the local HTTP dashboard server.
 func Start(st *store.Store, host string, port int) error {
-	addr := fmt.Sprintf("%s:%d", host, port)
-
 	// If the background daemon is not running, watch transcripts from the UI process.
 	if running, _ := pidfile.Running(); !running {
 		ctx, cancel := context.WithCancel(context.Background())
@@ -1118,6 +1116,12 @@ func Start(st *store.Store, host string, port int) error {
 		watcher.BackfillTrackedApprovals(st)
 	}
 
+	return Serve(context.Background(), st, host, port)
+}
+
+// Serve runs the local HTTP dashboard server until ctx is cancelled or the server fails.
+func Serve(ctx context.Context, st *store.Store, host string, port int) error {
+	addr := fmt.Sprintf("%s:%d", host, port)
 	server := &http.Server{
 		Addr:         addr,
 		Handler:      Handler(st),
@@ -1125,5 +1129,23 @@ func Start(st *store.Store, host string, port int) error {
 		WriteTimeout: 30 * time.Second,
 	}
 	fmt.Printf("chakshu: UI dashboard running on http://%s\n", addr)
-	return server.ListenAndServe()
+
+	errCh := make(chan error, 1)
+	go func() {
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			errCh <- err
+			return
+		}
+		errCh <- nil
+	}()
+
+	select {
+	case err := <-errCh:
+		return err
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = server.Shutdown(shutdownCtx)
+		return <-errCh
+	}
 }

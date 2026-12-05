@@ -31,9 +31,9 @@ rm -f ~/.chakshu/chakshu.pid
 ```
 
 ### 2. Dashboard port already in use
-By default, `chakshu ui` binds to port `8080`. If port 8080 is busy:
+By default, `chakshu start` and `chakshu ui` bind to port `7777`. If port 7777 is busy:
 ```bash
-./chakshu ui --port 9090
+./chakshu start --port 9090
 ```
 
 ### 3. Agent transcript logs not appearing

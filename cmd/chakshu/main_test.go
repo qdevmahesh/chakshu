@@ -222,3 +222,12 @@ func TestPluginsCLIIntegration(t *testing.T) {
 		t.Fatalf("expected 1 plugin in DB, got %d", len(fromDB))
 	}
 }
+
+func TestStartCommandUsage(t *testing.T) {
+	var buf bytes.Buffer
+	printUsage(&buf)
+	out := buf.String()
+	if !strings.Contains(out, "start [--host 127.0.0.1] [--port 7777] [--no-network]") {
+		t.Fatalf("printUsage output missing start command: %s", out)
+	}
+}

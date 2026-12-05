@@ -54,6 +54,7 @@ import {
 interface AuditViewProps {
   auditCalls: UICall[];
   stats: Summary | null;
+  refreshTick?: number;
   onSelectCall: (call: UICall) => void;
   onNavigateToSession: (sessionId: string) => void;
 }
@@ -71,6 +72,7 @@ interface FlattenedCredentialItem extends CredentialAccess {
 export const AuditView: React.FC<AuditViewProps> = ({
   auditCalls,
   stats,
+  refreshTick = 0,
   onSelectCall,
   onNavigateToSession,
 }) => {
@@ -87,6 +89,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
   const [agentProcesses, setAgentProcesses] = useState<AgentProcess[]>([]);
   const [showProcessesModal, setShowProcessesModal] = useState<boolean>(false);
   const [isLoadingSecurity, setIsLoadingSecurity] = useState(false);
+  const [justRescanned, setJustRescanned] = useState(false);
   const [securityLoadError, setSecurityLoadError] = useState<string | null>(null);
   const [killMessage, setKillMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [selectedMcp, setSelectedMcp] = useState<MCPServerRecord | null>(null);
@@ -114,6 +117,8 @@ export const AuditView: React.FC<AuditViewProps> = ({
   // Load MCP, Skills, Incidents, and Active Agent Processes
   const loadSecurityMetadata = async (scan = false) => {
     setIsLoadingSecurity(true);
+    if (scan) setJustRescanned(false);
+    const startTime = Date.now();
     try {
       const [mcpData, skillsData, incidentsData, procsData, secData] = await Promise.all([
         fetchMCPServers(scan),
@@ -128,6 +133,14 @@ export const AuditView: React.FC<AuditViewProps> = ({
       setAgentProcesses(procsData || []);
       setSecurityIntegrity(secData);
       setSecurityLoadError(null);
+      if (scan) {
+        const elapsed = Date.now() - startTime;
+        if (elapsed < 350) {
+          await new Promise((r) => setTimeout(r, 350 - elapsed));
+        }
+        setJustRescanned(true);
+        setTimeout(() => setJustRescanned(false), 1200);
+      }
     } catch (err) {
       setSecurityLoadError(err instanceof Error ? err.message : 'Failed to load security metadata');
     } finally {
@@ -136,8 +149,8 @@ export const AuditView: React.FC<AuditViewProps> = ({
   };
 
   useEffect(() => {
-    loadSecurityMetadata();
-  }, []);
+    loadSecurityMetadata(false);
+  }, [refreshTick]);
 
   const handleResolveIncident = async (incidentId: string) => {
     try {
@@ -321,6 +334,15 @@ export const AuditView: React.FC<AuditViewProps> = ({
         p.command.toLowerCase().includes(q)
     );
   }, [agentProcesses, search]);
+
+  const agentProcessByName = useMemo(() => {
+    const map = new Map<string, AgentProcess>();
+    for (const p of agentProcesses) {
+      const key = p.agent.toLowerCase();
+      if (!map.has(key)) map.set(key, p);
+    }
+    return map;
+  }, [agentProcesses]);
 
   const renderSemanticValue = (val: string) => {
     if (!val) return <code>••••••••</code>;
@@ -904,7 +926,8 @@ export const AuditView: React.FC<AuditViewProps> = ({
             >
               <span>{agentProcesses.length} AI agent processes verified</span>
               <button
-                onClick={() => loadSecurityMetadata()}
+                onClick={() => loadSecurityMetadata(true)}
+                disabled={isLoadingSecurity}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -912,12 +935,12 @@ export const AuditView: React.FC<AuditViewProps> = ({
                   background: 'transparent',
                   border: 'none',
                   color: 'var(--accent)',
-                  cursor: 'pointer',
+                  cursor: isLoadingSecurity ? 'wait' : 'pointer',
                   fontWeight: 600,
                 }}
               >
-                <RefreshCw size={11} />
-                <span>Refresh Process List</span>
+                <RefreshCw size={11} className={isLoadingSecurity ? 'animate-spin' : ''} />
+                <span>{isLoadingSecurity ? 'Refreshing...' : justRescanned ? 'Updated!' : 'Refresh Process List'}</span>
               </button>
             </div>
           </div>
@@ -1144,11 +1167,12 @@ export const AuditView: React.FC<AuditViewProps> = ({
             </span>
             <button
               onClick={() => loadSecurityMetadata(true)}
+              disabled={isLoadingSecurity}
               className="btn-jump-session"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
             >
               <RefreshCw size={11} className={isLoadingSecurity ? 'animate-spin' : ''} />
-              <span>Rescan MCP Configs</span>
+              <span>{isLoadingSecurity ? 'Rescanning...' : justRescanned ? 'Rescanned!' : 'Rescan MCP Configs'}</span>
             </button>
           </div>
 
@@ -1283,11 +1307,12 @@ export const AuditView: React.FC<AuditViewProps> = ({
               </a>
               <button
                 onClick={() => loadSecurityMetadata(true)}
+                disabled={isLoadingSecurity}
                 className="btn-jump-session"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
               >
                 <RefreshCw size={11} className={isLoadingSecurity ? 'animate-spin' : ''} />
-                <span>Rescan Skills</span>
+                <span>{isLoadingSecurity ? 'Rescanning...' : justRescanned ? 'Rescanned!' : 'Rescan Skills'}</span>
               </button>
             </div>
           </div>
@@ -1555,11 +1580,14 @@ export const AuditView: React.FC<AuditViewProps> = ({
                   {inc.agent && (
                     <span className="blast-chip">
                       <strong>Agent:</strong> {inc.agent}
-                      {agentProcesses.find((p) => p.agent.toLowerCase() === inc.agent.toLowerCase()) && (
-                        <span style={{ marginLeft: '4px', fontFamily: 'var(--font-mono)', color: 'var(--accent)', fontWeight: 600 }}>
-                          (PID {agentProcesses.find((p) => p.agent.toLowerCase() === inc.agent.toLowerCase())?.pid})
-                        </span>
-                      )}
+                      {(() => {
+                        const proc = agentProcessByName.get(inc.agent.toLowerCase());
+                        return proc ? (
+                          <span style={{ marginLeft: '4px', fontFamily: 'var(--font-mono)', color: 'var(--accent)', fontWeight: 600 }}>
+                            (PID {proc.pid})
+                          </span>
+                        ) : null;
+                      })()}
                     </span>
                   )}
                   {inc.model && (
@@ -1617,12 +1645,13 @@ export const AuditView: React.FC<AuditViewProps> = ({
 
             <button
               onClick={() => loadSecurityMetadata(true)}
+              disabled={isLoadingSecurity}
               className="btn-export-audit"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               title="Rescan local OS process table"
             >
               <RefreshCw size={13} className={isLoadingSecurity ? 'animate-spin' : ''} />
-              <span>Rescan Processes</span>
+              <span>{isLoadingSecurity ? 'Rescanning...' : justRescanned ? 'Rescanned!' : 'Rescan Processes'}</span>
             </button>
           </div>
 

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -272,5 +273,32 @@ func TestStaticIconServing(t *testing.T) {
 		if !strings.Contains(body, "<svg") || !strings.Contains(body, "Chakshu Eagle Icon") {
 			t.Errorf("GET %s body does not contain Chakshu SVG icon", endpoint)
 		}
+	}
+}
+
+func TestServeGracefulShutdown(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "serve_test.db")
+	st, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- Serve(ctx, st, "127.0.0.1", 0)
+	}()
+
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+
+	select {
+	case err := <-errCh:
+		if err != nil {
+			t.Fatalf("Serve returned error on graceful shutdown: %v", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Serve did not shut down within 3s after context cancellation")
 	}
 }

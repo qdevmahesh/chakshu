@@ -6,18 +6,27 @@ Chakshu ships with a Next.js 16 (React 19 + TypeScript) web dashboard compiled i
 
 ## Launching the Dashboard
 
+Start the dashboard together with the transcript watcher daemon and network monitor in a single command:
+
+```bash
+./chakshu start
+# Listening on http://127.0.0.1:7777
+```
+
+Or launch only the UI server:
+
 ```bash
 ./chakshu ui
-# Listening on http://127.0.0.1:8080
+# Listening on http://127.0.0.1:7777
 ```
 
 Customize the bind address or port with `--host` and `--port`:
 
 ```bash
-./chakshu ui --host 127.0.0.1 --port 9090
+./chakshu start --host 127.0.0.1 --port 9090
 ```
 
-> **Tip:** Run `./chakshu daemon` in another terminal (or in the background) so the dashboard receives live transcript updates. The header displays a **Daemon Active** badge whenever the watcher daemon is running.
+> **Tip:** If you run `./chakshu ui` separately, run `./chakshu daemon` in another terminal (or use `./chakshu start` instead) so the dashboard receives live transcript and network updates. The header displays a **Daemon Active** badge whenever the watcher daemon is running.
 
 ---
 

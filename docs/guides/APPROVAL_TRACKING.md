@@ -126,7 +126,7 @@ All approval records are redacted **before** SQLite persistence and **before** A
 ./chakshu approvals --agent codex --risk HIGH --decision APPROVED
 
 # Web Dashboard
-./chakshu ui
-# Global Approval Analytics:  http://127.0.0.1:8080/#/approvals
-# Session Approvals Tab:      http://127.0.0.1:8080/#/sessions/<session-id>/approvals
+./chakshu start
+# Global Approval Analytics:  http://127.0.0.1:7777/#/approvals
+# Session Approvals Tab:      http://127.0.0.1:7777/#/sessions/<session-id>/approvals
 ```

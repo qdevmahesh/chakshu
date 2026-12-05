@@ -28,6 +28,23 @@ Log tables automatically:
 
 ### Lifecycle Commands
 
+#### `chakshu start [flags]`
+Starts all background monitoring features and the embedded web UI dashboard in a single process: acquires the single-instance PID lock (`~/.chakshu/`), backfills tracked approvals, watches all registered agent transcript directories, runs passive agent network polling (10s interval), and serves the local web dashboard.
+
+| Flag | Description | Default |
+| :--- | :--- | :--- |
+| `--host` | Host address to bind | `127.0.0.1` |
+| `--port` | TCP port to listen on | `7777` |
+| `--no-network` | Disable passive read-only agent network call polling | `false` |
+
+```bash
+chakshu start
+chakshu start --port 9090
+chakshu start --no-network
+```
+
+Handles `SIGINT` and `SIGTERM` gracefully, shutting down the HTTP server and waiting for in-flight SQLite writes to finish before exiting.
+
 #### `chakshu daemon`
 Starts the foreground/background transcript watcher daemon. Acquires a single-instance PID lock (`~/.chakshu/`), backfills tracked approvals, and polls all registered agent transcript directories (`Codex`, `Claude Code`, `Gemini CLI / Antigravity`, `Cursor IDE`) every 1 second using transactional byte-offset checkpointing. Also evaluates incoming tool calls against `internal/policy`, chains violations into `security_events`, and runs runaway-loop/token-burn guardrails.
 
@@ -318,7 +335,7 @@ Starts the embedded Next.js web observability dashboard and local REST API serve
 | Flag | Description | Default |
 | :--- | :--- | :--- |
 | `--host` | Host address to bind | `127.0.0.1` |
-| `--port` | TCP port to listen on | `8080` |
+| `--port` | TCP port to listen on | `7777` |
 
 ```bash
 chakshu ui

@@ -1,7 +1,7 @@
 {
-  "name": "web",
+  "name": "chakshu-web",
   "version": "1.0.0",
-  "description": "",
+  "description": "Local-first AI agent observability and security dashboard for Chakshu",
   "main": "index.js",
   "scripts": {
     "dev": "next dev",

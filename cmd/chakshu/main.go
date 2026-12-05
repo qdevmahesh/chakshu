@@ -41,11 +41,15 @@ import (
 	"chakshu/internal/watcher"
 )
 
+const defaultUIPort = 7777
+
 func printUsage(w io.Writer) {
 	formatter.PrintBanner(w)
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, `usage: chakshu <command>
 
+  start [--host 127.0.0.1] [--port 7777] [--no-network]
+                              start daemon, network monitor, and UI dashboard together
   daemon [--network]          watch agent transcripts (and optionally agent network calls)
   stop                        stop the running daemon
   reset [--yes] [--from-now]  clear recorded calls (use --from-now to only record future events)
@@ -72,7 +76,7 @@ func printUsage(w io.Writer) {
   kill <pid> [action]         emergency kill switch with safety validation (action: terminate|kill|pause|resume)
   import <path> [--agent NAME]
   export [--format json|csv] [--session ID] [--agent NAME] [--limit N]
-  ui    [--host 127.0.0.1] [--port 8080]`)
+  ui    [--host 127.0.0.1] [--port 7777]`)
 }
 
 func usage() {
@@ -184,6 +188,33 @@ func main() {
 	defer st.Close()
 
 	switch os.Args[1] {
+	case "start":
+		startFlags := flag.NewFlagSet("start", flag.ExitOnError)
+		host := startFlags.String("host", "127.0.0.1", "host address to bind UI server")
+		port := startFlags.Int("port", defaultUIPort, "port number to listen on")
+		noNet := startFlags.Bool("no-network", false, "disable passive read-only agent network call polling")
+		startFlags.Parse(os.Args[2:])
+
+		formatter.PrintBanner(os.Stdout)
+		if err := pidfile.Acquire(); err != nil {
+			log.Fatal(err)
+		}
+		defer pidfile.Release()
+
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+
+		var wg sync.WaitGroup
+		startWatchers(ctx, st, !*noNet, &wg)
+
+		if err := ui.Serve(ctx, st, *host, *port); err != nil {
+			stop()
+			wg.Wait()
+			log.Fatalf("chakshu start: UI server failed: %v", err)
+		}
+		log.Println("chakshu: stopping, finishing in-flight writes")
+		wg.Wait()
+
 	case "daemon":
 		daemonFlags := flag.NewFlagSet("daemon", flag.ExitOnError)
 		enableNet := daemonFlags.Bool("network", false, "enable passive read-only agent network call polling")
@@ -197,24 +228,10 @@ func main() {
 
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		watcher.BackfillTrackedApprovals(st)
+
 		var wg sync.WaitGroup
-		for _, ad := range adapter.All() {
-			log.Printf("chakshu: watching %s %v", ad.Name(), ad.Roots())
-			wg.Add(1)
-			go func(ad adapter.Adapter) {
-				defer wg.Done()
-				watcher.Run(ctx, st, ad, time.Second)
-			}(ad)
-		}
-		if *enableNet {
-			log.Println("chakshu: passive agent network monitoring enabled (10s interval)")
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				network.PollLoop(ctx, st, 10*time.Second)
-			}()
-		}
+		startWatchers(ctx, st, *enableNet, &wg)
+
 		<-ctx.Done()
 		log.Println("chakshu: stopping, finishing in-flight writes")
 		wg.Wait()
@@ -1157,7 +1174,7 @@ func main() {
 	case "ui":
 		fs := flag.NewFlagSet("ui", flag.ExitOnError)
 		host := fs.String("host", "127.0.0.1", "host address to bind UI server")
-		port := fs.Int("port", 8080, "port number to listen on")
+		port := fs.Int("port", defaultUIPort, "port number to listen on")
 		fs.Parse(os.Args[2:])
 
 		formatter.PrintBanner(os.Stdout)
@@ -1286,5 +1303,27 @@ func tailStream(ctx context.Context, st *store.Store, initialN int, sessionFilte
 				}
 			}
 		}
+	}
+}
+
+// startWatchers backfills tracked approvals and launches transcript watchers
+// and optional passive network monitoring until ctx is cancelled.
+func startWatchers(ctx context.Context, st *store.Store, enableNet bool, wg *sync.WaitGroup) {
+	watcher.BackfillTrackedApprovals(st)
+	for _, ad := range adapter.All() {
+		log.Printf("chakshu: watching %s %v", ad.Name(), ad.Roots())
+		wg.Add(1)
+		go func(ad adapter.Adapter) {
+			defer wg.Done()
+			watcher.Run(ctx, st, ad, time.Second)
+		}(ad)
+	}
+	if enableNet {
+		log.Println("chakshu: passive agent network monitoring enabled (10s interval)")
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			network.PollLoop(ctx, st, 10*time.Second)
+		}()
 	}
 }

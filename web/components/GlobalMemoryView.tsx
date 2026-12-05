@@ -1,12 +1,24 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { fetchMemoryOverview, fetchSessionDecisions, updateSessionDecisionState } from '../lib/api';
 import { GlobalMemoryOverview, SessionMemoryRecord } from '../lib/types';
 import { formatTokens, formatCost } from '../lib/format';
 import { PersistentMemoryTable } from './PersistentMemoryTable';
-import { MemoryGraphView } from './MemoryGraphView';
 import { Brain, AlertTriangle, Layers, Cpu, ShieldAlert, RefreshCw, Network } from 'lucide-react';
+
+const MemoryGraphView = dynamic(
+  () => import('./MemoryGraphView').then((m) => m.MemoryGraphView),
+  {
+    ssr: false,
+    loading: () => (
+      <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+        Loading memory graph...
+      </div>
+    ),
+  }
+);
 
 interface GlobalMemoryViewProps {
   refreshTick: number;
