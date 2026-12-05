@@ -51,6 +51,8 @@ Chakshu uses client-side hash routing (`web/lib/router.ts`) so every view and su
 ### 1. Sessions (`#/sessions` and `#/sessions/:id/:subtab`)
 Browse all recorded agent sessions with auto-generated titles from user prompts, active in-flight status indicators (5-minute calibration window), session reliability badges (`0–100` `clean | moderate | fragile`), total duration, and token/cost summaries.
 
+![Chakshu Workspace & Session Cockpit](../../assets/screenshots/workspace.png)
+
 Selecting a session opens the **Session Cockpit** with 6 deep-dive subtabs:
 
 | Subtab | Hash Route | What It Shows |
@@ -64,6 +66,8 @@ Selecting a session opens the **Session Cockpit** with 6 deep-dive subtabs:
 
 ### 2. Tool Calls (`#/calls`)
 Global, filterable table of all tool calls across sessions and agents. Clicking any row opens the **Call Detail Modal** (`CallModal`) with full arguments, outputs, model attribution, and timing.
+
+![Chakshu Global Tool Calls Table](../../assets/screenshots/tool_calls.png)
 
 ### 3. Global Memory (`#/memory`)
 Cross-session memory cockpit (`GlobalMemoryView`) aggregating the **Decision & Constraint Ledger** (`session_memories`, stale/superseded/contradicted reconciliation, Pin/Verify/Dismiss controls), persistent rule bank inventory, and token tax analytics.

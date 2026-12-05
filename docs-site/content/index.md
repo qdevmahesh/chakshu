@@ -107,6 +107,13 @@ flowchart LR
     C --> E["Embedded Web UI<br/>http://127.0.0.1:7777"]
 ```
 
+## Embedded dashboard showcase
+
+<figure class="ck-screenshot">
+  <img src="assets/screenshots/workspace.png" alt="Chakshu Workspace & Session Cockpit" />
+  <figcaption><strong>Workspace &amp; Session Cockpit</strong> — Session timeline, execution trace, token/cost breakdown, and live context saturation rail. <a href="features/">Explore all 7 views →</a></figcaption>
+</figure>
+
 ## Design principles
 
 - **Not a proxy.** Chakshu does not intercept or proxy agent traffic. It reads transcripts and local process and socket state from disk.

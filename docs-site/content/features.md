@@ -14,6 +14,10 @@ Each group below is implemented in this repository. Follow the handbook link for
 - **Tokens and cost.** `input_tokens` and `output_tokens` when the agent log includes them, plus per-model share, latency, and estimated cost.
 - **Network attribution.** Connections from agent and child processes, provider labels, and upload spikes (`chakshu network`).
 
+![Chakshu Workspace & Session Cockpit](assets/screenshots/workspace.png)
+
+![Chakshu Global Tool Calls Table](assets/screenshots/tool_calls.png)
+
 Guide: [Agents and telemetry](handbook/guides/AGENTS_AND_TELEMETRY.md).
 
 ## Security and approvals
@@ -25,6 +29,12 @@ Guide: [Agents and telemetry](handbook/guides/AGENTS_AND_TELEMETRY.md).
 - **Supply chain.** `audit-mcp`, `audit-skills`, `plugins`, and `audit-plugins`.
 - **Processes.** `chakshu ps` and `chakshu kill <pid> [terminate|kill|pause|resume]`.
 
+![Chakshu Executive Security Posture & Audit](assets/screenshots/audits.png)
+
+![Chakshu Human Approval & Intervention Analytics](assets/screenshots/approvals.png)
+
+![Chakshu Installed Plugin Store](assets/screenshots/plugins.png)
+
 Guides: [Security and incidents](handbook/guides/SECURITY_AND_INCIDENTS.md), [Approvals](handbook/guides/APPROVAL_TRACKING.md), [Supply chain](handbook/guides/SUPPLY_CHAIN.md).
 
 ## Memory and MCP
@@ -33,11 +43,15 @@ Guides: [Security and incidents](handbook/guides/SECURITY_AND_INCIDENTS.md), [Ap
 - A decision and constraint ledger (`chakshu decisions`) with pin, verify, and dismiss.
 - A local stdio MCP server, `chakshu mcp-memory`, with `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint`.
 
+![Chakshu Memory & Neural Mind Map](assets/screenshots/memory.png)
+
 Guide: [Memory analytics](handbook/guides/MEMORY_ANALYTICS.md).
 
 ## Skill intelligence
 
 Content-addressed `SKILL.md` revisions, Benchmark Studio, deterministic scoring (`chakshu-eval-v1.0`), `chakshu eval --ci`, paired comparisons, and an optional LLM judge that stays off until you enable it.
+
+![Chakshu Skill Intelligence & Benchmarking](assets/screenshots/skills.png)
 
 Guides: [Skill intelligence](handbook/guides/SKILL_INTELLIGENCE_GUIDE.md) and the [architecture reference](handbook/reference/SKILL_INTELLIGENCE.md).
 

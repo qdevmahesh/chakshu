@@ -8,6 +8,8 @@ Chakshu acts as a passive guardian eye over local AI coding agents, analyzing ev
 
 Every `ToolCall` captured by Chakshu can be inspected via `audit.AnalyzeCall(c)` in real time (`chakshu audit` and the `#/audit` Web UI).
 
+![Chakshu Executive Security Posture & Audit](../../assets/screenshots/audits.png)
+
 ### Risk Severity Levels
 Findings are classified into five levels:
 - `INFO` (none)

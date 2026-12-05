@@ -99,6 +99,13 @@ def _write_if_changed(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def _write_bytes_if_changed(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file() and path.read_bytes() == data:
+        return
+    path.write_bytes(data)
+
+
 def _sync_handbook() -> set[Path]:
     written: set[Path] = set()
     HANDBOOK_SOURCE_MAP.clear()
@@ -119,6 +126,18 @@ def _sync_handbook() -> set[Path]:
         HANDBOOK_SOURCE_MAP[dest.relative_to(CONTENT).as_posix()] = source_name
     logo_dest = CONTENT / "assets" / "chakshu.svg"
     _write_if_changed(logo_dest, (ROOT / "assets" / "chakshu.svg").read_text(encoding="utf-8"))
+    screenshots_src = ROOT / "assets" / "screenshots"
+    screenshots_dest = CONTENT / "assets" / "screenshots"
+    synced_shots: set[Path] = set()
+    if screenshots_src.is_dir():
+        for img in sorted(screenshots_src.glob("*.png")):
+            dest = screenshots_dest / img.name
+            _write_bytes_if_changed(dest, img.read_bytes())
+            synced_shots.add(dest)
+    if screenshots_dest.is_dir():
+        for existing in screenshots_dest.glob("*.png"):
+            if existing not in synced_shots:
+                existing.unlink()
     if HANDBOOK.is_dir():
         for existing in HANDBOOK.rglob("*.md"):
             if existing not in written:
@@ -143,7 +162,8 @@ def on_serve(server, config, builder) -> None:
     # Generated pages are rewritten in on_pre_build. Watching them retriggers serve.
     handbook = str(HANDBOOK)
     logo = str(CONTENT / "assets" / "chakshu.svg")
-    for path in (handbook, logo):
+    screenshots = str(CONTENT / "assets" / "screenshots")
+    for path in (handbook, logo, screenshots):
         try:
             server.unwatch(path)
         except Exception:
