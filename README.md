@@ -266,37 +266,6 @@ web/                  Next.js + TypeScript + Tailwind web dashboard
 
 ---
 
-## Roadmap
-
-- [x] Unwrapped command extraction & quote normalization
-- [x] Collision-resolving UUIDv7 short session IDs (`#ab12cd34`)
-- [x] Home directory path collapsing (`~`)
-- [x] Terminal-width responsive formatting & `NO_COLOR` support
-- [x] Real-time event streaming (`chakshu logs -f` / `chakshu tail`)
-- [x] Security & safety audit engine (`chakshu audit`)
-- [x] Telemetry analytics & failure metrics (`chakshu stats`)
-- [x] Retroactive log importer (`chakshu import`)
-- [x] JSON and CSV export (`chakshu export`)
-- [x] Gemini CLI / Antigravity transcript adapter
-- [x] Token consumption tracking & blended cost estimations
-- [x] Auto-generated session titles from user prompts
-- [x] Active session detection with 5-minute calibration
-- [x] Next.js + React web dashboard with embedded static distribution (`chakshu ui`)
-- [x] Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/memory`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`) & deep link sharing
-- [x] Scoped vs Global KPI metrics switcher
-- [x] Per-call model tracking & session-level model-wise telemetry analysis
-- [x] Dark and Light theme toggle
-- [x] Installed Plugin Store & Supply-Chain Discovery Catalog
-- [x] Pre-execution file snapshots (`chakshu snapshot-hook`) & rollback (`chakshu rollback`)
-- [x] Cursor IDE transcript adapter (`internal/adapter/cursor.go`)
-- [x] Cross-agent FTS5 full-text search (`chakshu search`, `Cmd+K` modal)
-- [x] Decision & Constraint Ledger (`chakshu decisions`) and local MCP memory server (`chakshu mcp-memory`)
-- [x] Skill Intelligence, Benchmarking & Headless CI Gate (`chakshu eval --ci`)
-
-See [ROADMAP.md](ROADMAP.md) for upcoming milestones (Aider/Windsurf/Copilot adapters, active interception, and sandboxing).
-
----
-
 ## Documentation & Community
 
 - [Documentation Index](docs/README.md)
