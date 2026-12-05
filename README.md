@@ -19,7 +19,7 @@ Chakshu is a local-first, single-binary observability and security monitoring pl
 > **Zero config per agent. Zero CGO. 100% local SQLite (`~/.chakshu/chakshu.db`).**
 
 <p align="center">
-  <img src="assets/chakshu-falcon.gif" alt="Chakshu — Guardian Eye for AI Agents" width="100%" />
+  <img src="assets/chakshu.gif" alt="Chakshu — Guardian Eye for AI Agents" width="100%" />
 </p>
 
 ---
