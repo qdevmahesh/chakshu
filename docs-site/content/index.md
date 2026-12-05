@@ -23,27 +23,43 @@ Zero config per agent. Zero CGO. The database stays at `~/.chakshu/chakshu.db`.
 
 ## Start here
 
-<div class="grid" markdown="1">
+<div class="grid cards" markdown>
 
-### New to the project
+-   :material-rocket-launch-outline:{ .lg .middle } **New to the project**
 
-Install Go, build the binary, and open the dashboard.
+    ---
 
-[Prerequisites](prerequisites.md) · [Install](installation.md) · [Quick start](quick-start.md)
+    Install Go, build the single binary, and open the local dashboard on port 7777.
 
-### Day-to-day use
+    [:octicons-arrow-right-24: Prerequisites](prerequisites.md) · [Install](installation.md) · [Quick start](quick-start.md)
 
-Search tool calls, check cost, and review security findings.
+-   :material-console:{ .lg .middle } **Day-to-day use**
 
-[Features](features.md) · [Workflows](usage.md) · [CLI reference](handbook/reference/CLI_REFERENCE.md)
+    ---
 
-### Going deeper
+    Search tool calls, inspect token cost, and review security findings from CLI or UI.
 
-The handbook pages are the existing repository guides, copied at build time.
+    [:octicons-arrow-right-24: Features](features.md) · [Workflows](usage.md) · [CLI reference](handbook/reference/CLI_REFERENCE.md)
 
-[Architecture](handbook/architecture.md) · [Contributing](handbook/contributing.md) · [Support](handbook/support.md)
+-   :material-book-open-variant:{ .lg .middle } **Going deeper**
+
+    ---
+
+    Explore system architecture, contributor standards, and troubleshooting guides.
+
+    [:octicons-arrow-right-24: Architecture](handbook/architecture.md) · [Contributing](handbook/contributing.md) · [Support](handbook/support.md)
 
 </div>
+
+## How Chakshu works
+
+```mermaid
+flowchart LR
+    A["Agent Logs<br/>Codex · Claude Code · Gemini · Cursor"] -->|"1s poll + byte-offset"| B["chakshu start / daemon<br/>Policy · Audit · Guardrails"]
+    B --> C[("SQLite<br/>~/.chakshu/chakshu.db")]
+    C --> D["Terminal CLI<br/>logs · search · stats · audit"]
+    C --> E["Embedded Web UI<br/>http://127.0.0.1:7777"]
+```
 
 ## Why Chakshu?
 

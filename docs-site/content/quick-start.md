@@ -9,18 +9,33 @@ These steps assume you are in the repository after [installation](installation.m
 
 ## 1. Start monitoring and the dashboard
 
-```bash
-./chakshu start
-```
+=== "One command (recommended)"
 
-`chakshu start` does four things in one process:
+    ```bash
+    ./chakshu start
+    ```
 
-1. Takes the single-instance PID lock under `~/.chakshu/`.
-2. Watches Codex, Claude Code, Gemini CLI / Antigravity, and Cursor transcript directories (1 second poll).
-3. Polls agent network connections (10 second interval) unless you pass `--no-network`.
-4. Serves the dashboard at `http://127.0.0.1:7777`.
+    `chakshu start` does four things in one process:
+
+    1. Takes the single-instance PID lock under `~/.chakshu/`.
+    2. Watches Codex, Claude Code, Gemini CLI / Antigravity, and Cursor transcript directories (1 second poll).
+    3. Polls agent network connections (10 second interval) unless you pass `--no-network`.
+    4. Serves the dashboard at `http://127.0.0.1:7777`.
+
+=== "Separate processes"
+
+    ```bash
+    ./chakshu daemon              # transcripts only
+    ./chakshu daemon --network    # transcripts plus network polling
+    ./chakshu ui                  # dashboard only, http://127.0.0.1:7777
+    ```
+
+    If you run `./chakshu ui` alone, also run `./chakshu daemon` (or use `./chakshu start`) so the dashboard has new transcript data to show.
 
 Open [http://127.0.0.1:7777](http://127.0.0.1:7777).
+
+!!! tip "Need a different port?"
+    Pass `--port` to bind elsewhere: `./chakshu start --port 9090`. Additional flags are in [Configuration](configuration.md).
 
 ## 2. Use another port
 
@@ -49,16 +64,6 @@ Press `Ctrl+C` in the `chakshu start` terminal, or from another terminal:
 ```bash
 ./chakshu stop
 ```
-
-## Run the pieces separately
-
-```bash
-./chakshu daemon              # transcripts only
-./chakshu daemon --network    # transcripts plus network polling
-./chakshu ui                  # dashboard only, http://127.0.0.1:7777
-```
-
-If you run `./chakshu ui` alone, also run `./chakshu daemon` (or use `./chakshu start`) so the dashboard has new transcript data to show.
 
 ## What to read next
 

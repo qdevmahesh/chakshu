@@ -1,7 +1,16 @@
-.md-header {
+.md-header,
+.md-tabs {
   background-color: #0f172a;
   color: #f8fafc;
+}
+
+.md-tabs {
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.md-tabs__link--active,
+.md-tabs__link:hover {
+  color: #00d2ff;
 }
 
 .md-header__button.md-logo img,
@@ -12,16 +21,27 @@
 
 .hero {
   text-align: center;
-  padding: 0.5rem 0 1rem;
+  padding: 1.25rem 0 1.5rem;
 }
 
 .hero img {
   width: 96px;
   height: 96px;
+  filter: drop-shadow(0 0 18px rgba(0, 210, 255, 0.28));
 }
 
 .hero .md-button {
   margin: 0.25rem;
+}
+
+.md-typeset .grid.cards > ul > li {
+  border-radius: 0.5rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.md-typeset .grid.cards > ul > li:hover {
+  border-color: rgba(0, 210, 255, 0.55);
+  transform: translateY(-1px);
 }
 
 .md-typeset .grid {
