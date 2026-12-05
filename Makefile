@@ -60,8 +60,12 @@ hooks: ## Configure git to use project pre-commit hooks
 	chmod +x .githooks/*
 	@echo "Git hooks configured successfully."
 
+.PHONY: docs-check
+docs-check: ## Verify documentation matches CLI, env vars, API routes, and links
+	python3 scripts/check-docs.py
+
 .PHONY: docs
-docs: ## Build the GitHub Pages documentation site
+docs: docs-check ## Build the GitHub Pages documentation site
 	python3 -m mkdocs build -f docs-site/mkdocs.yml --strict
 
 .PHONY: docs-serve

@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Controlled paired Comparison Engine with compatibility/trial-count honesty, `Latency Δ` / `Calls Δ`, and PR-ready Markdown/JSON export.
   - Optional, consent-gated LLM-as-a-Judge (`internal/evaluation/judge`) supporting locally installed agent CLIs (`agy`, `claude`, `codex`, `gemini`) with auto-detection, local env-key detection, and Ollama/OpenAI/Anthropic/Gemini HTTP APIs.
   - Web UI **Skill Intelligence** dashboard (`#/skills/...`) with Overview Skill Scorecard, Skills catalog & revision viewer, Benchmarks, Compare, Scoring & Judge settings, and slide-over `RunReportDrawer`.
-  - Documentation in `docs/SKILL_INTELLIGENCE.md`.
+  - Documentation in `docs/reference/SKILL_INTELLIGENCE.md`.
 - **Human Approval & Intervention Tracking (`internal/approval`, `internal/event/approval_event.go`):**
   - Unified, strongly-typed `ApprovalEvent` domain model with normalized lifecycle (`REQUESTED`, `APPROVED`, `REJECTED`, `CANCELLED`, `TIMED_OUT`, `EXPIRED`, `UNKNOWN`), decision provenance (`CONFIRMED` vs `INFERRED`), and execution outcome tracking (`EXECUTED_SUCCESS`, `EXECUTED_FAILED`, `SKIPPED`, `NOT_EXECUTED`, `PENDING`, `UNKNOWN`).
   - Extensible `ApprovalExtractor` interface with dedicated passive extractors for **Codex**, **Claude Code**, and **Gemini CLI / Antigravity**.
@@ -39,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - REST API endpoints: `GET /api/approvals`, `GET /api/approvals/{approvalId}`, `GET /api/sessions/{sessionId}/approvals`, `GET /api/analytics/approvals`, `GET /api/analytics/approvals/agents`, and `GET /api/analytics/approvals/tools`, plus approval counts in `GET /api/session`.
   - Terminal CLI subcommand `chakshu approvals [--session ID] [--agent NAME] [--risk LEVEL] [--decision DEC] [--category CAT] [--limit N]`.
   - Interactive Web UI **Approvals** sub-tab in Session Detail (`web/components/SessionApprovalsView.tsx`), **Approval Detail Modal** (`web/components/ApprovalDetailModal.tsx`), and dedicated Global **Approval Analytics** dashboard (`web/components/ApprovalsAnalyticsView.tsx`, `#/approvals`).
-  - Comprehensive feature and API documentation in `docs/APPROVAL_TRACKING.md` and realistic transcript fixtures for Codex, Claude Code, and Gemini CLI.
+  - Comprehensive feature and API documentation in `docs/guides/APPROVAL_TRACKING.md` and realistic transcript fixtures for Codex, Claude Code, and Gemini CLI.
 - Agent Memory Observability Engine (`internal/memory`): comprehensive 3-tier memory analytics covering working context window saturation, remaining turns to exhaustion forecasting, turn-by-turn growth curves, and context compaction event detection.
 - Context bloat hotspot detection identifying anomalous tool invocations injecting large token payloads into agent context.
 - Passive persistent knowledge memory bank discovery (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.cursor/rules/*.mdc`, `.gemini/rules/*.md`, `copilot-instructions.md`) with automated categorization and prompt token tax calculations.

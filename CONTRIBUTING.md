@@ -26,7 +26,7 @@ Signed-off-by: Your Name <your.email@example.com>
 
 ## Development Prerequisites
 
-- **Go**: 1.22 or newer (1.23+ recommended, repository uses Go 1.27 module definition)
+- **Go**: 1.27 or newer (repository uses Go 1.27 module definition)
 - **Node.js**: 20.x or newer (for developing the embedded Next.js frontend in `web/`)
 - **Git**: 2.30 or newer
 
@@ -58,7 +58,7 @@ Signed-off-by: Your Name <your.email@example.com>
 
 ## Repository Structure & Guidelines
 
-- `cmd/chakshu/main.go`: CLI entry point wiring all commands (`daemon`, `stop`, `reset`, `count`, `logs`, `search`, `tail`, `stats`, `memory`, `decisions`, `mcp-memory`, `eval`, `rollback`, `snapshot-hook`, `approvals`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `kill`, `import`, `export`, `ui`), plus `cmd/chakshu/eval_ci.go`.
+- `cmd/chakshu/main.go`: CLI entry point wiring all commands (`start`, `daemon`, `stop`, `reset`, `count`, `logs`, `search`, `tail`, `stats`, `memory`, `decisions`, `mcp-memory`, `eval`, `rollback`, `snapshot-hook`, `approvals`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `network`, `kill`, `import`, `export`, `ui`, `notices`), plus `cmd/chakshu/eval_ci.go`.
 - `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`, `Cursor`). Keep agent-specific parsing isolated inside its adapter and register new adapters through `internal/adapter/adapter.go`.
 - `internal/approval/`: Passive human approval extraction, correlation, risk classification, and analytics.
 - `internal/watcher/`: Tails transcript log streams incrementally with transactional byte offsets and runaway-loop guardrails.

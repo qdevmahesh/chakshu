@@ -52,6 +52,7 @@ cd web && npx tsc --noEmit && npm run build && cd ..
 - `internal/incident/`: Process discovery (RSS RAM tracking) and emergency controls.
 - `internal/mcpserver/`: Local stdio JSON-RPC 2.0 MCP memory server (`chakshu mcp-memory`).
 - `internal/memory/`: 3-tier memory engine (context saturation, growth trajectory, bloat hotspots, persistent rule discovery, token tax, and decision ledger reconciliation).
+- `internal/network/`: Passive agent-only OS socket attribution, provider classification, and upload-spike detection (`chakshu network`).
 - `internal/plugin/`: Installed agent plugin discovery, bundle capability cataloging, and supply-chain auditing.
 - `internal/snapshot/`: Content-addressed pre-execution file snapshots (`snapshot-hook`) and `rollback`.
 - `internal/ui/`: Embedded dashboard server serving Next.js static build from `dist/`.

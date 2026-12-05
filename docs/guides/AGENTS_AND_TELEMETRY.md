@@ -10,14 +10,14 @@ Chakshu operates **zero-proxy**: it never sits in the network path of your AI co
 | :--- | :--- | :--- | :--- |
 | **OpenAI Codex** | `codex` | `~/.codex/sessions/**/rollout-*.jsonl` | Tool calls, skill reads, user prompts, agent chat, approval signals |
 | **Claude Code** | `claude-code` | `~/.claude/projects/*/*.jsonl` | Assistant tool use blocks, tool results, API token usage (`input_tokens`, `output_tokens`), chat turns, permission signals |
-| **Gemini CLI / Antigravity** | `gemini` | `~/.gemini/antigravity-cli/brain/**/*.jsonl` | Planner tool calls, step outputs, turn token attribution, subagent delegations, confirmation signals |
+| **Gemini CLI / Antigravity** | `gemini` | `~/.gemini/antigravity-cli/brain/**/*.jsonl`, `~/.gemini/sessions/**/*.jsonl` | Planner tool calls, step outputs, turn token attribution, subagent delegations, confirmation signals |
 | **Cursor IDE** | `cursor` | `~/.cursor/{projects,chats,sessions}/**/*.jsonl` | Agent/composer tool calls, subagent transcripts, token usage |
 
 Multi-harness subagent linking is supported across all four adapters, grouping nested subagent sessions and parallel tool batches in the Session Cockpit.
 
 ### Incremental Watcher & Checkpointing (`internal/watcher`, `internal/store`)
 - `chakshu daemon` polls all registered adapter `Roots()` every 1 second.
-- File byte offsets are persisted transactionally in SQLite (`files` table), so daemon restarts, log rotations, and file truncations are handled cleanly without duplicating events.
+- File byte offsets are persisted transactionally in SQLite (`offsets` table), so daemon restarts, log rotations, and file truncations are handled cleanly without duplicating events.
 - All data is stored locally in `~/.chakshu/chakshu.db` (overridable via `CHAKSHU_DB`) using pure Go SQLite (`modernc.org/sqlite`, zero CGO).
 
 ### Adding a New Agent Adapter

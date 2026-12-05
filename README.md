@@ -259,7 +259,7 @@ npm run build      # compiles static export to web/out and copies to internal/ui
 | :--- | :--- | :--- | :--- |
 | **Codex** | `~/.codex/sessions/**/rollout-*.jsonl` | Tool calls, skill reads, user prompts, agent chat | Implemented |
 | **Claude Code** | `~/.claude/projects/*/*.jsonl` | Assistant tool blocks, token usage (`input_tokens`, `output_tokens`), chat turns | Implemented |
-| **Gemini CLI / Antigravity** | `~/.gemini/antigravity-cli/brain/**/*.jsonl` | Planner tool calls, step outputs, turn token attribution | Implemented |
+| **Gemini CLI / Antigravity** | `~/.gemini/antigravity-cli/brain/**/*.jsonl`, `~/.gemini/sessions/**/*.jsonl` | Planner tool calls, step outputs, turn token attribution | Implemented |
 | **Cursor IDE** | `~/.cursor/{projects,chats,sessions}/**/*.jsonl` | Agent/composer tool calls, subagent transcripts, token usage | Implemented |
 
 ---

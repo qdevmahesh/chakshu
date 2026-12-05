@@ -23,6 +23,7 @@ Runtime data stays under `~/.chakshu/`. Chakshu does not send it anywhere.
 | :--- | :--- | :--- |
 | `CHAKSHU_DB` | SQLite database file path | `~/.chakshu/chakshu.db` |
 | `CHAKSHU_SNAPSHOT_DIR` | Snapshot directory | `~/.chakshu/snapshots` |
+| `CHAKSHU_UI_TOKEN` | Bearer token for `/api/*` requests when `--auth-token` is unset | Unset (auto-generated on non-loopback `--host`) |
 | `NO_COLOR` | Disable ANSI colors when set to any non-empty value | Unset (colors on) |
 | `COLUMNS` | Terminal width used when truncating rows | Detected TTY width |
 | `TERM` | `dumb` disables the styled banner | Detected terminal |
@@ -58,6 +59,8 @@ How to turn the judge on is documented in the [Skill Intelligence guide](handboo
 | `--port` | `start`, `ui` | `7777` |
 | `--no-network` | `start` | Network polling on |
 | `--network` | `daemon` | Network polling off |
+| `--auth-token` | `start`, `ui` | `$CHAKSHU_UI_TOKEN` |
+| `--allow-insecure-remote` | `start`, `ui` | `false` |
 
 ```bash
 ./chakshu start --host 127.0.0.1 --port 9090

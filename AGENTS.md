@@ -11,7 +11,7 @@ Whether you are OpenAI Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, o
 Chakshu is a local-first, single-binary Go daemon, terminal CLI, and embedded Next.js web observability dashboard for AI agent activity.
 
 ### Subsystem Directory Map
-- `cmd/chakshu/main.go`: CLI entry point wiring all subcommands (`daemon`, `stop`, `reset`, `count`, `logs`, `search`, `tail`, `stats`, `memory`, `decisions`, `mcp-memory`, `eval`, `rollback`, `snapshot-hook`, `approvals`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `kill`, `import`, `export`, `ui`), plus `cmd/chakshu/eval_ci.go` for headless CI evaluation.
+- `cmd/chakshu/main.go`: CLI entry point wiring all subcommands (`start`, `daemon`, `stop`, `reset`, `count`, `logs`, `search`, `tail`, `stats`, `memory`, `decisions`, `mcp-memory`, `eval`, `rollback`, `snapshot-hook`, `approvals`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `network`, `kill`, `import`, `export`, `ui`, `notices`), plus `cmd/chakshu/eval_ci.go` for headless CI evaluation.
 - `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`, `Cursor`). Keep agent-specific parsing in its adapter and register new adapters through `internal/adapter/adapter.go`.
 - `internal/approval/`: Passive human approval extraction, correlation engine, independent risk classification, pre-persistence secret redaction, and cross-session approval analytics.
 - `internal/watcher/`: Tails transcript logs incrementally with transactional byte-offset checkpointing and runaway-loop/token-burn guardrails (`guardrails.go`).

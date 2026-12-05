@@ -17,7 +17,11 @@ fi
 echo "==> Running go vet..."
 go vet ./...
 
-# 3. Run unit tests
+# 3. Run documentation freshness check
+echo "==> Checking documentation freshness..."
+python3 scripts/check-docs.py
+
+# 4. Run unit tests
 echo "==> Running Go unit tests..."
 go test -count=1 ./...
 

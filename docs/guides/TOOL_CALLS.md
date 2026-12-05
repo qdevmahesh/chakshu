@@ -25,6 +25,7 @@ Tool calls are the foundational unit of observability in Chakshu. Every command,
 | `Duration` | `time.Duration` | Measured execution duration |
 | `InputTokens` | `int` | Prompt/input tokens reported by the agent API |
 | `OutputTokens` | `int` | Completion/output tokens reported by the agent API |
+| `Completed` | `bool` | Marks a transcript result/completion record rather than a new call |
 
 ---
 

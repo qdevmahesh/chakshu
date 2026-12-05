@@ -11,7 +11,7 @@ You can build Chakshu from a git clone. The Go module path is `chakshu` (see `go
 
 | Requirement | Version | Why |
 | :--- | :--- | :--- |
-| Go | 1.27 | `go.mod` declares `go 1.27`. The [contributing guide](handbook/contributing.md) also notes 1.22 or newer, with 1.27 as the module version used by this repository. |
+| Go | 1.27 or newer | `go.mod` declares `go 1.27`. The [contributing guide](handbook/contributing.md) lists Go 1.27 or newer to match the module definition. |
 | Git | 2.30 or newer | Clone the repository. This is the version listed for contributors. |
 | A supported operating system | macOS or Linux | CI runs `go test` and `go build` on Ubuntu and macOS. Release builds target `linux/amd64`, `linux/arm64`, `darwin/amd64`, and `darwin/arm64`. |
 
@@ -46,7 +46,7 @@ Chakshu does not install these agents. It reads logs they already write:
 | :--- | :--- |
 | Codex | `~/.codex/sessions/**/rollout-*.jsonl` |
 | Claude Code | `~/.claude/projects/*/*.jsonl` |
-| Gemini CLI / Antigravity | `~/.gemini/antigravity-cli/brain/**/*.jsonl` |
+| Gemini CLI / Antigravity | `~/.gemini/antigravity-cli/brain/**/*.jsonl`, `~/.gemini/sessions/**/*.jsonl` |
 | Cursor IDE | `~/.cursor/{projects,chats,sessions}/**/*.jsonl` |
 
 Details: [Supported agents](agents.md).

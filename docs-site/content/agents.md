@@ -11,7 +11,7 @@ Chakshu discovers logs itself. You do not add an agent config file. Point `chaks
 | :--- | :--- | :--- | :--- |
 | Codex | `codex` | `~/.codex/sessions/**/rollout-*.jsonl` | Implemented |
 | Claude Code | `claude-code` | `~/.claude/projects/*/*.jsonl` | Implemented |
-| Gemini CLI / Antigravity | `gemini` | `~/.gemini/antigravity-cli/brain/**/*.jsonl` | Implemented |
+| Gemini CLI / Antigravity | `gemini` | `~/.gemini/antigravity-cli/brain/**/*.jsonl`, `~/.gemini/sessions/**/*.jsonl` | Implemented |
 | Cursor IDE | `cursor` | `~/.cursor/{projects,chats,sessions}/**/*.jsonl` | Implemented |
 
 `chakshu start` and `chakshu daemon` poll every registered adapter root once a second and store a byte offset per file so restarts do not duplicate events.

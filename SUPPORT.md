@@ -40,7 +40,7 @@ By default, `chakshu start` and `chakshu ui` bind to port `7777`. If port 7777 i
 Check that your agent is writing logs to its default path:
 - **Codex:** `~/.codex/sessions/**/rollout-*.jsonl`
 - **Claude Code:** `~/.claude/projects/*/*.jsonl`
-- **Gemini CLI / Antigravity:** `~/.gemini/antigravity-cli/brain/**/*.jsonl`
+- **Gemini CLI / Antigravity:** `~/.gemini/antigravity-cli/brain/**/*.jsonl`, `~/.gemini/sessions/**/*.jsonl`
 - **Cursor IDE:** `~/.cursor/{projects,chats,sessions}/**/*.jsonl`
 
 `chakshu start` watches those directories and serves the dashboard. `chakshu daemon` watches transcripts only; add `--network` if you also want passive network polling. You can manually import past transcripts anytime:

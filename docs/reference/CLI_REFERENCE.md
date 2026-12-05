@@ -10,6 +10,7 @@ Chakshu provides a single-binary command-line interface (`chakshu`) for running 
 | :--- | :--- | :--- |
 | `CHAKSHU_DB` | Override the SQLite database file path | `~/.chakshu/chakshu.db` |
 | `CHAKSHU_SNAPSHOT_DIR` | Override the directory for content-addressed pre-execution file snapshots | `~/.chakshu/snapshots` |
+| `CHAKSHU_UI_TOKEN` | Bearer token required for `/api/*` requests when `--auth-token` is not passed | Unset (auto-generated on non-loopback `--host`) |
 | `NO_COLOR` | Disable ANSI color codes in terminal output | Unset (colors enabled) |
 | `COLUMNS` | Override detected terminal width for row truncation | Auto-detected TTY width |
 | `TERM=dumb` | Disable styled banner formatting | Auto-detected |
@@ -270,7 +271,7 @@ Inspects recorded tool calls for security and safety anomalies (see [Security Au
 | `--limit N` | Number of recent calls to inspect | `200` |
 | `--session ID` | Filter by session ID | All sessions |
 | `--agent NAME` | Filter by agent name | All agents |
-| `--level LEVEL` | Filter by exact highest risk level: `low`, `medium`, `high`, `critical` | All levels |
+| `--level LEVEL` | Minimum risk level to include: `low`, `medium`, `high`, `critical` | All levels |
 
 ```bash
 chakshu audit
@@ -294,6 +295,23 @@ Lists active (`OPEN`) and `RESOLVED` security incidents (up to 50). If no incide
 
 #### `chakshu ps`
 Discovers running AI coding agent processes on the host (`Claude`, `Codex`, `Gemini`), displaying PID, process name, RSS RAM (MB), memory status, and command preview.
+
+#### `chakshu network` (alias: `chakshu net`) [flags]
+Inspects agent-only OS network connections, destination providers, byte counters, and upload-spike events. Reads stored records by default (falling back to a live snapshot if empty), or collects a live OS socket snapshot with `--live`.
+
+| Flag | Description | Default |
+| :--- | :--- | :--- |
+| `--agent NAME` | Filter by agent name | All agents |
+| `--provider NAME` | Filter by destination provider | All providers |
+| `--spikes` | Show only upload spike events | `false` |
+| `--live` | Collect live OS socket snapshot | `false` |
+| `--limit N` | Maximum records to display | `50` |
+
+```bash
+chakshu network
+chakshu network --live --spikes
+chakshu net --agent claude-code --limit 20
+```
 
 #### `chakshu kill <pid> [action] [--force]`
 Emergency process control for runaway or compromised AI agent processes.
@@ -350,4 +368,18 @@ Starts the embedded Next.js web observability dashboard and local REST API serve
 ```bash
 chakshu ui
 chakshu ui --port 9090
+```
+
+#### `chakshu notices [flags]`
+Prints the embedded project `LICENSE` and `THIRD_PARTY_NOTICES.md` bundled inside the binary.
+
+| Flag | Description | Default |
+| :--- | :--- | :--- |
+| `--license` | Print only the project `LICENSE` | `false` |
+| `--third-party` | Print only `THIRD_PARTY_NOTICES.md` | `false` |
+
+```bash
+chakshu notices
+chakshu notices --license
+chakshu notices --third-party
 ```

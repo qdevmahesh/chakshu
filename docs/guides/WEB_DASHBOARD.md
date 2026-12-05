@@ -102,7 +102,9 @@ The embedded HTTP server (`internal/ui/`) exposes the following JSON endpoints l
 
 ### Core Telemetry & Sessions
 - `GET /api/meta` — Daemon status, database metadata, and UI configuration
+- `GET /api/stream` — Server-Sent Events (SSE) stream for live dashboard updates
 - `POST /api/refresh` — Trigger an immediate transcript scan
+- `GET /api/notices` — Embedded project license and third-party notices
 - `GET /api/stats` — Global or session-scoped telemetry metrics
 - `GET /api/calls` — Filtered list of recent tool calls
 - `GET /api/search` — Cross-agent `FTS5` full-text search across tool calls
@@ -111,7 +113,9 @@ The embedded HTTP server (`internal/ui/`) exposes the following JSON endpoints l
 - `GET /api/memory` — 3-tier memory analytics (memory bank, context report, OS processes)
 - `GET /api/memory/decisions` — List extracted decisions, constraints, workarounds, and dead ends
 - `POST /api/memory/decisions/state` — Update decision user state (`pinned`, `verified`, `dismissed`, `unreviewed`)
+- `GET /api/memory/graph` — Memory node and edge graph data for neural mind-map visualization
 - `GET /api/snapshots` — List pre-execution file snapshots
+- `GET /api/snapshots/diff` — Preview diff between a captured snapshot and current file contents
 - `POST /api/rollback` — Restore a file from a pre-execution snapshot
 
 ### Security, Supply-Chain & Process Controls
@@ -119,6 +123,7 @@ The embedded HTTP server (`internal/ui/`) exposes the following JSON endpoints l
 - `GET /api/security/events` — Structured security events
 - `GET /api/incidents` — List and manage security incidents
 - `GET /api/processes` — Active AI agent OS processes (`ps`)
+- `GET /api/network` — Agent-only network connections, provider attribution, and upload spikes
 - `POST /api/kill` — Execute validated process control (`terminate`, `kill`, `pause`, `resume`)
 - `GET /api/mcp` — Discovered MCP servers and audit findings
 - `GET /api/skills` — Discovered local skills and audit findings

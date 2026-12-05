@@ -22,11 +22,11 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.27'
 
       - name: Install Chakshu
         run: go install github.com/qdevmahesh/chakshu/cmd/chakshu@latest
 
       - name: Run Deterministic Skill Evaluation Gate
         run: |
-          chakshu eval --ci --min-score 0.70 --fail-on-regression
+          chakshu eval --ci --min-score 70
