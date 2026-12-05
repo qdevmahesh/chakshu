@@ -17,6 +17,7 @@ import {
   fetchAgentProcesses,
   fetchSecurityEvents,
 } from '../lib/api';
+import { NetworkMonitorPanel } from './NetworkMonitorPanel';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -73,7 +74,7 @@ export const AuditView: React.FC<AuditViewProps> = ({
   onSelectCall,
   onNavigateToSession,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'threats' | 'secrets' | 'mcp' | 'skills' | 'incidents' | 'processes'>('threats');
+  const [activeSubTab, setActiveSubTab] = useState<'threats' | 'secrets' | 'mcp' | 'skills' | 'incidents' | 'processes' | 'network'>('threats');
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<'all' | 'critical' | 'high' | 'medium'>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'destructive' | 'secrets' | 'remote' | 'traversal'>('all');
@@ -596,6 +597,13 @@ export const AuditView: React.FC<AuditViewProps> = ({
           >
             <Power size={13} className={agentProcesses.length > 0 ? 'text-danger' : ''} />
             <span>Agent Processes (PIDs) ({agentProcesses.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveSubTab('network')}
+            className={`audit-subtab-btn ${activeSubTab === 'network' ? 'active' : ''}`}
+          >
+            <Globe size={13} />
+            <span>Network</span>
           </button>
         </div>
 
@@ -1817,6 +1825,9 @@ export const AuditView: React.FC<AuditViewProps> = ({
           )}
         </div>
       )}
+
+      {/* 11. Sub-Tab 7: Passive Agent Network Monitor */}
+      {activeSubTab === 'network' && <NetworkMonitorPanel />}
 
       {/* MCP Server Security Details Modal */}
       {selectedMcp && (

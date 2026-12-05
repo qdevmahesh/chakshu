@@ -30,6 +30,7 @@ import (
 	"chakshu/internal/mcp"
 	"chakshu/internal/mcpserver"
 	"chakshu/internal/memory"
+	"chakshu/internal/network"
 	"chakshu/internal/pidfile"
 	"chakshu/internal/plugin"
 	"chakshu/internal/skill"
@@ -45,7 +46,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, `usage: chakshu <command>
 
-  daemon                      watch agent transcripts and record tool calls
+  daemon [--network]          watch agent transcripts (and optionally agent network calls)
   stop                        stop the running daemon
   reset [--yes] [--from-now]  clear recorded calls (use --from-now to only record future events)
   count [--by session|agent|tool|kind]
@@ -67,6 +68,7 @@ func printUsage(w io.Writer) {
   audit-plugins               audit installed plugins for dangerous hooks and injection vectors
   incidents                   list active and resolved security incidents
   ps                          discover running AI agent processes (Claude, Codex, Gemini)
+  network [--live] [--spikes] inspect agent-only network connections, providers & upload spikes
   kill <pid> [action]         emergency kill switch with safety validation (action: terminate|kill|pause|resume)
   import <path> [--agent NAME]
   export [--format json|csv] [--session ID] [--agent NAME] [--limit N]
@@ -183,6 +185,10 @@ func main() {
 
 	switch os.Args[1] {
 	case "daemon":
+		daemonFlags := flag.NewFlagSet("daemon", flag.ExitOnError)
+		enableNet := daemonFlags.Bool("network", false, "enable passive read-only agent network call polling")
+		daemonFlags.Parse(os.Args[2:])
+
 		formatter.PrintBanner(os.Stdout)
 		if err := pidfile.Acquire(); err != nil {
 			log.Fatal(err)
@@ -200,6 +206,14 @@ func main() {
 				defer wg.Done()
 				watcher.Run(ctx, st, ad, time.Second)
 			}(ad)
+		}
+		if *enableNet {
+			log.Println("chakshu: passive agent network monitoring enabled (10s interval)")
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				network.PollLoop(ctx, st, 10*time.Second)
+			}()
 		}
 		<-ctx.Done()
 		log.Println("chakshu: stopping, finishing in-flight writes")
@@ -856,6 +870,72 @@ func main() {
 			}
 			fmt.Printf("  • PID %-7d %-14s %6.1f MB RAM (%s)  %s\n", p.PID, p.Name, p.RSSMB, p.MemoryStatus, cmdPreview)
 		}
+
+	case "network", "net":
+		netFlags := flag.NewFlagSet("network", flag.ExitOnError)
+		agentFilter := netFlags.String("agent", "", "filter by agent name")
+		provFilter := netFlags.String("provider", "", "filter by destination provider")
+		spikesOnly := netFlags.Bool("spikes", false, "show only upload spike events")
+		liveMode := netFlags.Bool("live", false, "collect live OS socket snapshot")
+		limit := netFlags.Int("limit", 50, "maximum records to display")
+		netFlags.Parse(os.Args[2:])
+
+		var recs []store.NetworkConnectionRecord
+		var err error
+		if *liveMode {
+			recs, _, err = network.CollectOnce(nil)
+			if err != nil {
+				log.Fatalf("chakshu network failed: %v", err)
+			}
+		} else {
+			recs, err = st.ListNetworkConnections(*agentFilter, *provFilter, *spikesOnly, *limit)
+			if err != nil {
+				log.Fatalf("chakshu network failed: %v", err)
+			}
+			if len(recs) == 0 {
+				recs, _, err = network.CollectOnce(nil)
+				if err != nil {
+					log.Fatalf("chakshu network failed: %v", err)
+				}
+			}
+		}
+
+		var filtered []store.NetworkConnectionRecord
+		for _, r := range recs {
+			if *agentFilter != "" && !strings.EqualFold(r.Agent, *agentFilter) {
+				continue
+			}
+			if *provFilter != "" && !strings.EqualFold(r.Provider, *provFilter) {
+				continue
+			}
+			if *spikesOnly && !r.IsSpike {
+				continue
+			}
+			filtered = append(filtered, r)
+		}
+		if len(filtered) > *limit && *limit > 0 {
+			filtered = filtered[:*limit]
+		}
+		if len(filtered) == 0 {
+			fmt.Println("chakshu: no agent-attributed network connections found")
+			return
+		}
+
+		w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		fmt.Fprintln(w, "AGENT\tPID\tPROCESS\tPROVIDER\tDESTINATION\tSTATE\tSENT\tRECV\tSPIKE")
+		for _, r := range filtered {
+			dest := fmt.Sprintf("%s:%d", r.RemoteAddr, r.RemotePort)
+			if r.ResolvedHost != "" {
+				dest = fmt.Sprintf("%s:%d (%s)", r.ResolvedHost, r.RemotePort, r.RemoteAddr)
+			}
+			spikeFlag := "-"
+			if r.IsSpike {
+				spikeFlag = "SPIKE"
+			}
+			fmt.Fprintf(w, "%s\t%d\t%s\t%s\t%s\t%s\t%d\t%d\t%s\n",
+				r.Agent, r.PID, r.ProcessName, r.Provider, dest, r.State, r.BytesSent, r.BytesRecv, spikeFlag)
+		}
+		w.Flush()
 
 	case "kill":
 		if len(os.Args) < 3 {

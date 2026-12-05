@@ -1187,3 +1187,53 @@ export interface SearchResponse {
   total: number;
   results: SearchResult[];
 }
+
+export interface NetworkConnectionRecord {
+  id: number;
+  pid: number;
+  agent: string;
+  process_name: string;
+  protocol: string;
+  remote_addr: string;
+  remote_port: number;
+  resolved_host: string;
+  provider: string;
+  state: string;
+  bytes_sent: number;
+  bytes_recv: number;
+  delta_sent: number;
+  delta_recv: number;
+  is_spike: boolean;
+  observed_at: string;
+}
+
+export interface NetworkAgentStat {
+  agent: string;
+  connections: number;
+  bytes_sent: number;
+  bytes_recv: number;
+  spike_count: number;
+}
+
+export interface NetworkProviderStat {
+  provider: string;
+  connections: number;
+  bytes_sent: number;
+  bytes_recv: number;
+}
+
+export interface NetworkSummary {
+  total_connections: number;
+  total_delta_sent: number;
+  total_delta_recv: number;
+  unclassified_count: number;
+  spike_count: number;
+  by_agent: NetworkAgentStat[];
+  by_provider: NetworkProviderStat[];
+}
+
+export interface NetworkResponse {
+  live: NetworkConnectionRecord[];
+  history: NetworkConnectionRecord[];
+  summary: NetworkSummary;
+}

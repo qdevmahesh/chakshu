@@ -721,6 +721,10 @@ export async function fetchSnapshots(sessionId?: string): Promise<FileSnapshotRe
   return res.json();
 }
 
+import {
+  NetworkResponse,
+} from './types';
+
 export async function triggerRollback(callId: string): Promise<{ status: string; snapshot: FileSnapshotRecord }> {
   const res = await fetch('/api/rollback', {
     method: 'POST',
@@ -729,6 +733,25 @@ export async function triggerRollback(callId: string): Promise<{ status: string;
   });
   if (!res.ok) {
     throw new Error(await res.text());
+  }
+  return res.json();
+}
+
+export async function fetchNetworkActivity(params?: {
+  agent?: string;
+  provider?: string;
+  spikes?: boolean;
+  limit?: number;
+}): Promise<NetworkResponse> {
+  const sp = new URLSearchParams();
+  if (params?.agent) sp.set('agent', params.agent);
+  if (params?.provider) sp.set('provider', params.provider);
+  if (params?.spikes) sp.set('spikes', 'true');
+  if (params?.limit) sp.set('limit', String(params.limit));
+  const qs = sp.toString();
+  const res = await fetch(`/api/network${qs ? `?${qs}` : ''}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch network activity: ${res.statusText}`);
   }
   return res.json();
 }

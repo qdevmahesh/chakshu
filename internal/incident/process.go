@@ -137,6 +137,19 @@ func parseProcessFields(fields []string) (rssMB, vszMB, memPct float64, fullCmd 
 	return 0, 0, 0, strings.Join(fields, " ")
 }
 
+// MatchAgentCommand checks whether a command string matches a known AI coding agent signature.
+func MatchAgentCommand(fullCmd string) (agent, name string, ok bool) {
+	if strings.Contains(fullCmd, "grep") || strings.Contains(fullCmd, "chakshu") || strings.Contains(fullCmd, "/System/Library/") {
+		return "", "", false
+	}
+	for _, sig := range agentSignatures {
+		if sig.regex.MatchString(fullCmd) {
+			return sig.agent, sig.name, true
+		}
+	}
+	return "", "", false
+}
+
 // ValidateAgentPID checks whether a given PID corresponds to a verified running agent.
 func ValidateAgentPID(pid int) (*AgentProcess, error) {
 	procs, err := DiscoverAgentProcesses()

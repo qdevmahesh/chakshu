@@ -866,6 +866,9 @@ func Handler(st *store.Store) http.Handler {
 		writeJSON(w, procs)
 	})
 
+	// API: passive agent-attributed network calls & upload spike telemetry
+	mux.HandleFunc("/api/network", handleNetworkAPI(st))
+
 	// API: emergency kill switch with safety validation
 	mux.HandleFunc("/api/kill", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
