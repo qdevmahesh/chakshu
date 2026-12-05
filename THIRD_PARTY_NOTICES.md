@@ -85,7 +85,6 @@ The static documentation site published to GitHub Pages uses:
 - [`mkdocs`](https://github.com/mkdocs/mkdocs) (`1.6.1`) — BSD-2-Clause
 - [`mkdocs-material`](https://github.com/squidfunk/mkdocs-material) (`9.7.7`) — MIT
 - [Twemoji](https://github.com/jdecked/twemoji) graphics via `pymdownx.emoji` — CC-BY-4.0 (graphics) / MIT (code)
-
 ---
 
 ## Eclipse Public License 2.0 (EPL-2.0) Notice for `elkjs`
