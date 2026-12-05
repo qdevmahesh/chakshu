@@ -344,3 +344,72 @@ func TestCSRFOriginProtection(t *testing.T) {
 		}
 	}
 }
+
+func TestIsLoopbackHost(t *testing.T) {
+	for _, host := range []string{"", "127.0.0.1", "localhost", "::1", "[::1]"} {
+		if !IsLoopbackHost(host) {
+			t.Errorf("expected IsLoopbackHost(%q) = true", host)
+		}
+	}
+	for _, host := range []string{"0.0.0.0", "::", "192.168.1.10", "example.com"} {
+		if IsLoopbackHost(host) {
+			t.Errorf("expected IsLoopbackHost(%q) = false", host)
+		}
+	}
+}
+
+func TestServeWithOptionsAutoGeneratesTokenForRemote(t *testing.T) {
+	resolved, generated, err := resolveServeOptions("0.0.0.0", ServeOptions{})
+	if err != nil {
+		t.Fatalf("resolveServeOptions: %v", err)
+	}
+	if !generated {
+		t.Fatal("expected generated=true for non-loopback host without token")
+	}
+	if len(resolved.AuthToken) != 64 {
+		t.Fatalf("expected 64-char hex token, got len=%d", len(resolved.AuthToken))
+	}
+
+	// Explicit AllowInsecureRemote skips token generation.
+	resolvedInsecure, generatedInsecure, err := resolveServeOptions("0.0.0.0", ServeOptions{AllowInsecureRemote: true})
+	if err != nil || generatedInsecure || resolvedInsecure.AuthToken != "" {
+		t.Fatalf("expected no token generation when AllowInsecureRemote=true, got generated=%v err=%v", generatedInsecure, err)
+	}
+}
+
+func TestRequireBearerAuth(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "bearer_auth_test.db")
+	st, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	defer st.Close()
+
+	h := requireBearerAuth("secret-token-123", Handler(st))
+
+	// Unauthenticated API request must return 401.
+	reqUnauth := httptest.NewRequest(http.MethodGet, "/api/meta", nil)
+	recUnauth := httptest.NewRecorder()
+	h.ServeHTTP(recUnauth, reqUnauth)
+	if recUnauth.Code != http.StatusUnauthorized {
+		t.Errorf("GET /api/meta without token returned %d, want 401", recUnauth.Code)
+	}
+
+	// Wrong token must return 401.
+	reqWrong := httptest.NewRequest(http.MethodGet, "/api/meta", nil)
+	reqWrong.Header.Set("Authorization", "Bearer wrong")
+	recWrong := httptest.NewRecorder()
+	h.ServeHTTP(recWrong, reqWrong)
+	if recWrong.Code != http.StatusUnauthorized {
+		t.Errorf("GET /api/meta with wrong token returned %d, want 401", recWrong.Code)
+	}
+
+	// Valid token must succeed.
+	reqOK := httptest.NewRequest(http.MethodGet, "/api/meta", nil)
+	reqOK.Header.Set("Authorization", "Bearer secret-token-123")
+	recOK := httptest.NewRecorder()
+	h.ServeHTTP(recOK, reqOK)
+	if recOK.Code != http.StatusOK {
+		t.Errorf("GET /api/meta with valid token returned %d, want 200", recOK.Code)
+	}
+}

@@ -101,7 +101,7 @@ Out of the box, Skill Intelligence works **100% offline** using deterministic ch
    - **API Provider:** Connect Ollama (local), OpenAI, Anthropic, or Gemini with an API key.
 3. Click **Test Connection** to verify it works.
 
-> **Privacy note:** The AI judge only ever receives redacted summaries of tool calls—any detected secrets or credentials are stripped before leaving your machine.
+> **Privacy note:** The AI judge only ever receives pattern-redacted summaries of tool calls (`approval.RedactText`). Because redaction is regex-based (best-effort), review sensitive environments before enabling external providers; see [PRIVACY.md](../../PRIVACY.md).
 
 ---
 

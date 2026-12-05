@@ -196,6 +196,8 @@ func main() {
 		host := startFlags.String("host", "127.0.0.1", "host address to bind UI server")
 		port := startFlags.Int("port", defaultUIPort, "port number to listen on")
 		noNet := startFlags.Bool("no-network", false, "disable passive read-only agent network call polling")
+		authToken := startFlags.String("auth-token", os.Getenv("CHAKSHU_UI_TOKEN"), "bearer token required for /api/* requests (recommended when binding non-loopback)")
+		allowInsecureRemote := startFlags.Bool("allow-insecure-remote", false, "allow binding UI server to non-loopback host without auth token")
 		startFlags.Parse(os.Args[2:])
 
 		formatter.PrintBanner(os.Stdout)
@@ -210,7 +212,10 @@ func main() {
 		var wg sync.WaitGroup
 		startWatchers(ctx, st, !*noNet, &wg)
 
-		if err := ui.Serve(ctx, st, *host, *port); err != nil {
+		if err := ui.ServeWithOptions(ctx, st, *host, *port, ui.ServeOptions{
+			AuthToken:           *authToken,
+			AllowInsecureRemote: *allowInsecureRemote,
+		}); err != nil {
 			stop()
 			wg.Wait()
 			log.Fatalf("chakshu start: UI server failed: %v", err)
@@ -1178,10 +1183,15 @@ func main() {
 		fs := flag.NewFlagSet("ui", flag.ExitOnError)
 		host := fs.String("host", "127.0.0.1", "host address to bind UI server")
 		port := fs.Int("port", defaultUIPort, "port number to listen on")
+		authToken := fs.String("auth-token", os.Getenv("CHAKSHU_UI_TOKEN"), "bearer token required for /api/* requests (recommended when binding non-loopback)")
+		allowInsecureRemote := fs.Bool("allow-insecure-remote", false, "allow binding UI server to non-loopback host without auth token")
 		fs.Parse(os.Args[2:])
 
 		formatter.PrintBanner(os.Stdout)
-		if err := ui.Start(st, *host, *port); err != nil {
+		if err := ui.StartWithOptions(st, *host, *port, ui.ServeOptions{
+			AuthToken:           *authToken,
+			AllowInsecureRemote: *allowInsecureRemote,
+		}); err != nil {
 			log.Fatalf("chakshu ui failed: %v", err)
 		}
 

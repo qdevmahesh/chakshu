@@ -2,7 +2,10 @@ package ui
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/subtle"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -1166,8 +1169,80 @@ func buildSessionMemoryDetail(sessionID, agent string, calls []event.ToolCall, h
 	return &detail
 }
 
+// ServeOptions configures optional authentication and remote-binding guards for the UI server.
+type ServeOptions struct {
+	AuthToken           string
+	AllowInsecureRemote bool
+}
+
+// IsLoopbackHost reports whether host resolves to a local loopback address.
+func IsLoopbackHost(host string) bool {
+	h := strings.TrimSpace(host)
+	h = strings.TrimPrefix(h, "[")
+	h = strings.TrimSuffix(h, "]")
+	if h == "" || strings.EqualFold(h, "localhost") {
+		return true
+	}
+	if ip := net.ParseIP(h); ip != nil {
+		return ip.IsLoopback()
+	}
+	return false
+}
+
+// requireBearerAuth enforces Bearer token authentication on /api/ endpoints when a token is configured.
+func requireBearerAuth(token string, next http.Handler) http.Handler {
+	if token == "" {
+		return next
+	}
+	expected := "Bearer " + token
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			got := r.Header.Get("Authorization")
+			if subtle.ConstantTimeCompare([]byte(got), []byte(expected)) != 1 {
+				w.Header().Set("WWW-Authenticate", `Bearer realm="chakshu"`)
+				http.Error(w, "unauthorized: valid bearer token required", http.StatusUnauthorized)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// GenerateAuthToken returns a cryptographically random 32-byte hex bearer token.
+func GenerateAuthToken() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("generate auth token: %w", err)
+	}
+	return hex.EncodeToString(b), nil
+}
+
+func resolveServeOptions(host string, opts ServeOptions) (ServeOptions, bool, error) {
+	if !IsLoopbackHost(host) && opts.AuthToken == "" && !opts.AllowInsecureRemote {
+		tok, err := GenerateAuthToken()
+		if err != nil {
+			return opts, false, err
+		}
+		opts.AuthToken = tok
+		return opts, true, nil
+	}
+	return opts, false, nil
+}
+
 // Start launches the local HTTP dashboard server.
 func Start(st *store.Store, host string, port int) error {
+	return StartWithOptions(st, host, port, ServeOptions{})
+}
+
+// StartWithOptions launches the HTTP dashboard server with explicit binding and auth options.
+func StartWithOptions(st *store.Store, host string, port int, opts ServeOptions) error {
+	resolved, generated, err := resolveServeOptions(host, opts)
+	if err != nil {
+		return err
+	}
+	if generated {
+		fmt.Printf("chakshu: generated bearer token for non-loopback host %q: %s\n", host, resolved.AuthToken)
+	}
 	// If the background daemon is not running, watch transcripts from the UI process.
 	if running, _ := pidfile.Running(); !running {
 		ctx, cancel := context.WithCancel(context.Background())
@@ -1182,15 +1257,30 @@ func Start(st *store.Store, host string, port int) error {
 		watcher.BackfillTrackedApprovals(st)
 	}
 
-	return Serve(context.Background(), st, host, port)
+	return ServeWithOptions(context.Background(), st, host, port, resolved)
 }
 
 // Serve runs the local HTTP dashboard server until ctx is cancelled or the server fails.
 func Serve(ctx context.Context, st *store.Store, host string, port int) error {
+	return ServeWithOptions(ctx, st, host, port, ServeOptions{})
+}
+
+// ServeWithOptions runs the HTTP dashboard server with explicit binding and auth options.
+func ServeWithOptions(ctx context.Context, st *store.Store, host string, port int, opts ServeOptions) error {
+	resolved, generated, err := resolveServeOptions(host, opts)
+	if err != nil {
+		return err
+	}
+	if generated {
+		fmt.Printf("chakshu: generated bearer token for non-loopback host %q: %s\n", host, resolved.AuthToken)
+	}
+	if !IsLoopbackHost(host) && resolved.AuthToken == "" && resolved.AllowInsecureRemote {
+		fmt.Fprintf(os.Stderr, "chakshu: WARNING: binding unauthenticated UI server to non-loopback host %q (--allow-insecure-remote)\n", host)
+	}
 	addr := fmt.Sprintf("%s:%d", host, port)
 	server := &http.Server{
 		Addr:         addr,
-		Handler:      Handler(st),
+		Handler:      requireBearerAuth(resolved.AuthToken, Handler(st)),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 30 * time.Second,
 	}

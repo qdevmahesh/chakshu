@@ -17,7 +17,7 @@ Chakshu is provided under the [MIT License](LICENSE), "AS IS", without warranty 
 
 ## External LLM-as-a-Judge Notice
 
-Optional LLM-as-a-Judge evaluation is disabled by default and requires explicit user configuration and consent. When enabled with a third-party provider (such as OpenAI, Anthropic, Google Gemini, or OpenRouter), evaluation prompts and selected execution snippets are transmitted using your configured credentials and are governed by that provider's terms of service and privacy policy.
+Optional LLM-as-a-Judge evaluation is disabled by default and requires explicit user configuration and consent. When enabled with a third-party provider (such as OpenAI, Anthropic, Google Gemini, or OpenRouter), evaluation prompts and selected execution snippets are transmitted using your configured credentials and are governed by that provider's terms of service and privacy policy. Before transmission, Chakshu applies pattern-based secret redaction (`approval.RedactText`); this redaction is best-effort and does not guarantee removal of all custom secret formats or unstructured personal data. See [PRIVACY.md](PRIVACY.md) for full data-handling details.
 
 ## Trademarks
 
