@@ -14,6 +14,8 @@ Instead of guessing, Chakshu lets you grade real agent sessions against simple c
 4. **Evaluate the Session:** Open the **Executions** tab, find the detected skill run, and click **Evaluate** (or **Auto-Evaluate** to grade all recent ungraded runs).
 5. **Read Your Report:** Click any evaluated run to see its **0–100 score**, what passed, what failed, and whether any security issues were flagged.
 
+![Chakshu Skill Intelligence & Benchmarking](../../assets/screenshots/skills.png)
+
 ---
 
 ## Everyday Workflows

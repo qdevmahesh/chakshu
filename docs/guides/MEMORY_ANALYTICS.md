@@ -64,6 +64,8 @@ chakshu memory --session #ab12cd34
 - **Global Memory (`#/memory`, `GlobalMemoryView`):** Cross-session overview of the Decision & Constraint Ledger (`session_memories`), persistent rule inventory, and token tax analytics.
 - **Session Context & Memory (`#/sessions/:id/memory`, `MemoryDetailView`):** Interactive saturation gauges, turn-by-turn growth curves, bloat hotspots, persistent rule token tax tables, session decisions/constraints with Pin/Verify/Dismiss controls, and live process RAM.
 
+![Chakshu Memory & Neural Mind Map](../../assets/screenshots/memory.png)
+
 ---
 
 ## Decision & Constraint Ledger (`chakshu decisions`)

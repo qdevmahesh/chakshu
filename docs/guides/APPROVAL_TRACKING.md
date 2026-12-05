@@ -130,3 +130,5 @@ All approval records are redacted **before** SQLite persistence and **before** A
 # Global Approval Analytics:  http://127.0.0.1:7777/#/approvals
 # Session Approvals Tab:      http://127.0.0.1:7777/#/sessions/<session-id>/approvals
 ```
+
+![Chakshu Human Approval & Intervention Analytics](../../assets/screenshots/approvals.png)

@@ -35,6 +35,63 @@ Open **`http://127.0.0.1:7777`** in your browser. Press `Ctrl+C` or run `./chaks
 
 ---
 
+## Dashboard Preview
+
+<p align="center">
+  <img src="assets/screenshots/workspace.png" alt="Chakshu Workspace & Session Cockpit" width="100%" />
+</p>
+<p align="center">
+  <em><strong>Workspace &amp; Session Cockpit</strong> — Chronological session timeline, execution trace, token/cost breakdown, and live context saturation rail.</em>
+</p>
+
+<details>
+<summary><strong>Explore all 7 dashboard views</strong> (Tool Calls, Memory Mind Map, Skill Intelligence, Approvals, Security Audit, Plugin Store)</summary>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/guides/TOOL_CALLS.md"><img src="assets/screenshots/tool_calls.png" alt="Global Tool Calls Table" /></a>
+      <br />
+      <strong><a href="docs/guides/TOOL_CALLS.md">Tool Calls</a></strong> — Filterable cross-agent execution log with risk flags and latency.
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/guides/MEMORY_ANALYTICS.md"><img src="assets/screenshots/memory.png" alt="Memory Neural Mind Map" /></a>
+      <br />
+      <strong><a href="docs/guides/MEMORY_ANALYTICS.md">Memory &amp; Neural Mind Map</a></strong> — Event replay, decision ledger, and dead-end tracking.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/guides/SKILL_INTELLIGENCE_GUIDE.md"><img src="assets/screenshots/skills.png" alt="Skill Intelligence & Benchmarking" /></a>
+      <br />
+      <strong><a href="docs/guides/SKILL_INTELLIGENCE_GUIDE.md">Skill Intelligence</a></strong> — Content-addressed revisions, benchmarks, and deterministic scoring.
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/guides/APPROVAL_TRACKING.md"><img src="assets/screenshots/approvals.png" alt="Human Approval & Intervention Analytics" /></a>
+      <br />
+      <strong><a href="docs/guides/APPROVAL_TRACKING.md">Human Approvals</a></strong> — Permission request rates, latency, and risk posture.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/guides/SECURITY_AND_INCIDENTS.md"><img src="assets/screenshots/audits.png" alt="Executive Security Posture & Audit" /></a>
+      <br />
+      <strong><a href="docs/guides/SECURITY_AND_INCIDENTS.md">Security Audit</a></strong> — Threat incidents, secret redaction, MCP &amp; skill audits, and PIDs.
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/guides/SUPPLY_CHAIN.md"><img src="assets/screenshots/plugins.png" alt="Installed Plugin Store" /></a>
+      <br />
+      <strong><a href="docs/guides/SUPPLY_CHAIN.md">Plugin Store</a></strong> — Local registry of installed agent plugins, bundled skills, MCPs, and hooks.
+    </td>
+  </tr>
+</table>
+
+</details>
+
+---
+
 ## Why Chakshu?
 
 Autonomous coding agents execute dozens of tool calls and shell commands on your machine. Afterwards, it's hard to answer basic questions:

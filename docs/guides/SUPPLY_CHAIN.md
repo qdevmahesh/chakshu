@@ -46,6 +46,8 @@ Chakshu passively discovers installed plugins and extensions across multiple age
 - **Cursor**
 - **Workspace-local plugins**
 
+![Chakshu Installed Plugin Store](../../assets/screenshots/plugins.png)
+
 ### Manifest Formats Parsed
 - `plugin.json`
 - `gemini-extension.json`
