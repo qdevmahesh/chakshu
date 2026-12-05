@@ -1,0 +1,50 @@
+name: Standard Issue / Task
+description: Open a general issue, documentation update, or engineering task
+title: "[Issue]: "
+labels: ["triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for general issues, documentation improvements, or engineering tasks that are not a bug report or feature request.
+        For security vulnerabilities, please use [Private Vulnerability Reporting](https://github.com/qdevmahesh/chakshu/security/advisories/new) instead.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Chakshu does this issue relate to?
+      options:
+        - "CLI / Daemon"
+        - "Agent Adapters (Codex, Claude, Gemini, Cursor)"
+        - "Web Dashboard (UI)"
+        - "Documentation / MkDocs Site"
+        - "Security / Audit / Policy"
+        - "CI / Build / Tooling"
+        - "Other"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear description of the issue, task, or improvement.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & References
+      description: Links to relevant files, docs, commands, or related PRs/issues.
+      placeholder: "e.g., docs-site/mkdocs.yml, internal/adapter/, PR #28"
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: What does "done" look like for this issue?
+      placeholder: |
+        - [ ] Behavior or documentation updated
+        - [ ] Verification commands pass (`go test -race -count=1 ./...` / `make docs`)
+    validations:
+      required: false

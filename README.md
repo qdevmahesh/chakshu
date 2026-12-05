@@ -245,6 +245,19 @@ web/                  Next.js + TypeScript + Tailwind web dashboard
 
 ---
 
+## Contributors
+
+Contributions of all kinds—code, agent adapters, documentation, bug reports, and security audits—are welcome!
+
+<a href="https://github.com/qdevmahesh/chakshu/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=qdevmahesh/chakshu" alt="Chakshu Contributors" />
+</a>
+
+- Read the [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before opening a PR.
+- Browse the [Contributors Documentation](https://qdevmahesh.github.io/chakshu/contributors/) or open an [Issue](https://github.com/qdevmahesh/chakshu/issues/new/choose).
+
+---
+
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
