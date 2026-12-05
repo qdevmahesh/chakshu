@@ -202,6 +202,12 @@
   padding-bottom: 3rem;
 }
 
+/* Full-width content when both sidebars are hidden (e.g. homepage) */
+.md-sidebar--primary[hidden] ~ .md-sidebar--secondary[hidden] ~ .md-content .md-content__inner,
+.md-content__inner:has(.ck-home-hero) {
+  max-width: 100%;
+}
+
 .md-typeset {
   font-size: 0.875rem;
   line-height: 1.7;

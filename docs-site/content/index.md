@@ -6,39 +6,35 @@ hide:
   - toc
 ---
 
-<div class="ck-home-hero" markdown="1">
-<div>
-
-<span class="ck-home-eyebrow">Local-first · Single Go binary · Zero CGO</span>
-
-# Observability and security for AI coding agents
-
-Chakshu (**चक्षु**) reads local transcripts from **Codex**, **Claude Code**, **Gemini CLI / Antigravity**, and **Cursor IDE**—recording tool calls, shell commands, token cost, memory growth, approvals, and security findings in `~/.chakshu/chakshu.db`.
-
-<div class="ck-home-actions" markdown="1">
-[Quick start](quick-start.md){ .md-button .md-button--primary }
-[Install](installation.md){ .md-button }
-[CLI reference](handbook/reference/CLI_REFERENCE.md){ .md-button }
-</div>
-
-</div>
-<div class="ck-home-terminal" markdown="1">
-<div class="ck-home-terminal__bar">
-<span>Quick install &amp; launch</span>
-<span>bash</span>
-</div>
-<div class="ck-home-terminal__body" markdown="1">
+<div class="ck-home-hero">
+  <div>
+    <span class="ck-home-eyebrow">Local-first · Single Go binary · Zero CGO</span>
+    <h1>Observability and security for AI coding agents</h1>
+    <p class="ck-home-lead">
+      Chakshu (<strong>चक्षु</strong>) reads local transcripts from <strong>Codex</strong>, <strong>Claude Code</strong>, <strong>Gemini CLI / Antigravity</strong>, and <strong>Cursor IDE</strong>—recording tool calls, shell commands, token cost, memory growth, approvals, and security findings in <code>~/.chakshu/chakshu.db</code>.
+    </p>
+    <div class="ck-home-actions">
+      <a class="md-button md-button--primary" href="quick-start/">Quick start</a>
+      <a class="md-button" href="installation/">Install</a>
+      <a class="md-button" href="handbook/reference/CLI_REFERENCE/">CLI reference</a>
+    </div>
+  </div>
+  <div class="ck-home-terminal">
+    <div class="ck-home-terminal__bar">
+      <span>Quick install &amp; launch</span>
+      <span>bash</span>
+    </div>
+    <div class="ck-home-terminal__body" markdown="1">
 
 ```bash
 git clone https://github.com/qdevmahesh/chakshu.git
-cd chakshu
-make build
+cd chakshu && make build
 ./chakshu start
 # Dashboard live at http://127.0.0.1:7777
 ```
 
-</div>
-</div>
+    </div>
+  </div>
 </div>
 
 <div class="ck-home-strip">

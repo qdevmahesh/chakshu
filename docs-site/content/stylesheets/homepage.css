@@ -3,13 +3,22 @@
    Restrained, high-signal product landing experience.
    ========================================================================== */
 
+/* Hide auto-prepended "Home" H1 on landing page */
+.md-content__inner:has(.ck-home-hero) > h1:first-of-type {
+  display: none;
+}
+
 .ck-home-hero {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 2.5rem;
   align-items: center;
-  padding: 1.5rem 0 2.5rem;
+  padding: 1.25rem 0 2.5rem;
   border-bottom: 1px solid var(--ck-border);
+}
+
+.ck-home-hero > * {
+  min-width: 0;
 }
 
 .ck-home-eyebrow {
@@ -54,6 +63,7 @@
 }
 
 .ck-home-terminal {
+  min-width: 0;
   background-color: var(--ck-surface);
   border: 1px solid var(--ck-border);
   border-radius: var(--ck-radius-lg);
@@ -74,13 +84,18 @@
 }
 
 .ck-home-terminal__body {
-  padding: 0.25rem 0.5rem;
+  padding: 0.15rem 0.25rem;
+  overflow-x: auto;
 }
 
 .ck-home-terminal__body .highlight {
   border: none;
   margin: 0;
   border-radius: 0;
+}
+
+.ck-home-terminal__body .highlight code {
+  font-size: 0.76rem;
 }
 
 /* Agent & Capability Strip */
