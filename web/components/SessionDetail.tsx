@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { SessionDetail as SessionDetailType, FileSnapshotRecord } from '../lib/types';
-import { fetchSnapshots, triggerRollback } from '../lib/api';
+import { SessionDetail as SessionDetailType, FileSnapshotRecord, SnapshotDiff } from '../lib/types';
+import { fetchSnapshots, fetchSnapshotDiff, fetchSessionDecisions, triggerRollback } from '../lib/api';
 import { TraceList } from './TraceList';
 import { MemoryDetailView } from './MemoryDetailView';
 import { SessionApprovalsView } from './SessionApprovalsView';
@@ -60,6 +60,11 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
   const [snapshots, setSnapshots] = useState<FileSnapshotRecord[]>([]);
   const [rollbackMsg, setRollbackMsg] = useState<string | null>(null);
   const [rollingBackId, setRollingBackId] = useState<string | null>(null);
+  const [activeDiff, setActiveDiff] = useState<SnapshotDiff | null>(null);
+  const [loadingDiffId, setLoadingDiffId] = useState<string | null>(null);
+  const [traceSearchJump, setTraceSearchJump] = useState<string>('');
+  const [showContextRail, setShowContextRail] = useState<boolean>(true);
+  const [copiedHandoff, setCopiedHandoff] = useState<boolean>(false);
 
   useEffect(() => {
     const sid = detail?.summary?.session_id;
@@ -236,6 +241,14 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
                 {copiedLink ? <Check size={11} className="text-success" /> : <Share2 size={11} />}
                 <span>{copiedLink ? 'Link Copied' : 'Share'}</span>
               </button>
+              <button
+                onClick={() => setShowContextRail((v) => !v)}
+                className="btn-copy-id"
+                title="Toggle Right Context & Pills Rail"
+              >
+                <Brain size={11} />
+                <span>{showContextRail ? 'Hide Context Rail' : 'Show Context Rail'}</span>
+              </button>
             </div>
           </div>
 
@@ -301,7 +314,16 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
         </div>
       </div>
 
-      {/* Subtab 1: Execution Trace */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: showContextRail ? 'minmax(0, 1fr) 290px' : 'minmax(0, 1fr)',
+          gap: 14,
+          alignItems: 'start',
+        }}
+      >
+        <div style={{ minWidth: 0 }}>
+          {/* Subtab 1: Execution Trace */}
       {currentSubTab === 'trace' && (
         <>
           {(() => {
@@ -347,6 +369,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
             calls={calls}
             sessionIsActive={summary.is_active}
             onNavigateToSession={onNavigateToSession}
+            initialSearch={traceSearchJump}
           />
         </>
       )}
@@ -572,29 +595,119 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
                         call={snap.call_id} • {snap.existed ? `sha256:${snap.sha256_before.slice(0, 10)}` : 'new file'}
                       </div>
                     </div>
-                    <button
-                      className="btn-secondary"
-                      disabled={snap.rolled_back || rollingBackId === snap.id}
-                      style={{ padding: '4px 10px', fontSize: 11, whiteSpace: 'nowrap' }}
-                      onClick={async () => {
-                        setRollingBackId(snap.id);
-                        try {
-                          const res = await triggerRollback(snap.call_id);
-                          setSnapshots((prev) =>
-                            prev.map((s) => (s.id === snap.id ? { ...s, rolled_back: true } : s))
-                          );
-                          setRollbackMsg(`Rolled back ${res.snapshot.file_path}`);
-                        } catch (err) {
-                          setRollbackMsg(err instanceof Error ? err.message : 'Rollback failed');
-                        } finally {
-                          setRollingBackId(null);
-                        }
-                      }}
-                    >
-                      {snap.rolled_back ? 'Rolled Back' : rollingBackId === snap.id ? 'Rolling back...' : 'Rollback'}
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        className="btn-secondary"
+                        disabled={loadingDiffId === snap.id}
+                        style={{ padding: '4px 10px', fontSize: 11, whiteSpace: 'nowrap' }}
+                        onClick={async () => {
+                          setLoadingDiffId(snap.id);
+                          try {
+                            const d = await fetchSnapshotDiff(snap.call_id);
+                            setActiveDiff(d);
+                          } catch (err) {
+                            setRollbackMsg(err instanceof Error ? err.message : 'Failed to load diff');
+                          } finally {
+                            setLoadingDiffId(null);
+                          }
+                        }}
+                      >
+                        {loadingDiffId === snap.id ? 'Loading...' : 'Preview Diff'}
+                      </button>
+                      <button
+                        className="btn-secondary"
+                        disabled={snap.rolled_back || rollingBackId === snap.id}
+                        style={{ padding: '4px 10px', fontSize: 11, whiteSpace: 'nowrap' }}
+                        onClick={async () => {
+                          setRollingBackId(snap.id);
+                          try {
+                            const res = await triggerRollback(snap.call_id);
+                            setSnapshots((prev) =>
+                              prev.map((s) => (s.id === snap.id ? { ...s, rolled_back: true } : s))
+                            );
+                            setRollbackMsg(`Rolled back ${res.snapshot.file_path}`);
+                          } catch (err) {
+                            setRollbackMsg(err instanceof Error ? err.message : 'Rollback failed');
+                          } finally {
+                            setRollingBackId(null);
+                          }
+                        }}
+                      >
+                        {snap.rolled_back ? 'Rolled Back' : rollingBackId === snap.id ? 'Rolling back...' : 'Rollback'}
+                      </button>
+                    </div>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {activeDiff && (
+              <div
+                style={{
+                  marginTop: 14,
+                  border: '1px solid var(--border)',
+                  borderRadius: 10,
+                  background: 'var(--bg-secondary, #0b1120)',
+                  padding: 12,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700 }}>
+                    Snapshot Diff: <code>{collapseHome(activeDiff.file_path)}</code>
+                    {activeDiff.truncated && <span style={{ marginLeft: 8, color: 'var(--warn)', fontWeight: 500 }}>(truncated to 64KB)</span>}
+                  </div>
+                  <button
+                    className="btn-secondary"
+                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    onClick={() => setActiveDiff(null)}
+                  >
+                    Close Diff
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--warn)', marginBottom: 4 }}>
+                      BEFORE (Pre-Execution Snapshot)
+                    </div>
+                    <pre
+                      style={{
+                        margin: 0,
+                        padding: 10,
+                        borderRadius: 8,
+                        border: '1px solid var(--border)',
+                        background: 'var(--card-bg)',
+                        fontSize: 11,
+                        maxHeight: 280,
+                        overflow: 'auto',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                      }}
+                    >
+                      {activeDiff.existed ? activeDiff.before || '(empty file)' : '(file did not exist before this call)'}
+                    </pre>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)', marginBottom: 4 }}>
+                      AFTER (Current Workspace File)
+                    </div>
+                    <pre
+                      style={{
+                        margin: 0,
+                        padding: 10,
+                        borderRadius: 8,
+                        border: '1px solid var(--border)',
+                        background: 'var(--card-bg)',
+                        fontSize: 11,
+                        maxHeight: 280,
+                        overflow: 'auto',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                      }}
+                    >
+                      {activeDiff.after || '(file no longer exists on disk)'}
+                    </pre>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -769,6 +882,14 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
           calls={calls}
           agent={summary.agent}
           primaryModel={primaryModel}
+          onJumpToTrace={(q) => {
+            setTraceSearchJump(q);
+            onSubTabChange('trace');
+          }}
+          onViewSource={(_sid, callId) => {
+            setTraceSearchJump(callId);
+            onSubTabChange('trace');
+          }}
         />
       )}
 
@@ -776,6 +897,153 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
       {currentSubTab === 'approvals' && (
         <SessionApprovalsView sessionId={summary.session_id} refreshTick={refreshTick} />
       )}
+        </div>
+
+        {showContextRail && (
+          <aside
+            style={{
+              border: '1px solid var(--border)',
+              borderRadius: 12,
+              background: 'var(--card-bg)',
+              padding: 14,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+              position: 'sticky',
+              top: 12,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>
+                Context Saturation
+              </div>
+              {detail?.memory?.context_report ? (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700, marginBottom: 5 }}>
+                    <span>{detail.memory.context_report.utilization_percent.toFixed(1)}%</span>
+                    <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
+                      {formatTokens(detail.memory.context_report.current_context_tokens)} / {formatTokens(detail.memory.context_report.context_capacity_tokens)}
+                    </span>
+                  </div>
+                  <div className="bar-track">
+                    <div
+                      className="bar-fill"
+                      style={{
+                        width: `${Math.min(100, detail.memory.context_report.utilization_percent)}%`,
+                        background:
+                          detail.memory.context_report.utilization_percent >= 75
+                            ? 'var(--danger)'
+                            : detail.memory.context_report.utilization_percent >= 50
+                            ? 'var(--warn)'
+                            : 'var(--success)',
+                      }}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Calculating context metrics...</div>
+              )}
+            </div>
+
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>
+                Active Context Pills ({detail?.memory?.files_in_context?.length || 0})
+              </div>
+              {!detail?.memory?.files_in_context || detail.memory.files_in_context.length === 0 ? (
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>No files read into working context yet.</div>
+              ) : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {detail.memory.files_in_context.slice(0, 10).map((f) => {
+                    const base = f.path.split('/').pop() || f.path;
+                    return (
+                      <button
+                        key={f.path}
+                        type="button"
+                        onClick={() => {
+                          setTraceSearchJump(base);
+                          onSubTabChange('trace');
+                        }}
+                        title={`${f.path} (${formatTokens(f.tokens)}, ${f.read_count} reads) — click to filter trace`}
+                        style={{
+                          fontSize: 11,
+                          padding: '3px 8px',
+                          borderRadius: 999,
+                          border: '1px solid var(--border)',
+                          background: 'var(--bg-secondary)',
+                          color: 'var(--text)',
+                          cursor: 'pointer',
+                          maxWidth: '100%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {base} • {formatTokens(f.tokens)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                Quick Jump
+              </div>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ fontSize: 12, padding: '6px 10px', textAlign: 'left' }}
+                onClick={() => onSubTabChange('memory')}
+              >
+                Open Session Mind Map &amp; Memory
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ fontSize: 12, padding: '6px 10px', textAlign: 'left' }}
+                onClick={() => onSubTabChange('files')}
+              >
+                Snapshots &amp; Diffs ({snapshots.length})
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ fontSize: 12, padding: '6px 10px', textAlign: 'left' }}
+                onClick={async () => {
+                  let memLines: string[] = [];
+                  try {
+                    const decs = await fetchSessionDecisions({ session: summary.session_id, limit: 25 });
+                    memLines = decs
+                      .filter((d) => d.user_state !== 'dismissed' && d.status === 'active')
+                      .slice(0, 12)
+                      .map((d) => `- [${d.memory_type.toUpperCase()}] ${d.title}: ${d.content}`);
+                  } catch {
+                    // ignore fetch error and export summary/files
+                  }
+                  const lines = [
+                    `# Session Handoff (${summary.short_session_id})`,
+                    `- **Agent:** ${summary.agent}${primaryModel ? ` (${primaryModel})` : ''}`,
+                    summary.cwd ? `- **Workspace:** ${summary.cwd}` : '',
+                    summary.title ? `- **Task:** ${summary.title}` : '',
+                    '',
+                    '## Active Decisions & Constraints',
+                    ...(memLines.length > 0 ? memLines : ['- (None recorded)']),
+                    '',
+                    `## Touched Files (${files.length})`,
+                    ...(files.length > 0 ? files.slice(0, 20).map((f) => `- ${f}`) : ['- (None)']),
+                  ].filter((l) => l !== '');
+                  navigator.clipboard?.writeText(lines.join('\n')).catch(() => {});
+                  setCopiedHandoff(true);
+                  setTimeout(() => setCopiedHandoff(false), 1800);
+                }}
+              >
+                {copiedHandoff ? 'Handoff Prompt Copied!' : 'Copy Resume Handoff Prompt'}
+              </button>
+            </div>
+          </aside>
+        )}
+      </div>
     </div>
   );
 };

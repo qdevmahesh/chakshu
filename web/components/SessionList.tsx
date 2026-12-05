@@ -163,111 +163,154 @@ export const SessionList: React.FC<SessionListProps> = ({
             No matching sessions found.
           </div>
         ) : (
-          filteredAndSortedSessions.map((s) => {
-            const isSelected = selectedSessionId === s.session_id;
-            const relTime = formatRelativeTime(s.end_time || s.start_time);
-            const agentStyle = getAgentColor(s.agent);
+          (() => {
+            const renderCard = (s: SessionSummary) => {
+              const isSelected = selectedSessionId === s.session_id;
+              const relTime = formatRelativeTime(s.end_time || s.start_time);
+              const agentStyle = getAgentColor(s.agent);
 
-            let statusClass = 'dot-completed';
-            if (s.is_active || s.status === 'active') statusClass = 'dot-active';
-            else if (s.status === 'failed' || s.failed_calls > 0) statusClass = 'dot-failed';
-            else if (s.status === 'risk' || s.risks_count > 0) statusClass = 'dot-risk';
+              let statusClass = 'dot-completed';
+              if (s.is_active || s.status === 'active') statusClass = 'dot-active';
+              else if (s.status === 'failed' || s.failed_calls > 0) statusClass = 'dot-failed';
+              else if (s.status === 'risk' || s.risks_count > 0) statusClass = 'dot-risk';
 
-            return (
-              <div
-                key={s.session_id}
-                className={`session-card ${isSelected ? 'active' : ''}`}
-                onClick={() => onSelectSession(s.session_id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectSession(s.session_id);
-                  }
-                }}
-              >
-                <div className="session-card-top">
-                  <div className="session-id-group">
-                    <span className={`status-dot-sm ${statusClass}`} />
-                    <span className="session-short-id">{s.short_session_id}</span>
-                  </div>
-                  <div className="session-badges-group">
-                    <span className={`badge-agent-sm ${agentStyle.text}`}>
-                      {s.agent}
-                    </span>
-                    {s.primary_model && (
-                      <span className="badge-model-sm-list" title={`Primary model: ${s.primary_model}`}>
-                        {formatModelName(s.primary_model)}
+              return (
+                <div
+                  key={s.session_id}
+                  className={`session-card ${isSelected ? 'active' : ''}`}
+                  onClick={() => onSelectSession(s.session_id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectSession(s.session_id);
+                    }
+                  }}
+                >
+                  <div className="session-card-top">
+                    <div className="session-id-group">
+                      <span className={`status-dot-sm ${statusClass}`} />
+                      <span className="session-short-id">{s.short_session_id}</span>
+                    </div>
+                    <div className="session-badges-group">
+                      <span className={`badge-agent-sm ${agentStyle.text}`}>
+                        {s.agent}
                       </span>
-                    )}
+                      {s.primary_model && (
+                        <span className="badge-model-sm-list" title={`Primary model: ${s.primary_model}`}>
+                          {formatModelName(s.primary_model)}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {/* Session Title if user prompt available */}
-                {s.title && (
-                  <div className="session-card-title" title={s.title}>
-                    {s.title}
-                  </div>
-                )}
+                  {s.title && (
+                    <div className="session-card-title" title={s.title}>
+                      {s.title}
+                    </div>
+                  )}
 
-                <div className="session-card-bottom">
-                  <span className="session-time" title={s.start_time}>
-                    {relTime}
-                  </span>
-                  <span className="session-meta">
-                    {s.total_calls} calls • {formatTokens(s.total_tokens)}
-                    {s.reliability_score !== undefined && (
-                      <> • {s.reliability_score}/100</>
-                    )}
-                  </span>
-                </div>
-                {(childrenByParent[s.session_id]?.length || 0) > 0 && (
-                  <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed var(--border)' }}>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      style={{ padding: '2px 8px', fontSize: 11 }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setExpandedParents((prev) => ({ ...prev, [s.session_id]: !prev[s.session_id] }));
-                      }}
-                    >
-                      {expandedParents[s.session_id] ? '▾' : '▸'} {childrenByParent[s.session_id].length} subagent session(s)
-                    </button>
-                    {expandedParents[s.session_id] && (
-                      <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4, paddingLeft: 10 }}>
-                        {childrenByParent[s.session_id].map((child) => (
-                          <div
-                            key={child.session_id}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSelectSession(child.session_id);
-                            }}
-                            style={{
-                              fontSize: 11,
-                              padding: '4px 6px',
-                              borderRadius: 6,
-                              border: '1px solid var(--border)',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              gap: 6,
-                            }}
-                          >
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              ↳ {child.short_session_id} {child.title || child.agent}
-                            </span>
-                            <span style={{ opacity: 0.7, whiteSpace: 'nowrap' }}>{child.total_calls} calls</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                  <div className="session-card-bottom">
+                    <span className="session-time" title={s.start_time}>
+                      {relTime}
+                    </span>
+                    <span className="session-meta">
+                      {s.total_calls} calls • {formatTokens(s.total_tokens)}
+                      {s.reliability_score !== undefined && (
+                        <> • {s.reliability_score}/100</>
+                      )}
+                    </span>
                   </div>
-                )}
+                  {(childrenByParent[s.session_id]?.length || 0) > 0 && (
+                    <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed var(--border)' }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ padding: '2px 8px', fontSize: 11 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedParents((prev) => ({ ...prev, [s.session_id]: !prev[s.session_id] }));
+                        }}
+                      >
+                        {expandedParents[s.session_id] ? '▾' : '▸'} {childrenByParent[s.session_id].length} subagent session(s)
+                      </button>
+                      {expandedParents[s.session_id] && (
+                        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4, paddingLeft: 10 }}>
+                          {childrenByParent[s.session_id].map((child) => (
+                            <div
+                              key={child.session_id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSelectSession(child.session_id);
+                              }}
+                              style={{
+                                fontSize: 11,
+                                padding: '4px 6px',
+                                borderRadius: 6,
+                                border: '1px solid var(--border)',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                gap: 6,
+                              }}
+                            >
+                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                ↳ {child.short_session_id} {child.title || child.agent}
+                              </span>
+                              <span style={{ opacity: 0.7, whiteSpace: 'nowrap' }}>{child.total_calls} calls</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            };
+
+            const shouldGroup = statusFilter === 'all' && !search && sortBy === 'recent';
+            if (!shouldGroup) {
+              return filteredAndSortedSessions.map(renderCard);
+            }
+
+            const activeList: SessionSummary[] = [];
+            const attentionList: SessionSummary[] = [];
+            const completedList: SessionSummary[] = [];
+            for (const s of filteredAndSortedSessions) {
+              if (s.is_active || s.status === 'active' || s.pending_calls > 0) {
+                activeList.push(s);
+              } else if (s.status === 'failed' || s.failed_calls > 0 || s.status === 'risk' || s.risks_count > 0) {
+                attentionList.push(s);
+              } else {
+                completedList.push(s);
+              }
+            }
+
+            const sections = [
+              { title: 'Active / Live', color: 'var(--success, #10b981)', items: activeList },
+              { title: 'Attention Needed', color: 'var(--warn, #f59e0b)', items: attentionList },
+              { title: 'Completed', color: 'var(--text-muted)', items: completedList },
+            ].filter((sec) => sec.items.length > 0);
+
+            return sections.map((sec) => (
+              <div key={sec.title} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
+                <div
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    color: sec.color,
+                    padding: '4px 4px 2px',
+                  }}
+                >
+                  {sec.title} ({sec.items.length})
+                </div>
+                {sec.items.map(renderCard)}
               </div>
-            );
-          })
+            ));
+          })()
         )}
       </div>
     </div>

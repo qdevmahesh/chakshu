@@ -259,6 +259,49 @@ func Handler(st *store.Store) http.Handler {
 		writeJSON(w, map[string]any{"status": "ok", "scanned_at": time.Now().UTC().Format(time.RFC3339Nano)})
 	})
 
+	// API: Server-Sent Events live stream for new tool calls
+	mux.HandleFunc("/api/stream", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			http.Error(w, "streaming unsupported", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Connection", "keep-alive")
+
+		lastTotal, _ := st.Total()
+		_, _ = fmt.Fprintf(w, "event: ready\ndata: {\"total\":%d}\n\n", lastTotal)
+		flusher.Flush()
+
+		ticker := time.NewTicker(1500 * time.Millisecond)
+		pingTicker := time.NewTicker(15 * time.Second)
+		defer ticker.Stop()
+		defer pingTicker.Stop()
+
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-ticker.C:
+				refresh(st)
+				curTotal, err := st.Total()
+				if err == nil && curTotal != lastTotal {
+					lastTotal = curTotal
+					_, _ = fmt.Fprintf(w, "event: update\ndata: {\"total\":%d}\n\n", curTotal)
+					flusher.Flush()
+				}
+			case <-pingTicker.C:
+				_, _ = fmt.Fprint(w, ": ping\n\n")
+				flusher.Flush()
+			}
+		}
+	})
+
 	// API: server state for freshness indicators
 	mux.HandleFunc("/api/meta", func(w http.ResponseWriter, r *http.Request) {
 		refresh(st)
@@ -595,6 +638,57 @@ func Handler(st *store.Store) http.Handler {
 		writeJSON(w, map[string]any{"status": "ok", "id": req.ID, "user_state": req.UserState})
 	})
 
+	// API: neural mind map graph of session memories, sessions, and touched files
+	mux.HandleFunc("/api/memory/graph", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		refresh(st)
+		q := r.URL.Query()
+		sessionID := q.Get("session_id")
+		if sessionID == "" {
+			sessionID = q.Get("session")
+		}
+		limit, _ := strconv.Atoi(q.Get("limit"))
+		if limit <= 0 {
+			limit = 100
+		}
+
+		items, err := st.ListSessionMemories(sessionID, "", "", limit)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if len(items) == 0 && sessionID == "" {
+			if recent, err := st.Recent(maxScan); err == nil && len(recent) > 0 {
+				bySession := make(map[string][]event.ToolCall)
+				for _, c := range recent {
+					if c.SessionID != "" {
+						bySession[c.SessionID] = append(bySession[c.SessionID], c)
+					}
+				}
+				for _, sc := range bySession {
+					if mems, edges := memory.ExtractSessionMemories(sc); len(mems) > 0 {
+						_ = st.UpsertSessionMemories(mems, edges)
+					}
+				}
+				items, _ = st.ListSessionMemories("", "", "", limit)
+			}
+		}
+		if len(items) > 0 {
+			cwd, _ := os.Getwd()
+			memory.ReconcileSessionMemories(st, items, cwd)
+		}
+
+		graph, err := st.GetMemoryGraph(sessionID, limit)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, graph)
+	})
+
 	// API: list pre-execution file snapshots
 	mux.HandleFunc("/api/snapshots", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -611,6 +705,28 @@ func Handler(st *store.Store) http.Handler {
 			snaps = []store.FileSnapshotRecord{}
 		}
 		writeJSON(w, snaps)
+	})
+
+	// API: pre-execution vs current workspace file diff for a snapshot
+	mux.HandleFunc("/api/snapshots/diff", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		id := r.URL.Query().Get("id")
+		if id == "" {
+			id = r.URL.Query().Get("call_id")
+		}
+		if id == "" {
+			http.Error(w, "missing id or call_id", http.StatusBadRequest)
+			return
+		}
+		diff, err := snapshot.Diff(st, id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, diff)
 	})
 
 	// API: rollback a file from its pre-execution snapshot

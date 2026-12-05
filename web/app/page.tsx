@@ -358,11 +358,12 @@ export default function DashboardPage() {
     }
   }, [currentView]);
 
-  // Polling loop with pause-on-blur
+  // SSE live stream + fallback polling loop with pause-on-blur
   useEffect(() => {
     if (!isLive) return;
 
     let timer: NodeJS.Timeout | null = null;
+    let es: EventSource | null = null;
 
     const tick = () => {
       if (document.visibilityState === 'visible') {
@@ -370,7 +371,16 @@ export default function DashboardPage() {
       }
     };
 
-    timer = setInterval(tick, 2000);
+    if (typeof EventSource !== 'undefined') {
+      es = new EventSource('/api/stream');
+      es.addEventListener('update', () => {
+        if (document.visibilityState === 'visible') {
+          refreshAll();
+        }
+      });
+    }
+
+    timer = setInterval(tick, 5000);
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
@@ -381,6 +391,7 @@ export default function DashboardPage() {
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
+      if (es) es.close();
       if (timer) clearInterval(timer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -688,12 +699,18 @@ export default function DashboardPage() {
         onNavigateToSession={handleJumpToSession}
       />
 
-      {/* 5. Global Full-Text Search Modal */}
+      {/* 5. Global Full-Text Search & Command Palette */}
       <GlobalSearchModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         onSelectCall={setSelectedCall}
         onNavigateToSession={handleJumpToSession}
+        onNavigate={handleNavigateView}
+        onToggleLive={() => setIsLive(!isLive)}
+        onToggleTheme={toggleTheme}
+        onRefresh={handleManualRefresh}
+        isLive={isLive}
+        theme={theme}
       />
     </main>
   );

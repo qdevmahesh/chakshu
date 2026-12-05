@@ -34,7 +34,9 @@ import {
   SearchResponse,
   SecurityEventsResponse,
   SessionMemoryRecord,
+  MemoryGraphResponse,
   FileSnapshotRecord,
+  SnapshotDiff,
 } from './types';
 
 export async function searchCalls(params: {
@@ -698,6 +700,21 @@ export async function fetchSessionDecisions(params?: {
   return res.json();
 }
 
+export async function fetchMemoryGraph(params?: {
+  sessionId?: string;
+  limit?: number;
+}): Promise<MemoryGraphResponse> {
+  const query = new URLSearchParams();
+  if (params?.sessionId) query.set('session_id', params.sessionId);
+  if (params?.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  const res = await fetch(`/api/memory/graph${qs ? `?${qs}` : ''}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch memory graph: ${res.statusText}`);
+  }
+  return res.json();
+}
+
 export async function updateSessionDecisionState(
   id: string,
   user_state: 'pinned' | 'verified' | 'dismissed' | 'unreviewed'
@@ -717,6 +734,14 @@ export async function fetchSnapshots(sessionId?: string): Promise<FileSnapshotRe
   const res = await fetch(`/api/snapshots${qs}`);
   if (!res.ok) {
     throw new Error(`Failed to fetch snapshots: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function fetchSnapshotDiff(idOrCallId: string): Promise<SnapshotDiff> {
+  const res = await fetch(`/api/snapshots/diff?id=${encodeURIComponent(idOrCallId)}`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch snapshot diff: ${res.statusText}`);
   }
   return res.json();
 }

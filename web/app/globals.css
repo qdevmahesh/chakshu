@@ -3947,3 +3947,33 @@ tr.clickable-row:hover {
 .si-step-pill { display: inline-block; width: fit-content; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 2px 8px; border-radius: 10px; background: var(--accent-subtle); color: var(--accent); }
 .si-drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; justify-content: flex-end; z-index: 1000; }
 .si-drawer { background: var(--card-bg); border-left: 1px solid var(--border); width: 100%; max-width: 760px; height: 100vh; overflow-y: auto; padding: 20px; box-shadow: -8px 0 30px rgba(0,0,0,.35); }
+
+/* React Flow theme integration */
+.react-flow__controls-button {
+  background: var(--card-bg) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+  fill: var(--text) !important;
+  padding: 4px !important;
+  width: 28px !important;
+  height: 28px !important;
+}
+.react-flow__controls-button svg {
+  width: 14px !important;
+  height: 14px !important;
+  max-width: 14px !important;
+  max-height: 14px !important;
+  fill: var(--text) !important;
+  color: var(--text) !important;
+  display: block !important;
+}
+.react-flow__controls-button svg path {
+  fill: var(--text) !important;
+}
+.react-flow__controls-button:hover {
+  background: var(--card-hover) !important;
+}
+.react-flow__attribution {
+  background: var(--card-bg) !important;
+  color: var(--text-muted) !important;
+}

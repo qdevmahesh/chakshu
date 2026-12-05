@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"chakshu/internal/formatter"
 	"chakshu/internal/store"
 )
 
@@ -124,6 +125,72 @@ func Rollback(st *store.Store, callID string) (*store.FileSnapshotRecord, error)
 	}
 	rec.RolledBack = true
 	return rec, nil
+}
+
+// SnapshotDiff holds pre-execution ("before") and current workspace ("after") file contents.
+type SnapshotDiff struct {
+	ID         string `json:"id"`
+	CallID     string `json:"call_id"`
+	FilePath   string `json:"file_path"`
+	Existed    bool   `json:"existed"`
+	RolledBack bool   `json:"rolled_back"`
+	Before     string `json:"before"`
+	After      string `json:"after"`
+	Truncated  bool   `json:"truncated,omitempty"`
+}
+
+const maxDiffBytes = 64 * 1024
+
+// Diff returns the pre-execution snapshot content alongside the current file on disk.
+func Diff(st *store.Store, idOrCallID string) (*SnapshotDiff, error) {
+	if st == nil {
+		return nil, fmt.Errorf("store is required")
+	}
+	rec, err := st.GetFileSnapshotByCall(idOrCallID)
+	if err != nil {
+		return nil, err
+	}
+	if rec == nil {
+		return nil, fmt.Errorf("no snapshot found for %q", idOrCallID)
+	}
+
+	out := &SnapshotDiff{
+		ID:         rec.ID,
+		CallID:     rec.CallID,
+		FilePath:   rec.FilePath,
+		Existed:    rec.Existed,
+		RolledBack: rec.RolledBack,
+	}
+
+	readCapped := func(path string) (string, bool) {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return "", false
+		}
+		trunc := false
+		if len(data) > maxDiffBytes {
+			data = data[:maxDiffBytes]
+			trunc = true
+		}
+		return formatter.RedactSecrets(string(data)), trunc
+	}
+
+	if rec.Existed && rec.SnapshotPath != "" {
+		var t bool
+		out.Before, t = readCapped(rec.SnapshotPath)
+		if t {
+			out.Truncated = true
+		}
+	}
+	if rec.FilePath != "" {
+		var t bool
+		out.After, t = readCapped(rec.FilePath)
+		if t {
+			out.Truncated = true
+		}
+	}
+
+	return out, nil
 }
 
 // CaptureFromHook parses a PreToolUse JSON payload (e.g. from Claude Code or Cursor hooks)

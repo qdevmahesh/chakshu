@@ -196,9 +196,11 @@ export interface SessionMemoryRecord {
   id: string;
   session_id: string;
   source_call_id: string;
+  source_step?: number;
   agent: string;
-  memory_type: 'constraint' | 'decision' | 'workaround' | 'dead_end' | string;
+  memory_type: 'constraint' | 'decision' | 'prompt_task' | 'workaround' | 'dead_end' | string;
   title: string;
+  summary?: string;
   content: string;
   file_path: string;
   status: string;
@@ -207,6 +209,45 @@ export interface SessionMemoryRecord {
   triggered_by: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface MemoryGraphNode {
+  id: string;
+  kind: 'session' | 'constraint' | 'decision' | 'prompt_task' | 'workaround' | 'dead_end' | 'file' | string;
+  label: string;
+  summary?: string;
+  content?: string;
+  status?: string;
+  user_state?: string;
+  agent?: string;
+  session_id?: string;
+  file_path?: string;
+  source_call_id?: string;
+  source_step?: number;
+  confidence?: number;
+  created_at?: string;
+}
+
+export interface MemoryGraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  relation:
+    | 'originated_in'
+    | 'touches'
+    | 'touches_file'
+    | 'supersedes'
+    | 'contradicts'
+    | 'resolves'
+    | 'led_to'
+    | 'blocked_by'
+    | 'replaced_by'
+    | string;
+}
+
+export interface MemoryGraphResponse {
+  nodes: MemoryGraphNode[];
+  edges: MemoryGraphEdge[];
 }
 
 export interface FileSnapshotRecord {
@@ -219,6 +260,17 @@ export interface FileSnapshotRecord {
   existed: boolean;
   rolled_back: boolean;
   created_at: string;
+}
+
+export interface SnapshotDiff {
+  id: string;
+  call_id: string;
+  file_path: string;
+  existed: boolean;
+  rolled_back: boolean;
+  before: string;
+  after: string;
+  truncated?: boolean;
 }
 
 export interface SkillRecord {

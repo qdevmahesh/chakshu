@@ -5,7 +5,8 @@ import { fetchMemoryOverview, fetchSessionDecisions, updateSessionDecisionState 
 import { GlobalMemoryOverview, SessionMemoryRecord } from '../lib/types';
 import { formatTokens, formatCost } from '../lib/format';
 import { PersistentMemoryTable } from './PersistentMemoryTable';
-import { Brain, AlertTriangle, Layers, Cpu, ShieldAlert, RefreshCw } from 'lucide-react';
+import { MemoryGraphView } from './MemoryGraphView';
+import { Brain, AlertTriangle, Layers, Cpu, ShieldAlert, RefreshCw, Network } from 'lucide-react';
 
 interface GlobalMemoryViewProps {
   refreshTick: number;
@@ -20,6 +21,7 @@ export const GlobalMemoryView: React.FC<GlobalMemoryViewProps> = ({ refreshTick 
   const [tierFilter, setTierFilter] = useState<TierFilter>('all');
   const [decisions, setDecisions] = useState<SessionMemoryRecord[]>([]);
   const [decisionTypeFilter, setDecisionTypeFilter] = useState<string>('all');
+  const [ledgerViewMode, setLedgerViewMode] = useState<'ledger' | 'mindmap'>('ledger');
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [updatingDecisionId, setUpdatingDecisionId] = useState<string | null>(null);
 
@@ -79,6 +81,36 @@ export const GlobalMemoryView: React.FC<GlobalMemoryViewProps> = ({ refreshTick 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '16px 0' }}>
+      {/* Top-Level View Switcher */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => setLedgerViewMode('ledger')}
+            className={`nav-tab-btn ${ledgerViewMode === 'ledger' ? 'active' : ''}`}
+            style={{ fontSize: 13, padding: '6px 14px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          >
+            <Layers size={14} />
+            Memory Overview &amp; Ledger
+          </button>
+          <button
+            type="button"
+            onClick={() => setLedgerViewMode('mindmap')}
+            className={`nav-tab-btn ${ledgerViewMode === 'mindmap' ? 'active' : ''}`}
+            style={{ fontSize: 13, padding: '6px 14px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          >
+            <Network size={14} />
+            Neural Mind Map
+          </button>
+        </div>
+      </div>
+
+      {ledgerViewMode === 'mindmap' ? (
+        <div className="memory-card" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 12, padding: '20px' }}>
+          <MemoryGraphView refreshTick={refreshTick} height={600} />
+        </div>
+      ) : (
+        <>
       {/* Top Summary Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14 }}>
         <div className="memory-card" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px 18px' }}>
@@ -181,85 +213,87 @@ export const GlobalMemoryView: React.FC<GlobalMemoryViewProps> = ({ refreshTick 
           </div>
         </div>
 
-        {decisionError && (
-          <div style={{ fontSize: 12, color: 'var(--danger)', marginBottom: 10 }}>{decisionError}</div>
-        )}
-        {decisions.filter((d) => d.user_state !== 'dismissed' && (decisionTypeFilter === 'all' || d.memory_type === decisionTypeFilter)).length === 0 ? (
-          <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '16px 0' }}>
-            No extracted decisions or constraints match this filter yet.
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {decisions
-              .filter((d) => d.user_state !== 'dismissed' && (decisionTypeFilter === 'all' || d.memory_type === decisionTypeFilter))
-              .map((d) => (
-                <div
-                  key={d.id}
-                  style={{
-                    border: '1px solid var(--border)',
-                    borderRadius: 8,
-                    padding: '10px 14px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span className="badge-tag">{d.memory_type.toUpperCase()}</span>
-                      <span style={{ fontWeight: 700, fontSize: 13 }}>{d.title}</span>
-                      {d.status && d.status !== 'active' && (
-                        <span
-                          className={`incident-threat-badge ${
-                            d.status === 'contradicted' ? 'threat-badge-critical' : 'threat-badge-medium'
-                          }`}
-                        >
-                          {d.status.toUpperCase()}
-                        </span>
-                      )}
-                      {d.user_state !== 'unreviewed' && (
-                        <span style={{ fontSize: 11, opacity: 0.8 }}>[{d.user_state}]</span>
-                      )}
+        <>
+            {decisionError && (
+              <div style={{ fontSize: 12, color: 'var(--danger)', marginBottom: 10 }}>{decisionError}</div>
+            )}
+            {decisions.filter((d) => d.user_state !== 'dismissed' && (decisionTypeFilter === 'all' || d.memory_type === decisionTypeFilter)).length === 0 ? (
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '16px 0' }}>
+                No extracted decisions or constraints match this filter yet.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {decisions
+                  .filter((d) => d.user_state !== 'dismissed' && (decisionTypeFilter === 'all' || d.memory_type === decisionTypeFilter))
+                  .map((d) => (
+                    <div
+                      key={d.id}
+                      style={{
+                        border: '1px solid var(--border)',
+                        borderRadius: 8,
+                        padding: '10px 14px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span className="badge-tag">{d.memory_type.toUpperCase()}</span>
+                          <span style={{ fontWeight: 700, fontSize: 13 }}>{d.title}</span>
+                          {d.status && d.status !== 'active' && (
+                            <span
+                              className={`incident-threat-badge ${
+                                d.status === 'contradicted' ? 'threat-badge-critical' : 'threat-badge-medium'
+                              }`}
+                            >
+                              {d.status.toUpperCase()}
+                            </span>
+                          )}
+                          {d.user_state !== 'unreviewed' && (
+                            <span style={{ fontSize: 11, opacity: 0.8 }}>[{d.user_state}]</span>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          {(['pinned', 'verified', 'dismissed'] as const).map((st) => (
+                            <button
+                              key={st}
+                              className="btn-secondary"
+                              disabled={updatingDecisionId === d.id}
+                              style={{ padding: '2px 8px', fontSize: 11 }}
+                              onClick={async () => {
+                                setUpdatingDecisionId(d.id);
+                                setDecisionError(null);
+                                try {
+                                  await updateSessionDecisionState(d.id, st);
+                                  setDecisions((prev) =>
+                                    prev.map((item) => (item.id === d.id ? { ...item, user_state: st } : item))
+                                  );
+                                } catch (err) {
+                                  setDecisionError(err instanceof Error ? err.message : 'Failed to update decision state');
+                                } finally {
+                                  setUpdatingDecisionId(null);
+                                }
+                              }}
+                            >
+                              {st === 'pinned' ? 'Pin' : st === 'verified' ? 'Verify' : 'Dismiss'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 12.5, opacity: 0.9 }}>{d.content}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                        <span>agent: {d.agent || 'unknown'}</span>
+                        <span>session: {d.session_id}</span>
+                        {d.source_call_id && <span>call: {d.source_call_id}</span>}
+                        <span>trigger: {d.triggered_by}</span>
+                        {d.file_path && <span>file: {d.file_path}</span>}
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {(['pinned', 'verified', 'dismissed'] as const).map((st) => (
-                        <button
-                          key={st}
-                          className="btn-secondary"
-                          disabled={updatingDecisionId === d.id}
-                          style={{ padding: '2px 8px', fontSize: 11 }}
-                          onClick={async () => {
-                            setUpdatingDecisionId(d.id);
-                            setDecisionError(null);
-                            try {
-                              await updateSessionDecisionState(d.id, st);
-                              setDecisions((prev) =>
-                                prev.map((item) => (item.id === d.id ? { ...item, user_state: st } : item))
-                              );
-                            } catch (err) {
-                              setDecisionError(err instanceof Error ? err.message : 'Failed to update decision state');
-                            } finally {
-                              setUpdatingDecisionId(null);
-                            }
-                          }}
-                        >
-                          {st === 'pinned' ? 'Pin' : st === 'verified' ? 'Verify' : 'Dismiss'}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 12.5, opacity: 0.9 }}>{d.content}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                    <span>agent: {d.agent || 'unknown'}</span>
-                    <span>session: {d.session_id}</span>
-                    {d.source_call_id && <span>call: {d.source_call_id}</span>}
-                    <span>trigger: {d.triggered_by}</span>
-                    {d.file_path && <span>file: {d.file_path}</span>}
-                  </div>
-                </div>
-              ))}
-          </div>
-        )}
+                  ))}
+              </div>
+            )}
+          </>
       </div>
 
       {overview.flagged_memory_files > 0 && (
@@ -267,6 +301,8 @@ export const GlobalMemoryView: React.FC<GlobalMemoryViewProps> = ({ refreshTick 
           <ShieldAlert size={14} />
           <span>{overview.flagged_memory_files} memory file(s) contain potential prompt injections, unsafe commands, or exposed credentials.</span>
         </div>
+      )}
+        </>
       )}
     </div>
   );

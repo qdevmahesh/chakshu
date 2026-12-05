@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { SessionMemoryDetail, UICall } from '../lib/types';
 import { formatTokens, formatCost } from '../lib/format';
 import { PersistentMemoryTable } from './PersistentMemoryTable';
+import { MemoryGraphView } from './MemoryGraphView';
 import {
   Brain,
   CheckCircle2,
@@ -16,6 +17,7 @@ import {
   FileText,
   PenTool,
   Scissors,
+  Network,
 } from 'lucide-react';
 
 interface MemoryDetailViewProps {
@@ -23,6 +25,8 @@ interface MemoryDetailViewProps {
   calls: UICall[];
   agent: string;
   primaryModel?: string;
+  onJumpToTrace?: (query: string) => void;
+  onViewSource?: (sessionId: string, callId: string, step?: number) => void;
 }
 
 export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
@@ -30,6 +34,8 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
   calls,
   agent,
   primaryModel,
+  onJumpToTrace,
+  onViewSource,
 }) => {
   const [selectedTrajectoryStep, setSelectedTrajectoryStep] = useState<number | null>(null);
 
@@ -325,6 +331,8 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
               {bloat_hotspots.map((h, i) => (
                 <div
                   key={i}
+                  onClick={() => onJumpToTrace?.(h.target || h.tool)}
+                  title={onJumpToTrace ? 'Click to inspect this step in Execution Trace' : undefined}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -333,6 +341,7 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
                     background: 'var(--bg-secondary)',
                     borderRadius: 8,
                     border: '1px solid var(--border-subtle)',
+                    cursor: onJumpToTrace ? 'pointer' : 'default',
                   }}
                 >
                   <div>
@@ -547,6 +556,25 @@ export const MemoryDetailView: React.FC<MemoryDetailViewProps> = ({
           emptyMessage="No persistent memory or rule files found in this session's workspace or global paths."
         />
       </div>
+
+      {/* 5. Session Neural Mind Map */}
+      {memory.session_id && (
+        <div
+          className="memory-card"
+          style={{
+            background: 'var(--card-bg)',
+            border: '1px solid var(--border)',
+            borderRadius: '12px',
+            padding: '20px',
+          }}
+        >
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Network size={16} className="text-accent" />
+            Session Memory Mind Map
+          </div>
+          <MemoryGraphView sessionId={memory.session_id} height={460} onViewSource={onViewSource} />
+        </div>
+      )}
     </div>
   );
 };

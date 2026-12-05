@@ -101,3 +101,82 @@ func TestExtractSessionMemoriesAndPersistence(t *testing.T) {
 		t.Fatalf("expected pinned memory to survive re-upsert, got %+v", listed)
 	}
 }
+
+func TestExtractPromptTaskAndTypedEdges(t *testing.T) {
+	now := time.Now().UTC()
+	exit1 := 1
+	exit0 := 0
+
+	longPrompt := "# Task: Refactor memory graph\nWe must always ensure the UI never freezes and should keep the layout responsive across all sessions and files when rendering large traces."
+	calls := []event.ToolCall{
+		{
+			ID:        "c1",
+			Agent:     "gemini",
+			SessionID: "sess-p0",
+			Tool:      "user_prompt",
+			Kind:      "chat",
+			Input:     longPrompt,
+			Timestamp: now.Add(-5 * time.Minute),
+		},
+		{
+			ID:        "c2",
+			Agent:     "gemini",
+			SessionID: "sess-p0",
+			Tool:      "edit_file",
+			Kind:      "tool",
+			Input:     `{"file_path":"internal/store/memories.go"}`,
+			Status:    "fail",
+			ExitCode:  &exit1,
+			Timestamp: now.Add(-4 * time.Minute),
+		},
+		{
+			ID:        "c3",
+			Agent:     "gemini",
+			SessionID: "sess-p0",
+			Tool:      "edit_file",
+			Kind:      "tool",
+			Input:     `{"file_path":"internal/store/memories.go"}`,
+			Status:    "fail",
+			ExitCode:  &exit1,
+			Timestamp: now.Add(-3 * time.Minute),
+		},
+		{
+			ID:        "c4",
+			Agent:     "gemini",
+			SessionID: "sess-p0",
+			Tool:      "edit_file",
+			Kind:      "tool",
+			Input:     `{"file_path":"internal/store/memories.go"}`,
+			Status:    "ok",
+			ExitCode:  &exit0,
+			Timestamp: now.Add(-2 * time.Minute),
+		},
+	}
+
+	mems, edges := ExtractSessionMemories(calls)
+	hasPromptTask := false
+	for _, m := range mems {
+		if m.SourceStep <= 0 {
+			t.Fatalf("expected source_step > 0 on %s", m.ID)
+		}
+		if m.Summary == "" {
+			t.Fatalf("expected non-empty summary on %s", m.ID)
+		}
+		if m.MemoryType == "prompt_task" {
+			hasPromptTask = true
+		}
+	}
+	if !hasPromptTask {
+		t.Fatalf("expected prompt_task memory for long prompt, got %+v", mems)
+	}
+
+	rels := map[string]bool{}
+	for _, e := range edges {
+		rels[e.Relation] = true
+	}
+	for _, want := range []string{"blocked_by", "replaced_by", "touches_file"} {
+		if !rels[want] {
+			t.Fatalf("expected %q edge in %+v", want, edges)
+		}
+	}
+}

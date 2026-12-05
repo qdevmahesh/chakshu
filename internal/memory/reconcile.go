@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"chakshu/internal/store"
 )
@@ -34,9 +35,10 @@ func ReconcileSessionMemories(st *store.Store, items []store.SessionMemoryRecord
 		return items[idxOrder[a]].UpdatedAt.After(items[idxOrder[b]].UpdatedAt)
 	})
 
-	seenFileType := make(map[string]bool)
-	posSubjects := make(map[string]bool)
-	negSubjects := make(map[string]bool)
+	seenFileType := make(map[string]string)
+	posSubjects := make(map[string][]string)
+	negSubjects := make(map[string][]string)
+	var newEdges []store.MemoryEdgeRecord
 
 	for _, idx := range idxOrder {
 		m := &items[idx]
@@ -44,11 +46,22 @@ func ReconcileSessionMemories(st *store.Store, items []store.SessionMemoryRecord
 			continue
 		}
 		for _, match := range positiveDirectiveRe.FindAllStringSubmatch(m.Content, -1) {
-			posSubjects[strings.ToLower(match[2])] = true
+			subj := strings.ToLower(match[2])
+			posSubjects[subj] = append(posSubjects[subj], m.ID)
 		}
 		for _, match := range negativeDirectiveRe.FindAllStringSubmatch(m.Content, -1) {
-			negSubjects[strings.ToLower(match[2])] = true
+			subj := strings.ToLower(match[2])
+			negSubjects[subj] = append(negSubjects[subj], m.ID)
 		}
+	}
+
+	firstOtherID := func(ids []string, selfID string) string {
+		for _, id := range ids {
+			if id != "" && id != selfID {
+				return id
+			}
+		}
+		return ""
 	}
 
 	for _, idx := range idxOrder {
@@ -59,32 +72,46 @@ func ReconcileSessionMemories(st *store.Store, items []store.SessionMemoryRecord
 		newStatus := "active"
 
 		// 1. Contradiction check: subject has both positive and negative directives across active memories.
-		contradicted := false
+		var contradictedBy string
 		for _, match := range positiveDirectiveRe.FindAllStringSubmatch(m.Content, -1) {
-			if negSubjects[strings.ToLower(match[2])] {
-				contradicted = true
+			if otherID := firstOtherID(negSubjects[strings.ToLower(match[2])], m.ID); otherID != "" {
+				contradictedBy = otherID
 				break
 			}
 		}
-		if !contradicted {
+		if contradictedBy == "" {
 			for _, match := range negativeDirectiveRe.FindAllStringSubmatch(m.Content, -1) {
-				if posSubjects[strings.ToLower(match[2])] {
-					contradicted = true
+				if otherID := firstOtherID(posSubjects[strings.ToLower(match[2])], m.ID); otherID != "" {
+					contradictedBy = otherID
 					break
 				}
 			}
 		}
-		if contradicted {
+		if contradictedBy != "" {
 			newStatus = "contradicted"
+			newEdges = append(newEdges, store.MemoryEdgeRecord{
+				ID:           edgeID(m.ID, "contradicts", contradictedBy),
+				FromMemoryID: m.ID,
+				Relation:     "contradicts",
+				ToTarget:     contradictedBy,
+				CreatedAt:    time.Now().UTC(),
+			})
 		}
 
 		// 2. Supersession check: same non-empty file_path + memory_type seen in a newer record.
 		if newStatus == "active" && m.FilePath != "" && (m.MemoryType == "decision" || m.MemoryType == "constraint") {
 			key := strings.ToLower(m.MemoryType + "|" + m.FilePath)
-			if seenFileType[key] {
+			if newerID := seenFileType[key]; newerID != "" && newerID != m.ID {
 				newStatus = "superseded"
-			} else {
-				seenFileType[key] = true
+				newEdges = append(newEdges, store.MemoryEdgeRecord{
+					ID:           edgeID(newerID, "supersedes", m.ID),
+					FromMemoryID: newerID,
+					Relation:     "supersedes",
+					ToTarget:     m.ID,
+					CreatedAt:    time.Now().UTC(),
+				})
+			} else if seenFileType[key] == "" {
+				seenFileType[key] = m.ID
 			}
 		}
 
@@ -105,6 +132,10 @@ func ReconcileSessionMemories(st *store.Store, items []store.SessionMemoryRecord
 				_ = st.UpdateSessionMemoryStatus(m.ID, newStatus)
 			}
 		}
+	}
+
+	if st != nil && len(newEdges) > 0 {
+		_ = st.UpsertMemoryEdges(newEdges)
 	}
 
 	return items

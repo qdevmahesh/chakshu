@@ -85,54 +85,56 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       <div className="header-right">
-        {/* Navigation Tabs */}
-        <nav className="nav-tabs">
+        {/* Navigation Tabs (3-Pillar Grouping: Workspace | Explore | Governance) */}
+        <nav className="nav-tabs" aria-label="Primary navigation">
           <button
             className={`nav-tab-btn ${currentView === 'sessions' ? 'active' : ''}`}
             onClick={() => onNavigate('sessions')}
-            title="Browse agent sessions and traces"
+            title="Workspace: Browse agent sessions, waterfall traces, and context"
           >
-            <Activity size={14} /> Sessions
+            <Activity size={14} /> Workspace
           </button>
+          <span style={{ width: 1, height: 18, background: 'var(--border)', margin: '0 2px', alignSelf: 'center' }} />
           <button
             className={`nav-tab-btn ${currentView === 'calls' ? 'active' : ''}`}
             onClick={() => onNavigate('calls')}
-            title="All agent tool calls"
+            title="Explore: All agent tool calls"
           >
             <Terminal size={14} /> Tool Calls
           </button>
           <button
             className={`nav-tab-btn ${currentView === 'memory' ? 'active' : ''}`}
             onClick={() => onNavigate('memory')}
-            title="Global agent memory hierarchy, user preferences, and auto-memory"
+            title="Explore: Global agent memory hierarchy & Neural Mind Map"
           >
             <Brain size={14} /> Memory
           </button>
           <button
             className={`nav-tab-btn ${currentView === 'skills' ? 'active' : ''}`}
             onClick={() => onNavigate('skills')}
-            title="Skill Intelligence, repeatable benchmarks, and execution evaluation"
+            title="Explore: Skill Intelligence, benchmarks, and evaluation"
           >
-            <Award size={14} /> Skill Intelligence
+            <Award size={14} /> Skills
           </button>
+          <span style={{ width: 1, height: 18, background: 'var(--border)', margin: '0 2px', alignSelf: 'center' }} />
           <button
             className={`nav-tab-btn ${currentView === 'approvals' ? 'active' : ''}`}
             onClick={() => onNavigate('approvals')}
-            title="Human approval and intervention analytics"
+            title="Governance: Human approval and intervention analytics"
           >
             <UserCheck size={14} /> Approvals
           </button>
           <button
             className={`nav-tab-btn ${currentView === 'audit' ? 'active' : ''}`}
             onClick={() => onNavigate('audit')}
-            title="Security anomalies and safety risks"
+            title="Governance: Security anomalies and safety risks"
           >
-            <ShieldAlert size={14} /> Security Audit
+            <ShieldAlert size={14} /> Audit
           </button>
           <button
             className={`nav-tab-btn ${currentView === 'plugins' ? 'active' : ''}`}
             onClick={() => onNavigate('plugins')}
-            title="Installed agent plugins and store inventory"
+            title="Governance: Installed agent plugins and store inventory"
           >
             <Package size={14} /> Plugins
           </button>

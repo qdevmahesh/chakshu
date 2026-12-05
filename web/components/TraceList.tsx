@@ -9,6 +9,7 @@ interface TraceListProps {
   calls: UICall[];
   sessionIsActive?: boolean;
   onNavigateToSession?: (sessionId: string) => void;
+  initialSearch?: string;
 }
 
 function parallelBatchKey(call: UICall): string | null {
@@ -23,15 +24,24 @@ export const TraceList: React.FC<TraceListProps> = ({
   calls,
   sessionIsActive,
   onNavigateToSession,
+  initialSearch = '',
 }) => {
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
   const [hideChatTurns, setHideChatTurns] = useState<boolean>(false);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [filterType, setFilterType] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
+
+  useEffect(() => {
+    if (initialSearch) {
+      setSearchQuery(initialSearch);
+    }
+  }, [initialSearch]);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [viewMode, setViewMode] = useState<'list' | 'waterfall'>('list');
+  const [focusedIdx, setFocusedIdx] = useState<number>(-1);
 
   const hasRunningCalls = (calls || []).some((c) => {
     const st = (c.status || '').toLowerCase();
@@ -111,11 +121,12 @@ export const TraceList: React.FC<TraceListProps> = ({
   if (searchQuery.trim() !== '') {
     const q = searchQuery.toLowerCase();
     displayed = displayed.filter(({ call }) => {
+      const idMatch = (call.id || '').toLowerCase().includes(q);
       const toolMatch = (call.tool || '').toLowerCase().includes(q);
       const inputMatch = (call.unwrapped_payload || call.input || '').toLowerCase().includes(q);
       const outputMatch = (call.output || '').toLowerCase().includes(q);
       const modelMatch = (call.model || '').toLowerCase().includes(q);
-      return toolMatch || inputMatch || outputMatch || modelMatch;
+      return idMatch || toolMatch || inputMatch || outputMatch || modelMatch;
     });
   }
 
@@ -128,6 +139,40 @@ export const TraceList: React.FC<TraceListProps> = ({
     () => orderedCalls.slice(pageStart, pageStart + pageSize),
     [orderedCalls, pageStart, pageSize],
   );
+
+  useEffect(() => {
+    setFocusedIdx(-1);
+  }, [safePage, searchQuery, filterType, sortOrder]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      if (pagedCalls.length === 0) return;
+      if (e.key === 'j' || e.key === 'J') {
+        e.preventDefault();
+        setFocusedIdx((prev) => Math.min(pagedCalls.length - 1, prev + 1));
+      } else if (e.key === 'k' || e.key === 'K') {
+        e.preventDefault();
+        setFocusedIdx((prev) => Math.max(0, prev - 1));
+      } else if (e.key === 'Enter' && focusedIdx >= 0 && focusedIdx < pagedCalls.length) {
+        e.preventDefault();
+        toggleStep(pagedCalls[focusedIdx].call.id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pagedCalls, focusedIdx]);
+
+  const maxDurationMs = useMemo(() => {
+    let m = 1;
+    for (const { call } of pagedCalls) {
+      if ((call.duration_ms || 0) > m) m = call.duration_ms || 0;
+    }
+    return m;
+  }, [pagedCalls]);
 
   return (
     <div className="trace-list-container">
@@ -152,6 +197,40 @@ export const TraceList: React.FC<TraceListProps> = ({
         uniqueTools={uniqueTools}
         toolCounts={toolCounts}
       />
+
+      {/* View Mode & Keyboard Hint Strip */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+          marginBottom: 8,
+        }}
+      >
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`nav-tab-btn ${viewMode === 'list' ? 'active' : ''}`}
+            style={{ fontSize: 11.5, padding: '4px 10px' }}
+          >
+            Trace List
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('waterfall')}
+            className={`nav-tab-btn ${viewMode === 'waterfall' ? 'active' : ''}`}
+            style={{ fontSize: 11.5, padding: '4px 10px' }}
+          >
+            Turn Waterfall
+          </button>
+        </div>
+        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+          <code>J</code>/<code>K</code> step • <code>Enter</code> expand
+        </div>
+      </div>
 
       {/* Trace items */}
       <div className="trace-items-wrapper">
@@ -179,6 +258,139 @@ export const TraceList: React.FC<TraceListProps> = ({
               </button>
             )}
           </div>
+        ) : viewMode === 'waterfall' ? (
+          (() => {
+            type TurnGroup = {
+              turnNumber: number;
+              prompt?: typeof pagedCalls[number];
+              steps: typeof pagedCalls;
+              totalTokens: number;
+              totalDurationMs: number;
+            };
+            const turns: TurnGroup[] = [];
+            let current: TurnGroup = { turnNumber: 0, steps: [], totalTokens: 0, totalDurationMs: 0 };
+            pagedCalls.forEach((entry) => {
+              if (entry.call.kind === 'message') {
+                if (current.prompt || current.steps.length > 0) turns.push(current);
+                current = {
+                  turnNumber: turns.length + 1,
+                  prompt: entry,
+                  steps: [],
+                  totalTokens: entry.call.tokens || ((entry.call.input_tokens || 0) + (entry.call.output_tokens || 0)),
+                  totalDurationMs: entry.call.duration_ms || 0,
+                };
+              } else {
+                current.steps.push(entry);
+                current.totalTokens += entry.call.tokens || ((entry.call.input_tokens || 0) + (entry.call.output_tokens || 0));
+                current.totalDurationMs += entry.call.duration_ms || 0;
+              }
+            });
+            if (current.prompt || current.steps.length > 0) turns.push(current);
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {turns.map((t) => (
+                  <div
+                    key={`turn-${t.turnNumber}`}
+                    style={{
+                      border: '1px solid var(--border)',
+                      borderRadius: 10,
+                      background: 'var(--card-bg)',
+                      padding: '10px 12px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                        <span className="badge-tag">Turn {t.turnNumber}</span>
+                        <span
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: 600,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            maxWidth: 460,
+                          }}
+                        >
+                          {t.prompt ? (t.prompt.call.unwrapped_payload || t.prompt.call.input || t.prompt.call.tool) : 'Tool Execution Sequence'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                        {t.steps.length} calls • {t.totalTokens.toLocaleString()} tok • {t.totalDurationMs}ms
+                      </div>
+                    </div>
+
+                    {t.steps.map(({ call, stepNumber }) => {
+                      const dur = call.duration_ms || 0;
+                      const pct = Math.max(4, Math.min(100, Math.round((dur / maxDurationMs) * 100)));
+                      const st = (call.status || '').toLowerCase();
+                      const barColor =
+                        st === 'fail' || st === 'error'
+                          ? 'var(--danger, #ef4444)'
+                          : st === 'pending'
+                          ? 'var(--warn, #f59e0b)'
+                          : 'var(--accent, #38bdf8)';
+                      const isExpanded = !!expandedSteps[call.id];
+                      return (
+                        <div key={call.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <div
+                            onClick={() => toggleStep(call.id)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                toggleStep(call.id);
+                              }
+                            }}
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: '48px 160px 1fr 70px',
+                              alignItems: 'center',
+                              gap: 8,
+                              padding: '5px 8px',
+                              borderRadius: 6,
+                              background: 'var(--bg-secondary, rgba(15,23,42,0.4))',
+                              cursor: 'pointer',
+                              fontSize: 11.5,
+                            }}
+                          >
+                            <span style={{ color: 'var(--text-muted)' }}>#{stepNumber}</span>
+                            <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {call.tool}
+                            </span>
+                            <div style={{ height: 8, background: 'rgba(148,163,184,0.14)', borderRadius: 4, overflow: 'hidden' }}>
+                              <div style={{ width: `${pct}%`, height: '100%', background: barColor, borderRadius: 4 }} />
+                            </div>
+                            <span style={{ textAlign: 'right', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                              {dur}ms
+                            </span>
+                          </div>
+                          {isExpanded && (
+                            <div style={{ paddingLeft: 12 }}>
+                              <TraceItem
+                                call={call}
+                                index={stepNumber - 1}
+                                stepNumber={stepNumber}
+                                isExpanded={true}
+                                onToggle={() => toggleStep(call.id)}
+                                nowMs={nowMs}
+                                sessionIsActive={sessionIsActive}
+                                onNavigateToSession={onNavigateToSession}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            );
+          })()
         ) : (
           (() => {
             const groups: { key: string | null; items: typeof pagedCalls }[] = [];

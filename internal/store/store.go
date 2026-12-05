@@ -185,6 +185,10 @@ func migrateLegacySchema(db *sql.DB) error {
 			"metadata TEXT NOT NULL DEFAULT '{}'",
 			"updated_at TEXT NOT NULL DEFAULT ''",
 		},
+		"session_memories": {
+			"summary TEXT NOT NULL DEFAULT ''",
+			"source_step INTEGER NOT NULL DEFAULT 0",
+		},
 	}
 
 	for table, columns := range migrations {

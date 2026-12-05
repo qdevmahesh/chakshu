@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
-import { Search, X, ArrowRight, Terminal } from 'lucide-react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { Search, X, ArrowRight, Terminal, Zap } from 'lucide-react';
 import { SearchResult, UICall } from '../lib/types';
+import { MainView } from '../lib/router';
 import { searchCalls } from '../lib/api';
 
 interface GlobalSearchModalProps {
@@ -10,6 +11,12 @@ interface GlobalSearchModalProps {
   onClose: () => void;
   onSelectCall: (call: UICall) => void;
   onNavigateToSession: (sessionId: string) => void;
+  onNavigate?: (view: MainView) => void;
+  onToggleLive?: () => void;
+  onToggleTheme?: () => void;
+  onRefresh?: () => void;
+  isLive?: boolean;
+  theme?: 'dark' | 'light';
 }
 
 function renderSnippet(snippet: string): React.ReactNode {
@@ -41,6 +48,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onClose,
   onSelectCall,
   onNavigateToSession,
+  onNavigate,
+  onToggleLive,
+  onToggleTheme,
+  onRefresh,
+  isLive,
+  theme,
 }) => {
   const [query, setQuery] = useState('');
   const [agent, setAgent] = useState('');
@@ -48,7 +61,54 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedActionIdx, setSelectedActionIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const actions = useMemo(() => {
+    const list: { id: string; label: string; hint: string; run: () => void }[] = [];
+    if (onNavigate) {
+      list.push(
+        { id: 'nav-sessions', label: 'Go to Sessions Workspace', hint: '#/sessions', run: () => onNavigate('sessions') },
+        { id: 'nav-calls', label: 'Go to Tool Calls', hint: '#/calls', run: () => onNavigate('calls') },
+        { id: 'nav-memory', label: 'Go to Memory & Neural Mind Map', hint: '#/memory', run: () => onNavigate('memory') },
+        { id: 'nav-skills', label: 'Go to Skill Intelligence', hint: '#/skills', run: () => onNavigate('skills') },
+        { id: 'nav-approvals', label: 'Go to Approvals', hint: '#/approvals', run: () => onNavigate('approvals') },
+        { id: 'nav-audit', label: 'Go to Security Audit', hint: '#/audit', run: () => onNavigate('audit') },
+        { id: 'nav-plugins', label: 'Go to Plugin Store', hint: '#/plugins', run: () => onNavigate('plugins') },
+      );
+    }
+    if (onToggleLive) {
+      list.push({
+        id: 'act-live',
+        label: isLive ? 'Pause Live Tail' : 'Resume Live Tail',
+        hint: 'streaming',
+        run: onToggleLive,
+      });
+    }
+    if (onToggleTheme) {
+      list.push({
+        id: 'act-theme',
+        label: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Theme`,
+        hint: 'appearance',
+        run: onToggleTheme,
+      });
+    }
+    if (onRefresh) {
+      list.push({
+        id: 'act-refresh',
+        label: 'Refresh Telemetry Now',
+        hint: 'sync',
+        run: onRefresh,
+      });
+    }
+    const q = query.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((a) => a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q));
+  }, [onNavigate, onToggleLive, onToggleTheme, onRefresh, isLive, theme, query]);
+
+  useEffect(() => {
+    setSelectedActionIdx(0);
+  }, [query, open]);
 
   useEffect(() => {
     if (open) {
@@ -140,7 +200,24 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search across all agent sessions, prompts, commands, and outputs..."
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' && actions.length > 0) {
+                e.preventDefault();
+                setSelectedActionIdx((i) => (i + 1) % Math.min(actions.length, 6));
+              } else if (e.key === 'ArrowUp' && actions.length > 0) {
+                e.preventDefault();
+                const count = Math.min(actions.length, 6);
+                setSelectedActionIdx((i) => (i - 1 + count) % count);
+              } else if (e.key === 'Enter' && actions.length > 0 && results.length === 0) {
+                e.preventDefault();
+                const act = actions[selectedActionIdx];
+                if (act) {
+                  act.run();
+                  onClose();
+                }
+              }
+            }}
+            placeholder="Type a command or search across all agent sessions, prompts, and outputs..."
             style={{
               flex: 1,
               background: 'transparent',
@@ -178,9 +255,47 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         </div>
 
         <div style={{ overflowY: 'auto', padding: '10px 14px', flex: 1 }}>
+          {actions.length > 0 && (
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>
+                Quick Actions
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {actions.slice(0, 6).map((act, idx) => (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => {
+                      act.run();
+                      onClose();
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '7px 10px',
+                      borderRadius: 7,
+                      border: `1px solid ${idx === selectedActionIdx ? 'var(--accent, #60a5fa)' : 'transparent'}`,
+                      background: idx === selectedActionIdx ? 'rgba(96, 165, 250, 0.12)' : 'var(--bg-subtle, rgba(255,255,255,0.03))',
+                      color: 'inherit',
+                      cursor: 'pointer',
+                      fontSize: 12.5,
+                      textAlign: 'left',
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <Zap size={13} className="text-accent" />
+                      {act.label}
+                    </span>
+                    <span style={{ fontSize: 11, opacity: 0.6 }}>{act.hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {!query.trim() && (
-            <div style={{ padding: '24px 8px', textAlign: 'center', opacity: 0.7, fontSize: '13px' }}>
-              Full-text SQLite FTS5 search across Claude Code, Codex, and Gemini transcripts.
+            <div style={{ padding: '12px 8px', textAlign: 'center', opacity: 0.65, fontSize: '12px' }}>
+              Start typing to search across Claude Code, Codex, and Gemini transcripts (FTS5).
             </div>
           )}
           {loading && (
