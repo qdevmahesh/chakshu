@@ -46,6 +46,7 @@ RENAMES = {
     "CHANGELOG.md": "changelog.md",
     "ROADMAP.md": "roadmap.md",
     "THIRD_PARTY_NOTICES.md": "third-party-notices.md",
+    "PRIVACY.md": GITHUB_BLOB + "PRIVACY.md",
     "README.md": GITHUB_BLOB + "README.md",
     "LICENSE": GITHUB_BLOB + "LICENSE",
 }
