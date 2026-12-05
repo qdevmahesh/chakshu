@@ -302,3 +302,45 @@ func TestServeGracefulShutdown(t *testing.T) {
 		t.Fatal("Serve did not shut down within 3s after context cancellation")
 	}
 }
+
+func TestCSRFOriginProtection(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "csrf_test.db")
+	st, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	h := Handler(st)
+
+	// Cross-origin POST to sensitive endpoints must be rejected with 403.
+	for _, endpoint := range []string{"/api/kill", "/api/rollback"} {
+		for _, badOrigin := range []string{"https://evil.example.com", "null"} {
+			req := httptest.NewRequest(http.MethodPost, endpoint, strings.NewReader(`{}`))
+			req.Header.Set("Origin", badOrigin)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusForbidden {
+				t.Errorf("POST %s with Origin %q returned %d, want 403", endpoint, badOrigin, rec.Code)
+			}
+		}
+
+		// Cross-origin Referer without Origin must also be rejected.
+		reqRef := httptest.NewRequest(http.MethodPost, endpoint, strings.NewReader(`{}`))
+		reqRef.Header.Set("Referer", "https://evil.example.com/attack.html")
+		recRef := httptest.NewRecorder()
+		h.ServeHTTP(recRef, reqRef)
+		if recRef.Code != http.StatusForbidden {
+			t.Errorf("POST %s with external Referer returned %d, want 403", endpoint, recRef.Code)
+		}
+
+		// Same-origin loopback POST must pass origin check (and hit handler validation -> 400).
+		reqLocal := httptest.NewRequest(http.MethodPost, endpoint, strings.NewReader(`{}`))
+		reqLocal.Header.Set("Origin", "http://127.0.0.1:7777")
+		recLocal := httptest.NewRecorder()
+		h.ServeHTTP(recLocal, reqLocal)
+		if recLocal.Code == http.StatusForbidden {
+			t.Errorf("POST %s with loopback Origin was unexpectedly forbidden", endpoint)
+		}
+	}
+}

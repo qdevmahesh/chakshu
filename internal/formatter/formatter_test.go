@@ -17,8 +17,8 @@ func TestUnwrapPayload(t *testing.T) {
 	}{
 		{
 			name:     "codex js wrapper with exec_command",
-			input:    `const r = await tools.exec_command({cmd:"sed -n '1,24p' /Users/anjalirathod/.codex/skills/.system/skill-creator/SKILL.md",max_output_tokens:1000}); text(r.output);`,
-			expected: `sed -n '1,24p' /Users/anjalirathod/.codex/skills/.system/skill-creator/SKILL.md`,
+			input:    `const r = await tools.exec_command({cmd:"sed -n '1,24p' /Users/test/.codex/skills/.system/skill-creator/SKILL.md",max_output_tokens:1000}); text(r.output);`,
+			expected: `sed -n '1,24p' /Users/test/.codex/skills/.system/skill-creator/SKILL.md`,
 		},
 		{
 			name:     "await tools.exec_command with double quotes",
@@ -88,7 +88,7 @@ func TestUnwrapPayload(t *testing.T) {
 }
 
 func TestCollapseHome(t *testing.T) {
-	mockHome := "/Users/anjalirathod"
+	mockHome := "/Users/test"
 
 	tests := []struct {
 		name     string
@@ -97,27 +97,27 @@ func TestCollapseHome(t *testing.T) {
 	}{
 		{
 			name:     "path with home dir prefix",
-			input:    "sed -n '1,24p' /Users/anjalirathod/.codex/skills/.system/skill-creator/SKILL.md",
+			input:    "sed -n '1,24p' /Users/test/.codex/skills/.system/skill-creator/SKILL.md",
 			expected: "sed -n '1,24p' ~/.codex/skills/.system/skill-creator/SKILL.md",
 		},
 		{
 			name:     "exact home dir",
-			input:    "/Users/anjalirathod",
+			input:    "/Users/test",
 			expected: "~",
 		},
 		{
 			name:     "home dir with trailing slash",
-			input:    "cd /Users/anjalirathod/Workspace/chakshu",
+			input:    "cd /Users/test/Workspace/chakshu",
 			expected: "cd ~/Workspace/chakshu",
 		},
 		{
 			name:     "boundary check: username prefix should not collapse",
-			input:    "/Users/anjalirathod-backup/foo",
-			expected: "/Users/anjalirathod-backup/foo",
+			input:    "/Users/test-backup/foo",
+			expected: "/Users/test-backup/foo",
 		},
 		{
 			name:     "multiple occurrences",
-			input:    "cp /Users/anjalirathod/a.txt /Users/anjalirathod/b.txt",
+			input:    "cp /Users/test/a.txt /Users/test/b.txt",
 			expected: "cp ~/a.txt ~/b.txt",
 		},
 	}
@@ -306,7 +306,7 @@ func TestTruncation(t *testing.T) {
 		TermWidth: 80,
 		FullWidth: true,
 		NoEmoji:   true,
-		HomeDir:   "/Users/anjalirathod",
+		HomeDir:   "/Users/test",
 	}
 	row := FormatRow(c, opts)
 	if !strings.Contains(row, payload) {
@@ -384,7 +384,7 @@ func TestColumnAlignmentAndNoEmoji(t *testing.T) {
 		NoEmoji:   true,
 		FullWidth: true,
 		Now:       ts.Add(5 * time.Second),
-		HomeDir:   "/Users/anjalirathod",
+		HomeDir:   "/Users/test",
 	}
 
 	lines := FormatTable(calls, opts)
@@ -420,7 +420,7 @@ func TestColumnAlignmentAndNoEmoji(t *testing.T) {
 
 func TestCurrentOutputToTargetOutputPending(t *testing.T) {
 	// Exact example from "CURRENT OUTPUT":
-	// 2026-11-29 01:45:06 IST  codex  skill  skill-creator  pending      const r = await tools.exec_command({cmd:"sed -n '1,24p' /Users/anjalirathod/.codex/skills/.system/skill-creator/SKILL.md",max_output_tokens:1000}); text(r.ou...  01a223bf
+	// 2026-11-29 01:45:06 IST  codex  skill  skill-creator  pending      const r = await tools.exec_command({cmd:"sed -n '1,24p' /Users/test/.codex/skills/.system/skill-creator/SKILL.md",max_output_tokens:1000}); text(r.ou...  01a223bf
 	//
 	// Target output pending line:
 	// 2026-11-29 01:45:06 IST  codex  skill  skill-creator  ⏳ pending  sed -n '1,24p' ~/.codex/skills/.system/skill-creator/SKILL.md  #ab12cd34
@@ -434,7 +434,7 @@ func TestCurrentOutputToTargetOutputPending(t *testing.T) {
 		Agent:     "codex",
 		Kind:      "skill",
 		Tool:      "skill-creator",
-		Input:     `const r = await tools.exec_command({cmd:"sed -n '1,24p' /Users/anjalirathod/.codex/skills/.system/skill-creator/SKILL.md",max_output_tokens:1000}); text(r.output);`,
+		Input:     `const r = await tools.exec_command({cmd:"sed -n '1,24p' /Users/test/.codex/skills/.system/skill-creator/SKILL.md",max_output_tokens:1000}); text(r.output);`,
 		Timestamp: ts,
 		Status:    "", // pending
 		SessionID: "01a223bf-0000-0000-0000-0000ab12cd34",
@@ -445,7 +445,7 @@ func TestCurrentOutputToTargetOutputPending(t *testing.T) {
 		FullWidth: true,
 		NoEmoji:   false,
 		Now:       ts.Add(10 * time.Second),
-		HomeDir:   "/Users/anjalirathod",
+		HomeDir:   "/Users/test",
 	}
 
 	got := FormatRow(call, opts)
@@ -469,7 +469,7 @@ func TestTargetOutputCompletedLine(t *testing.T) {
 		Agent:     "codex",
 		Kind:      "skill",
 		Tool:      "skill-creator",
-		Input:     `const r = await tools.exec_command({cmd:"sed -n '1,24p' /Users/anjalirathod/.codex/skills/.system/skill-creator/SKILL.md",max_output_tokens:1000}); text(r.output);`,
+		Input:     `const r = await tools.exec_command({cmd:"sed -n '1,24p' /Users/test/.codex/skills/.system/skill-creator/SKILL.md",max_output_tokens:1000}); text(r.output);`,
 		Timestamp: ts,
 		Status:    "success",
 		Duration:  200 * time.Millisecond,
@@ -482,7 +482,7 @@ func TestTargetOutputCompletedLine(t *testing.T) {
 		FullWidth: true,
 		NoEmoji:   false,
 		Now:       ts.Add(10 * time.Second),
-		HomeDir:   "/Users/anjalirathod",
+		HomeDir:   "/Users/test",
 	}
 
 	got := FormatRow(call, opts)

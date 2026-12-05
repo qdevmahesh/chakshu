@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io/fs"
 	"math"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -1057,7 +1059,52 @@ func Handler(st *store.Store) http.Handler {
 	registerApprovalRoutes(mux, st)
 	registerEvaluationRoutes(mux, st)
 
-	return mux
+	return requireLocalOrigin(mux)
+}
+
+// requireLocalOrigin blocks cross-origin state-changing requests (CSRF protection)
+// from external browser tabs while permitting same-origin UI and local CLI/API calls.
+func requireLocalOrigin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+			if origin := r.Header.Get("Origin"); origin != "" {
+				if !isAllowedOrigin(origin, r.Host) {
+					http.Error(w, "forbidden: cross-origin request rejected", http.StatusForbidden)
+					return
+				}
+			} else if referer := r.Header.Get("Referer"); referer != "" {
+				if !isAllowedOrigin(referer, r.Host) {
+					http.Error(w, "forbidden: cross-origin referer rejected", http.StatusForbidden)
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func isAllowedOrigin(rawURL, reqHost string) bool {
+	u, err := url.Parse(rawURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	host := u.Hostname()
+	if host == "" {
+		return false
+	}
+	if host == "127.0.0.1" || strings.EqualFold(host, "localhost") || host == "::1" {
+		return true
+	}
+	if reqHost != "" {
+		if h, _, err := net.SplitHostPort(reqHost); err == nil {
+			reqHost = h
+		}
+		if strings.EqualFold(host, reqHost) {
+			return true
+		}
+	}
+	return false
 }
 
 func buildSessionMemoryDetail(sessionID, agent string, calls []event.ToolCall, home string) *memory.SessionMemoryDetail {

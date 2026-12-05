@@ -55,6 +55,10 @@ jobs:
               ./cmd/chakshu
           done
 
+      - name: Include License & Third-Party Notices
+        run: |
+          cp LICENSE THIRD_PARTY_NOTICES.md bin/
+
       - name: Generate Checksums
         working-directory: bin
         run: sha256sum * > checksums.txt

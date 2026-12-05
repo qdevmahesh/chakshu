@@ -31,7 +31,7 @@ If you discover a security vulnerability or security bug in Chakshu, please repo
 
 Chakshu operates under the following security design:
 1. **Passive Observation:** Chakshu monitors local log files written by agents (`~/.codex/`, `~/.claude/`, `~/.gemini/`). It does not run as a network proxy or MITM between agents and model APIs.
-2. **Local Data Isolation:** Runtime SQLite databases, PID files, and caches reside strictly in `~/.chakshu/`. No telemetry or user code is ever transmitted to remote services.
+2. **Local Data Isolation:** Runtime SQLite databases, PID files, and caches reside strictly in `~/.chakshu/`. No telemetry or user code is transmitted to remote services unless you explicitly enable and consent to optional external LLM-as-a-Judge evaluation.
 3. **Secret Redaction:** Chakshu sanitizes sensitive tokens, API keys, and environment variables when rendering audit views and terminal logs.
 4. **Emergency Controls Validation:** The `chakshu kill` process control strictly validates that targeted PIDs belong to known agent processes before sending termination signals (`SIGTERM`, `SIGKILL`, `SIGSTOP`, `SIGCONT`), preventing unauthorized system process interference.
 

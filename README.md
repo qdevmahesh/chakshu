@@ -135,7 +135,7 @@ Chakshu records, correlates, and audits all of this in one local place.
 
 - **Not a proxy.** Chakshu never intercepts or proxies agent traffic—it only reads transcripts and OS process/socket state locally.
 - **Agent-agnostic, zero config.** Lightweight adapters auto-discover logs for Codex, Claude Code, Gemini CLI / Antigravity, and Cursor IDE.
-- **Privacy-first & local only.** Everything is stored in `~/.chakshu/chakshu.db`; nothing leaves your machine.
+- **Privacy-first & local only.** Everything is stored in `~/.chakshu/chakshu.db`; nothing leaves your machine unless you explicitly enable and consent to optional external LLM-as-a-Judge evaluation.
 - **Single-binary simplicity.** Pure Go backend (zero CGO via `modernc.org/sqlite`) with the Next.js web UI embedded directly inside the binary.
 
 ---

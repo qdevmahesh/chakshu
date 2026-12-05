@@ -194,7 +194,7 @@ func TestCredentialAccessesDetectsSecretVariablesAndRedacts(t *testing.T) {
 		ID:    "call-read-env",
 		Tool:  "read_file",
 		Kind:  "tool",
-		Input: `{"Path":"/Users/mahesh/Workspace/project/.env"}`,
+		Input: `{"Path":"/Users/test/Workspace/project/.env"}`,
 		Output: `export GEMININETWORK_API_KEY=your_gemini_network_api_key
 export GEMININETWORK_API_SECRET=your_gemini_network_api_secret
 export GEMININETWORK_API_PASSPHRASE=your_gemini_network_api_passphrase
