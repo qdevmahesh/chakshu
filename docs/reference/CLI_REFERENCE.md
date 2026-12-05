@@ -37,6 +37,8 @@ Starts all background monitoring features and the embedded web UI dashboard in a
 | `--host` | Host address to bind | `127.0.0.1` |
 | `--port` | TCP port to listen on | `7777` |
 | `--no-network` | Disable passive read-only agent network call polling | `false` |
+| `--auth-token` | Bearer token required for `/api/*` requests (auto-generated on non-loopback `--host` if unset) | `$CHAKSHU_UI_TOKEN` |
+| `--allow-insecure-remote` | Allow binding to a non-loopback host without bearer authentication | `false` |
 
 ```bash
 chakshu start
@@ -342,6 +344,8 @@ Starts the embedded Next.js web observability dashboard and local REST API serve
 | :--- | :--- | :--- |
 | `--host` | Host address to bind | `127.0.0.1` |
 | `--port` | TCP port to listen on | `7777` |
+| `--auth-token` | Bearer token required for `/api/*` requests (auto-generated on non-loopback `--host` if unset) | `$CHAKSHU_UI_TOKEN` |
+| `--allow-insecure-remote` | Allow binding to a non-loopback host without bearer authentication | `false` |
 
 ```bash
 chakshu ui

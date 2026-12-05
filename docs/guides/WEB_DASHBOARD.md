@@ -26,6 +26,8 @@ Customize the bind address or port with `--host` and `--port`:
 ./chakshu start --host 127.0.0.1 --port 9090
 ```
 
+> **Remote / Non-Loopback Binding:** Localhost (`127.0.0.1`) requires no token. If you bind `--host` to a non-loopback address (such as `0.0.0.0`), Chakshu automatically generates a random bearer token (printed once at startup) or uses `--auth-token` / `CHAKSHU_UI_TOKEN`, and the browser dashboard will prompt you once to enter it. Pass `--allow-insecure-remote` only if you explicitly intend to run without authentication.
+
 > **Tip:** If you run `./chakshu ui` separately, run `./chakshu daemon` in another terminal (or use `./chakshu start` instead) so the dashboard receives live transcript and network updates. The header displays a **Daemon Active** badge whenever the watcher daemon is running.
 
 ---
