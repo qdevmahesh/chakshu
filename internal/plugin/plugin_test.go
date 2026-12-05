@@ -213,3 +213,56 @@ func TestDiscoveryAndStoreCatalog(t *testing.T) {
 		t.Errorf("expected ID %q, got %q", records[0].ID, single.ID)
 	}
 }
+
+func TestScanAndCatalogPluginsDeduplicatesByIDAndKeepsRicherBundle(t *testing.T) {
+	tmpDir := t.TempDir()
+
+	// Rich plugin in .agents/plugins/dup-plugin (discovered first)
+	richDir := filepath.Join(tmpDir, ".agents", "plugins", "dup-plugin")
+	_ = os.MkdirAll(filepath.Join(richDir, "skills", "lint-check"), 0755)
+	_ = os.WriteFile(filepath.Join(richDir, "plugin.json"), []byte(`{"name":"dup-plugin","version":"1.0.0"}`), 0644)
+	_ = os.WriteFile(filepath.Join(richDir, "skills", "lint-check", "SKILL.md"), []byte("# Lint Check\n"), 0644)
+	_ = os.WriteFile(filepath.Join(richDir, ".mcp.json"), []byte(`{"mcpServers":{"context7":{"command":"npx"}}}`), 0644)
+
+	// Empty stub with the same agent:name ID in .agent/plugins/dup-plugin-stub (discovered second)
+	stubDir := filepath.Join(tmpDir, ".agent", "plugins", "dup-plugin-stub")
+	_ = os.MkdirAll(stubDir, 0755)
+	_ = os.WriteFile(filepath.Join(stubDir, "plugin.json"), []byte(`{"name":"dup-plugin","version":"1.0.0"}`), 0644)
+
+	dbPath := filepath.Join(tmpDir, "dedup.db")
+	st, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatalf("failed to open store: %v", err)
+	}
+	defer st.Close()
+
+	records, err := ScanAndCatalogPlugins(st, tmpDir)
+	if err != nil {
+		t.Fatalf("ScanAndCatalogPlugins failed: %v", err)
+	}
+	if len(records) != 1 {
+		t.Fatalf("expected 1 deduplicated record, got %d", len(records))
+	}
+	if records[0].SkillsCount != 1 || records[0].MCPServersCount != 1 {
+		t.Fatalf("expected rich capabilities (1 skill, 1 mcp), got skills=%d mcp=%d", records[0].SkillsCount, records[0].MCPServersCount)
+	}
+
+	// Re-reading from store must preserve skills and MCP details (not overwritten by empty stub)
+	fromStore, err := st.ListPlugins()
+	if err != nil {
+		t.Fatalf("ListPlugins failed: %v", err)
+	}
+	if len(fromStore) != 1 {
+		t.Fatalf("expected 1 plugin in store, got %d", len(fromStore))
+	}
+	if fromStore[0].SkillsCount != 1 || fromStore[0].MCPServersCount != 1 {
+		t.Fatalf("expected store to retain 1 skill and 1 mcp, got skills=%d mcp=%d", fromStore[0].SkillsCount, fromStore[0].MCPServersCount)
+	}
+	caps := ParseCapabilities(fromStore[0].Capabilities)
+	if len(caps.Skills) != 1 || caps.Skills[0] != "lint-check" {
+		t.Errorf("expected skill 'lint-check' in store capabilities, got %+v", caps.Skills)
+	}
+	if len(caps.MCPServers) != 1 || caps.MCPServers[0] != "context7" {
+		t.Errorf("expected MCP server 'context7' in store capabilities, got %+v", caps.MCPServers)
+	}
+}

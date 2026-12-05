@@ -150,20 +150,37 @@ func InspectCandidate(c Candidate) (*store.PluginRecord, error) {
 	}, nil
 }
 
+func capabilityScore(r store.PluginRecord) int {
+	return r.SkillsCount + r.MCPServersCount + r.RulesCount + r.HooksCount
+}
+
 // ScanAndCatalogPlugins scans for installed plugins, audits them, and persists them into the store.
 func ScanAndCatalogPlugins(st *store.Store, workspaceRoot string) ([]store.PluginRecord, error) {
 	candidates := DiscoverPluginCandidates(workspaceRoot)
 	var records []store.PluginRecord
+	byID := make(map[string]int)
 
 	for _, c := range candidates {
 		rec, err := InspectCandidate(c)
 		if err != nil {
 			continue
 		}
-		if st != nil {
-			_ = st.UpsertPlugin(*rec)
+		if idx, exists := byID[rec.ID]; exists {
+			// Avoid overwriting a richer plugin bundle (e.g., from cache/installed_plugins.json)
+			// with a sparser duplicate (e.g., a marketplace stub) sharing the same ID.
+			if capabilityScore(*rec) > capabilityScore(records[idx]) {
+				records[idx] = *rec
+			}
+			continue
 		}
+		byID[rec.ID] = len(records)
 		records = append(records, *rec)
+	}
+
+	if st != nil {
+		for _, rec := range records {
+			_ = st.UpsertPlugin(rec)
+		}
 	}
 
 	return records, nil
