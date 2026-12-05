@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block htmltitle %}
+  {% if page and page.is_homepage %}
+    <title>{{ page.meta.title if page.meta and page.meta.title else config.site_name }}</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block extrahead %}
+  {{ super() }}
+  {% set seo_title = (page.meta.title if page and page.meta and page.meta.title else (page.title if page and page.title else config.site_name)) %}
+  {% set seo_desc = (page.meta.description if page and page.meta and page.meta.description else config.site_description) | striptags | trim %}
+  {% set seo_url = page.canonical_url if page and page.canonical_url else config.site_url %}
+  {% set seo_image = config.site_url ~ "assets/screenshots/workspace.png" %}
+  {% set og_type = "website" if page and page.is_homepage else "article" %}
+
+  <meta property="og:type" content="{{ og_type }}">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ seo_title }}">
+  <meta property="og:description" content="{{ seo_desc }}">
+  <meta property="og:url" content="{{ seo_url }}">
+  <meta property="og:image" content="{{ seo_image }}">
+  <meta property="og:image:alt" content="Chakshu — Local-first AI agent observability and security dashboard">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo_title }}">
+  <meta name="twitter:description" content="{{ seo_desc }}">
+  <meta name="twitter:image" content="{{ seo_image }}">
+
+  {% if page and page.is_homepage %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Chakshu",
+    "alternateName": "Chakshu — Guardian Eye for AI Agents",
+    "description": {{ seo_desc | tojson }},
+    "url": {{ config.site_url | tojson }},
+    "codeRepository": {{ config.repo_url | tojson }},
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Linux, Windows",
+    "programmingLanguage": "Go",
+    "license": "https://opensource.org/licenses/MIT",
+    "image": {{ seo_image | tojson }}
+  }
+  </script>
+  {% elif page %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": {{ seo_title | tojson }},
+    "description": {{ seo_desc | tojson }},
+    "url": {{ seo_url | tojson }},
+    "publisher": {
+      "@type": "Organization",
+      "name": "Chakshu",
+      "url": {{ config.site_url | tojson }}
+    }
+  }
+  </script>
+  {% endif %}
+{% endblock %}

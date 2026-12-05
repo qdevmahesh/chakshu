@@ -149,13 +149,102 @@ def on_pre_build(config) -> None:
     _sync_handbook()
 
 
+def _strip_markdown(text: str) -> str:
+    """Convert a Markdown snippet into clean single-line plain text."""
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = text.replace("`", "")
+    text = re.sub(r"[*_~]+", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _extract_description(markdown: str, limit: int = 155) -> str:
+    """Extract a concise meta description from the first prose paragraph."""
+    in_fence = False
+    paragraph: list[str] = []
+    for raw_line in markdown.splitlines():
+        line = raw_line.strip()
+        if line.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if not line:
+            if paragraph:
+                break
+            continue
+        if line.startswith(("#", "---", "===", ">", "|", "<", "- ", "* ")):
+            if paragraph:
+                break
+            continue
+        paragraph.append(line)
+
+    cleaned = _strip_markdown(" ".join(paragraph))
+    if len(cleaned) <= limit:
+        return cleaned
+    truncated = cleaned[: limit - 1].rsplit(" ", 1)[0].rstrip(".,;:")
+    return f"{truncated}…"
+
+
+def _doc_url(site_url: str, rel_md: str) -> str:
+    """Resolve a relative Markdown path to its published directory URL."""
+    base = site_url.rstrip("/") + "/"
+    if rel_md == "index.md":
+        return base
+    if rel_md.endswith("/index.md"):
+        return base + rel_md[: -len("index.md")]
+    if rel_md.endswith(".md"):
+        return base + rel_md[: -len(".md")] + "/"
+    return base + rel_md
+
+
+def _format_nav_entries(items: list, site_url: str, lines: list[str]) -> None:
+    """Recursively format MkDocs nav entries as Markdown links for llms.txt."""
+    for item in items:
+        if isinstance(item, dict):
+            for title, target in item.items():
+                if isinstance(target, list):
+                    lines.append(f"\n## {title}\n")
+                    _format_nav_entries(target, site_url, lines)
+                elif isinstance(target, str):
+                    lines.append(f"- [{title}]({_doc_url(site_url, target)})")
+        elif isinstance(item, str):
+            lines.append(f"- [{item}]({_doc_url(site_url, item)})")
+
+
 def on_page_markdown(markdown: str, page, config, files) -> str:
     src_path = Path(page.file.src_path).as_posix()
     repo_path = HANDBOOK_SOURCE_MAP.get(src_path, f"docs-site/content/{src_path}")
     page.edit_url = GITHUB_EDIT + repo_path
     page.meta["source_url"] = GITHUB_BLOB + repo_path
     page.meta["source_repo_path"] = repo_path
+    if not page.meta.get("description"):
+        desc = _extract_description(markdown)
+        if desc:
+            page.meta["description"] = desc
     return markdown
+
+
+def on_post_build(config) -> None:
+    """Generate llms.txt in the built site root for AI/LLM crawlers."""
+    site_dir = Path(config["site_dir"])
+    site_url = config.get("site_url") or "https://qdevmahesh.github.io/chakshu/"
+    site_name = config.get("site_name") or "Chakshu"
+    site_desc = config.get("site_description") or ""
+    repo_url = config.get("repo_url") or ""
+
+    lines = [
+        f"# {site_name}",
+        "",
+        f"> {site_desc}",
+        "",
+        f"- Source repository: {repo_url}",
+        f"- Documentation site: {site_url}",
+    ]
+    nav = config.get("nav") or []
+    _format_nav_entries(nav, site_url, lines)
+    _write_if_changed(site_dir / "llms.txt", "\n".join(lines).strip() + "\n")
 
 
 def on_serve(server, config, builder) -> None:

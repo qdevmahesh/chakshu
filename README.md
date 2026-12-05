@@ -10,11 +10,12 @@
 
 <p align="center">
   <a href="https://github.com/qdevmahesh/chakshu/actions/workflows/ci.yml"><img src="https://github.com/qdevmahesh/chakshu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://qdevmahesh.github.io/chakshu/"><img src="https://img.shields.io/badge/Docs-GitHub_Pages-0ea5e9.svg" alt="Documentation" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8.svg?logo=go" alt="Go Version" /></a>
 </p>
 
-Chakshu is a local-first, single-binary observability and security monitoring platform for AI coding agents (**Codex**, **Claude Code**, **Gemini CLI / Antigravity**, **Cursor IDE**). It passively watches what your AI agents actually do—every tool call, skill invocation, shell command, token/cost breakdown, network connection, memory footprint, and security risk—without sitting in the middle as a proxy.
+Chakshu is a local-first, single-binary AI agent observability, tool-call tracing, and security monitoring platform for AI coding agents (**Codex**, **Claude Code**, **Gemini CLI / Antigravity**, **Cursor IDE**). It passively watches what your AI agents actually do—every tool call, skill invocation, MCP server call, shell command, token/cost breakdown, network connection, memory footprint, and security risk—without sitting in the middle as a proxy.
 
 > **Zero config per agent. Zero CGO. 100% local SQLite (`~/.chakshu/chakshu.db`).**
 

@@ -1,5 +1,5 @@
 site_name: Chakshu
-site_description: Local-first observability and security monitoring for AI coding agents.
+site_description: Local-first AI agent observability, tool-call tracing, memory analytics, and security monitoring for Codex, Claude Code, Gemini CLI, and Cursor.
 site_url: https://qdevmahesh.github.io/chakshu/
 site_author: Chakshu contributors
 repo_url: https://github.com/qdevmahesh/chakshu

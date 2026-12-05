@@ -4,6 +4,10 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Chakshu • Guardian Eye for AI Agents',
   description: 'Local-first AI agent observability, telemetry, and security audit dashboard',
+  robots: {
+    index: false,
+    follow: false,
+  },
   icons: {
     icon: '/icon.svg',
     shortcut: '/icon.svg',
