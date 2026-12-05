@@ -18,6 +18,7 @@ type GeminiExtractor struct{}
 func (GeminiExtractor) AgentName() string { return "gemini" }
 
 var geminiExitCodeRx = regexp.MustCompile(`Command exited with code\s+(\d+)`)
+var geminiCompletedAtRx = regexp.MustCompile(`(?m)^Completed At:\s*(\S+)`)
 
 type geminiApprovalLine struct {
 	StepIndex       int                      `json:"step_index"`
@@ -395,6 +396,35 @@ func (GeminiExtractor) ExtractLine(line []byte, ctx ExtractContext) []ApprovalSi
 					RawEvidence:     rawEvidence,
 					CWD:             cwd,
 				})
+				continue
+			}
+			if strings.EqualFold(tc.Name, "ask_question") {
+				qAction := extractAskQuestionAction(argsMap, action)
+				signals = append(signals, ApprovalSignal{
+					Kind:            SignalRequest,
+					AgentName:       "gemini",
+					SessionID:       sid,
+					ModelName:       l.Model,
+					RequestID:       "ask-" + callID,
+					ToolCallID:      callID,
+					ToolName:        tc.Name,
+					RequestedAction: qAction,
+					RawArguments:    string(tc.Args),
+					TargetResource:  target,
+					PermissionMode:  "human_prompt",
+					ApprovalType:    event.ApprovalTypeToolConfirmation,
+					ActionCategory:  event.ActionCategoryAgentPermissions,
+					ApprovalReason:  "Agent requested human-in-the-loop input via ask_question",
+					LifecycleStatus: event.ApprovalStatusRequested,
+					Decision:        event.HumanDecisionPending,
+					DecisionSource:  event.DecisionSourceUnavailable,
+					ExecutionStatus: event.ExecutionStatusPending,
+					Timestamp:       ts,
+					EvidenceSource:  "gemini.PLANNER_RESPONSE.ask_question",
+					EvidenceType:    event.EvidenceConfirmed,
+					RawEvidence:     rawEvidence,
+					CWD:             cwd,
+				})
 			}
 		}
 		return signals
@@ -403,6 +433,11 @@ func (GeminiExtractor) ExtractLine(line []byte, ctx ExtractContext) []ApprovalSi
 	// 3. GENERIC step result lines (approval/rejection evidence or execution outcome)
 	if upperType == "GENERIC" && l.StepIndex > 0 {
 		callID := geminiStepCallID(sid, l.StepIndex-1, 0, 1)
+		if cm := geminiCompletedAtRx.FindStringSubmatch(l.Content); len(cm) == 2 {
+			if parsed := parseTimestamp(cm[1]); !parsed.IsZero() {
+				ts = parsed
+			}
+		}
 		lower := strings.ToLower(l.Content)
 
 		if status, decision, src, matched := detectRejectionInOutput(lower); matched {
@@ -424,8 +459,8 @@ func (GeminiExtractor) ExtractLine(line []byte, ctx ExtractContext) []ApprovalSi
 			return signals
 		}
 
-		// Explicit approval acknowledgement in step output
-		if strings.Contains(lower, "approved by user") || strings.Contains(lower, "permission granted by user") {
+		// Explicit approval acknowledgement or ask_question user answer in step output
+		if strings.Contains(lower, "approved by user") || strings.Contains(lower, "permission granted by user") || strings.Contains(l.Content, "\nA1:") || strings.HasPrefix(l.Content, "A1:") {
 			signals = append(signals, ApprovalSignal{
 				Kind:            SignalDecision,
 				AgentName:       "gemini",
@@ -443,7 +478,9 @@ func (GeminiExtractor) ExtractLine(line []byte, ctx ExtractContext) []ApprovalSi
 
 		// Execution outcome correlation
 		execStatus := event.ExecutionStatusExecutedSuccess
+		execNote := ""
 		if m := geminiExitCodeRx.FindStringSubmatch(l.Content); len(m) == 2 {
+			execNote = "command_exit"
 			if code, err := strconv.Atoi(m[1]); err == nil && code != 0 {
 				execStatus = event.ExecutionStatusExecutedFailed
 			}
@@ -460,6 +497,7 @@ func (GeminiExtractor) ExtractLine(line []byte, ctx ExtractContext) []ApprovalSi
 			EvidenceSource:  "gemini.GENERIC.output",
 			EvidenceType:    event.EvidenceConfirmed,
 			RawEvidence:     rawEvidence,
+			Note:            execNote,
 		})
 	}
 	return signals
@@ -530,4 +568,32 @@ func extractGeminiAction(toolName string, m map[string]any, raw json.RawMessage)
 		return unwrapped
 	}
 	return toolName
+}
+
+func extractAskQuestionAction(m map[string]any, fallback string) string {
+	rawQ, ok := m["questions"]
+	if !ok {
+		return fallback
+	}
+	var qs []struct {
+		Question string `json:"question"`
+	}
+	switch v := rawQ.(type) {
+	case string:
+		_ = json.Unmarshal([]byte(v), &qs)
+	default:
+		if b, err := json.Marshal(v); err == nil {
+			_ = json.Unmarshal(b, &qs)
+		}
+	}
+	var parts []string
+	for _, q := range qs {
+		if t := strings.TrimSpace(q.Question); t != "" {
+			parts = append(parts, t)
+		}
+	}
+	if len(parts) > 0 {
+		return strings.Join(parts, " | ")
+	}
+	return fallback
 }

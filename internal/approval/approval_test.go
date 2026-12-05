@@ -399,3 +399,57 @@ func TestAntigravityStringEncodedBypassSandboxTranscript(t *testing.T) {
 		t.Errorf("expected HIGH risk for BypassSandbox escalation, got %s", ev.RiskLevel)
 	}
 }
+
+func TestGeminiMultiToolBypassSandboxAndAskQuestion(t *testing.T) {
+	ctx := ExtractContext{SessionID: "f6eba0e6-ca3f-4668-8e26-8b53c6fe4f39", SourcePath: "transcript.jsonl"}
+	corr := NewCorrelator(nil, DefaultRiskClassifier())
+
+	lines := [][]byte{
+		// 1. ask_question HITL followed by user answer A1:
+		[]byte(`{"step_index":230,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","created_at":"2026-12-05T10:16:10Z","model":"gemini-4-hydrogen-medium","tool_calls":[{"name":"ask_question","args":{"questions":"[{\"question\":\"Which changes should be included in the PR commit?\"}]"}}]}`),
+		[]byte(`{"step_index":231,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-12-05T10:16:15Z","content":"Created At: 2026-12-05T15:46:15+05:30\nCompleted At: 2026-12-05T15:47:06+05:30\nA1: Commit all current changes"}`),
+		// 2. Multi-tool PLANNER_RESPONSE (update_steps + BypassSandbox run_command)
+		[]byte(`{"step_index":240,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","created_at":"2026-12-05T10:17:44Z","model":"gemini-4-hydrogen-medium","tool_calls":[{"name":"update_steps","args":{"steps":"[]"}},{"name":"run_command","args":{"BypassSandbox":"true","CommandLine":"\"git push -u origin feat/ui-perf-layout-enhancements\""}}]}`),
+		// update_steps result ("OK") must NOT resolve run_command
+		[]byte(`{"step_index":241,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-12-05T10:17:51Z","content":"OK"}`),
+		// run_command result ("Command exited with code 0.") MUST resolve run_command
+		[]byte(`{"step_index":242,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-12-05T10:17:51Z","content":"Created At: 2026-12-05T15:47:51+05:30\nCompleted At: 2026-12-05T15:48:25+05:30\nCommand exited with code 0.\n"}`),
+	}
+
+	for _, line := range lines {
+		for _, sig := range ExtractLine("gemini", line, ctx) {
+			corr.Process(sig)
+		}
+	}
+
+	events := corr.Finalize()
+	if len(events) != 2 {
+		t.Fatalf("expected 2 approval events (ask_question + run_command), got %d", len(events))
+	}
+
+	var askEv, pushEv *event.ApprovalEvent
+	for i := range events {
+		ev := &events[i]
+		switch ev.ToolName {
+		case "ask_question":
+			askEv = ev
+		case "run_command":
+			pushEv = ev
+		}
+	}
+	if askEv == nil {
+		t.Fatal("missing ask_question HITL event")
+	}
+	if askEv.LifecycleStatus != event.ApprovalStatusApproved || askEv.DecisionSource != event.DecisionSourceUserExplicit || askEv.EvidenceType != event.EvidenceConfirmed {
+		t.Errorf("unexpected ask_question status: lifecycle=%s source=%s evidence=%s", askEv.LifecycleStatus, askEv.DecisionSource, askEv.EvidenceType)
+	}
+	if pushEv == nil {
+		t.Fatal("missing run_command BypassSandbox event")
+	}
+	if pushEv.LifecycleStatus != event.ApprovalStatusApproved || pushEv.ExecutionStatus != event.ExecutionStatusExecutedSuccess {
+		t.Errorf("expected git push to be APPROVED / EXECUTED_SUCCESS, got lifecycle=%s exec=%s", pushEv.LifecycleStatus, pushEv.ExecutionStatus)
+	}
+	if pushEv.LatencyMS != 41000 {
+		t.Errorf("expected latency 41000ms (from Completed At), got %d", pushEv.LatencyMS)
+	}
+}

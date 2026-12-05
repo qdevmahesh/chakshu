@@ -276,6 +276,17 @@ func (c *Correlator) handleExecution(sig ApprovalSignal) {
 	key := scopedKey(sig.SessionID, sig.ToolCallID)
 	ids := c.byCallID[key]
 	if len(ids) == 0 {
+		// Gemini multi-tool PLANNER_RESPONSE emits step-N-idx IDs on requests while
+		// subsequent GENERIC results increment step_index per tool result. For explicit
+		// command-exit outputs, fall back to the latest unresolved run_command request
+		// in the same session.
+		if sig.AgentName == "gemini" && sig.EvidenceSource == "gemini.GENERIC.output" && sig.Note == "command_exit" {
+			if ev := c.findLatestUnresolvedGeminiCommand(sig.SessionID, sig.Timestamp); ev != nil {
+				c.applyExecution(ev, sig)
+				c.dirty[ev.ID] = true
+				return
+			}
+		}
 		// Buffer briefly in case the request arrives out-of-order in the same batch.
 		// Regular tool calls without approval requests are never turned into approval events.
 		c.orphanExec[key] = sig
@@ -288,6 +299,25 @@ func (c *Correlator) handleExecution(sig ApprovalSignal) {
 	}
 	c.applyExecution(ev, sig)
 	c.dirty[ev.ID] = true
+}
+
+func (c *Correlator) findLatestUnresolvedGeminiCommand(sessionID string, ts time.Time) *event.ApprovalEvent {
+	var best *event.ApprovalEvent
+	for _, ev := range c.events {
+		if ev == nil || ev.SessionID != sessionID {
+			continue
+		}
+		if ev.LifecycleStatus != event.ApprovalStatusRequested || ev.ToolName != "run_command" {
+			continue
+		}
+		if !ts.IsZero() && !ev.RequestedAt.IsZero() && ts.Before(ev.RequestedAt) {
+			continue
+		}
+		if best == nil || ev.RequestedAt.After(best.RequestedAt) {
+			best = ev
+		}
+	}
+	return best
 }
 
 func (c *Correlator) handleSessionEnd(sig ApprovalSignal) {
