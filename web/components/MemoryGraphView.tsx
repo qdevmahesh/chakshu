@@ -16,7 +16,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { fetchMemoryGraph } from '../lib/api';
-import { MemoryGraphEdge, MemoryGraphNode, MemoryGraphResponse } from '../lib/types';
+import { MemoryGraphNode, MemoryGraphResponse } from '../lib/types';
 import { useMemoryGraphStore } from '../lib/memoryGraphStore';
 import type { ElkLayoutRequest, ElkLayoutResponse } from '../lib/elkLayoutWorker';
 import {

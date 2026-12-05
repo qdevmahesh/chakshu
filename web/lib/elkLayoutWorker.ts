@@ -46,6 +46,9 @@ function collectPositions(
 }
 
 self.onmessage = async (event: MessageEvent<ElkLayoutRequest>) => {
+  if (event.origin && event.origin !== self.location.origin) {
+    return;
+  }
   const { requestId, nodes, edges } = event.data;
   try {
     const layout = await elk.layout({
