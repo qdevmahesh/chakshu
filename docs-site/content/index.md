@@ -123,4 +123,5 @@ flowchart LR
 | Change the port, database path, or colors | [Configuration](configuration.md) |
 | Fix a stale daemon or empty logs | [Troubleshooting and FAQ](handbook/support.md) |
 | See recent changes and releases | [Changelog](handbook/changelog.md) |
+| Contribute code, docs, or bug reports | [Contributors](contributors.md) |
 | Publish or customize this site | [Publish this site](publishing.md) |

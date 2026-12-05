@@ -144,11 +144,13 @@ nav:
       - Changelog: handbook/changelog.md
       - Roadmap: handbook/roadmap.md
       - Troubleshooting and FAQ: handbook/support.md
-      - Contributing: handbook/contributing.md
-      - Security policy: handbook/security.md
-      - Code of conduct: handbook/code-of-conduct.md
-      - Governance: handbook/governance.md
       - Disclaimer: handbook/disclaimer.md
       - Third-party notices: handbook/third-party-notices.md
+  - Contributors:
+      - Overview: contributors.md
+      - Contributing guide: handbook/contributing.md
       - Community: community.md
+      - Governance: handbook/governance.md
+      - Code of conduct: handbook/code-of-conduct.md
+      - Security policy: handbook/security.md
       - Publish this site: publishing.md
