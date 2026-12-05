@@ -60,9 +60,10 @@ jobs:
         run: sha256sum * > checksums.txt
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@c95fe1489396fe8a9ec87453c663f5370d2ae54e # v2.2.1
-        with:
-          files: |
-            bin/*
-          draft: true
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" bin/* \
+            --title "${GITHUB_REF_NAME}" \
+            --draft \
+            --generate-notes
