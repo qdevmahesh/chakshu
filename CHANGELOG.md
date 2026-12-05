@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.1.1] - 2026-12-06
+
+### Added
+- `PRIVACY.md`, complete `THIRD_PARTY_NOTICES.md` attributions, and `.github/workflows/compliance.yml` for legal notices, Gitleaks secret scanning, and DCO (`Signed-off-by`) verification (#35, #36, #38).
+- Homebrew background service and upgrade commands in `README.md` and `docs-site/content/installation.md` (#34).
+- Documentation freshness check script (`scripts/check-docs.py`) and pre-commit hook integration (#39).
+
+### Changed
+- Replaced `elkjs` (EPL-2.0) with `@dagrejs/dagre` (MIT) for Memory Graph layout in `web/components/MemoryGraphView.tsx` (#37).
+- Embedded `THIRD_PARTY_NOTICES.md` into the Go binary (`notices.go`, `chakshu notices`, `/api/notices`) and bundled `LICENSE` + `THIRD_PARTY_NOTICES.md` into release archives (#36).
+
+### Fixed
+- Hardened remote Web UI access with bearer-token authentication (`--auth` / auto-generated token) and CSRF origin validation (#35, #38).
+- Sanitized test PII in `internal/audit/audit_test.go` and `internal/formatter/formatter_test.go` (#35).
+- Updated stale documentation across `README.md`, `CLI_REFERENCE.md`, `AGENTS.md`, `ARCHITECTURE.md`, and `docs-site/` (#39).
+
+---
+
+## [0.1.0] - 2026-12-05
+
 ### Added
 - **Product Discovery & Roadmap (`docs/product/`):** Complete repository audit, market/user research, competitive gap analysis, prioritized feature backlog, memory intelligence strategy, product metrics, and Phase 1–2 execution tracker.
 - **Cross-Agent Full-Text Search (`OPP-01`):** SQLite `FTS5` virtual table (`tool_calls_fts`) with automatic triggers/backfill, `GET /api/search`, `chakshu search`, and Web UI `Cmd+K` / `Ctrl+K` `GlobalSearchModal`.
