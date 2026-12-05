@@ -9,6 +9,7 @@ Chakshu provides a single-binary command-line interface (`chakshu`) for running 
 | Variable | Effect | Default |
 | :--- | :--- | :--- |
 | `CHAKSHU_DB` | Override the SQLite database file path | `~/.chakshu/chakshu.db` |
+| `CHAKSHU_SNAPSHOT_DIR` | Override the directory for content-addressed pre-execution file snapshots | `~/.chakshu/snapshots` |
 | `NO_COLOR` | Disable ANSI color codes in terminal output | Unset (colors enabled) |
 | `COLUMNS` | Override detected terminal width for row truncation | Auto-detected TTY width |
 | `TERM=dumb` | Disable styled banner formatting | Auto-detected |
@@ -45,11 +46,16 @@ chakshu start --no-network
 
 Handles `SIGINT` and `SIGTERM` gracefully, shutting down the HTTP server and waiting for in-flight SQLite writes to finish before exiting.
 
-#### `chakshu daemon`
+#### `chakshu daemon [--network]`
 Starts the foreground/background transcript watcher daemon. Acquires a single-instance PID lock (`~/.chakshu/`), backfills tracked approvals, and polls all registered agent transcript directories (`Codex`, `Claude Code`, `Gemini CLI / Antigravity`, `Cursor IDE`) every 1 second using transactional byte-offset checkpointing. Also evaluates incoming tool calls against `internal/policy`, chains violations into `security_events`, and runs runaway-loop/token-burn guardrails.
+
+| Flag | Description | Default |
+| :--- | :--- | :--- |
+| `--network` | Enable passive read-only agent network call polling | `false` |
 
 ```bash
 chakshu daemon
+chakshu daemon --network
 ```
 
 Handles `SIGINT` and `SIGTERM` gracefully, waiting for in-flight SQLite writes to finish before exiting.

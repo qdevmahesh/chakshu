@@ -2,6 +2,8 @@
 
 Welcome to the Chakshu feature, architecture, and reference documentation.
 
+The beginner-friendly getting-started site is published with GitHub Pages at [qdevmahesh.github.io/chakshu](https://qdevmahesh.github.io/chakshu/). Publishing steps live in [docs-site/content/publishing.md](../docs-site/content/publishing.md). The pages below remain the source of truth; the site copies them at build time.
+
 ## Guides (`docs/guides/`)
 - **[Tool Calls & Execution Trace](guides/TOOL_CALLS.md)** — Normalized `ToolCall` schema, command unwrapping, status resolution, short session IDs, and inspecting traces in CLI & UI.
 - **[Web Dashboard Guide](guides/WEB_DASHBOARD.md)** — Guide to the embedded Next.js UI (`chakshu ui`), hash routes, session cockpit subtabs, UX controls, and local REST API.

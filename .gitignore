@@ -23,3 +23,9 @@ web/out/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Documentation site build output (sources live in docs-site/content)
+docs-site/site/
+docs-site/.venv/
+docs-site/content/handbook/
+docs-site/content/assets/chakshu.svg

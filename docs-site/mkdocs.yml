@@ -1,0 +1,123 @@
+site_name: Chakshu
+site_description: Local-first observability and security monitoring for AI coding agents.
+site_url: https://qdevmahesh.github.io/chakshu/
+site_author: Chakshu contributors
+repo_url: https://github.com/qdevmahesh/chakshu
+repo_name: qdevmahesh/chakshu
+docs_dir: content
+site_dir: site
+copyright: Chakshu contributors. MIT License.
+
+hooks:
+  - hooks.py
+
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    not_found: warn
+    absolute_links: info
+    unrecognized_links: warn
+    anchors: info
+
+theme:
+  name: material
+  language: en
+  logo: assets/chakshu.svg
+  favicon: assets/chakshu.svg
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: cyan
+      accent: cyan
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: cyan
+      accent: cyan
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - navigation.path
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+  icon:
+    repo: fontawesome/brands/github
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/qdevmahesh/chakshu
+      name: Chakshu on GitHub
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+plugins:
+  - search
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Prerequisites: prerequisites.md
+      - Installation: installation.md
+      - Quick start: quick-start.md
+      - Configuration: configuration.md
+  - Using Chakshu:
+      - Features: features.md
+      - Common workflows: usage.md
+      - Supported agents: agents.md
+      - Troubleshooting and FAQ: handbook/support.md
+  - Handbook:
+      - Tool calls: handbook/guides/TOOL_CALLS.md
+      - Web dashboard: handbook/guides/WEB_DASHBOARD.md
+      - Security and incidents: handbook/guides/SECURITY_AND_INCIDENTS.md
+      - Approvals: handbook/guides/APPROVAL_TRACKING.md
+      - Supply chain: handbook/guides/SUPPLY_CHAIN.md
+      - Memory analytics: handbook/guides/MEMORY_ANALYTICS.md
+      - Skill intelligence: handbook/guides/SKILL_INTELLIGENCE_GUIDE.md
+      - Agents and telemetry: handbook/guides/AGENTS_AND_TELEMETRY.md
+  - Reference:
+      - CLI reference: handbook/reference/CLI_REFERENCE.md
+      - Skill intelligence architecture: handbook/reference/SKILL_INTELLIGENCE.md
+      - System architecture: handbook/architecture.md
+  - Project:
+      - Contributing: handbook/contributing.md
+      - Security policy: handbook/security.md
+      - Code of conduct: handbook/code-of-conduct.md
+      - Governance: handbook/governance.md
+      - Changelog: handbook/changelog.md
+      - Roadmap: handbook/roadmap.md
+      - Disclaimer: handbook/disclaimer.md
+      - Third-party notices: handbook/third-party-notices.md
+      - Community: community.md
+      - Publish this site: publishing.md

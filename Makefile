@@ -60,7 +60,15 @@ hooks: ## Configure git to use project pre-commit hooks
 	chmod +x .githooks/*
 	@echo "Git hooks configured successfully."
 
+.PHONY: docs
+docs: ## Build the GitHub Pages documentation site
+	python3 -m mkdocs build -f docs-site/mkdocs.yml --strict
+
+.PHONY: docs-serve
+docs-serve: ## Serve the documentation site locally on http://127.0.0.1:8000
+	python3 -m mkdocs serve -f docs-site/mkdocs.yml --dev-addr 127.0.0.1:8000
+
 .PHONY: clean
 clean: ## Remove compiled binaries and temporary test artifacts
 	rm -f $(BINARY_NAME) $(BINARY_NAME)-*
-	rm -rf bin/
+	rm -rf bin/ docs-site/site/

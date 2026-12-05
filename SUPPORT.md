@@ -41,8 +41,29 @@ Check that your agent is writing logs to its default path:
 - **Codex:** `~/.codex/sessions/**/rollout-*.jsonl`
 - **Claude Code:** `~/.claude/projects/*/*.jsonl`
 - **Gemini CLI / Antigravity:** `~/.gemini/antigravity-cli/brain/**/*.jsonl`
+- **Cursor IDE:** `~/.cursor/{projects,chats,sessions}/**/*.jsonl`
 
-You can manually import past transcripts anytime:
+`chakshu start` watches those directories and serves the dashboard. `chakshu daemon` watches transcripts only; add `--network` if you also want passive network polling. You can manually import past transcripts anytime:
+
 ```bash
-./chakshu import <path-to-transcript.jsonl> --agent <codex|claude-code|gemini>
+./chakshu import <path-to-transcript.jsonl> --agent <codex|claude-code|gemini|cursor>
 ```
+
+### 4. Where did my data go?
+Chakshu writes its SQLite database, PID file, and snapshots under `~/.chakshu/`. The database path is `~/.chakshu/chakshu.db` unless `CHAKSHU_DB` is set. Nothing is uploaded.
+
+---
+
+## FAQ
+
+### Does Chakshu sit between my agent and the model API?
+No. Chakshu is not a proxy. It reads local transcript files and local process or socket state. It does not intercept agent traffic.
+
+### Do I need an API key to run it?
+No. Install, `chakshu start`, logs, search, audit, and the dashboard all work offline. API keys are used only if you turn on the optional LLM-as-a-Judge in Skill Intelligence, which is disabled by default. See the [Skill Intelligence guide](docs/guides/SKILL_INTELLIGENCE_GUIDE.md).
+
+### How do I stop it?
+Press `Ctrl+C` in the terminal running `chakshu start` or `chakshu daemon`, or run `./chakshu stop` from another terminal.
+
+### Which agents are supported?
+Codex, Claude Code, Gemini CLI / Antigravity, and Cursor IDE. Paths and adapter names are listed in [Agent Adapters, Telemetry, Import & Export](docs/guides/AGENTS_AND_TELEMETRY.md).

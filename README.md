@@ -219,6 +219,7 @@ web/                  Next.js + TypeScript + Tailwind web dashboard
 
 ## Documentation & Community
 
+- [Documentation website](https://qdevmahesh.github.io/chakshu/) — getting-started guide published with GitHub Pages ([how to publish](docs-site/content/publishing.md))
 - [Documentation Index](docs/README.md)
 - [Tool Calls & Execution Trace](docs/guides/TOOL_CALLS.md)
 - [CLI Reference](docs/reference/CLI_REFERENCE.md)
