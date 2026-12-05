@@ -1,0 +1,50 @@
+name: Compliance & Secret Scanning
+
+on:
+  push:
+    branches: [main, chakshu]
+  pull_request:
+    branches: [main, chakshu]
+
+permissions:
+  contents: read
+
+jobs:
+  legal-notices:
+    name: Verify Legal Notices & Embedded Attribution
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify required legal files exist
+        run: |
+          test -s LICENSE
+          test -s THIRD_PARTY_NOTICES.md
+          test -s SECURITY.md
+          test -s DISCLAIMER.md
+          test -s CONTRIBUTING.md
+          test -s CODE_OF_CONDUCT.md
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v5.4.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify embedded notices unit test
+        run: go test -v -run TestEmbeddedLegalNotices .
+
+  secret-scan:
+    name: Secret Scanning (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

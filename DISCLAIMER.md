@@ -14,3 +14,11 @@ Chakshu is a local-first observability, security auditing, and skill-evaluation 
 ## No Warranty
 
 Chakshu is provided under the [MIT License](LICENSE), "AS IS", without warranty of any kind, express or implied. Security findings, audit rules, and evaluation scores are informational aids and do not guarantee the absence of vulnerabilities or unsafe agent behavior.
+
+## External LLM-as-a-Judge Notice
+
+Optional LLM-as-a-Judge evaluation is disabled by default and requires explicit user configuration and consent. When enabled with a third-party provider (such as OpenAI, Anthropic, Google Gemini, or OpenRouter), evaluation prompts and selected execution snippets are transmitted using your configured credentials and are governed by that provider's terms of service and privacy policy.
+
+## Trademarks
+
+All third-party product names, logos, and brands referenced in Chakshu (including Codex, OpenAI, Claude Code, Anthropic, Gemini, Google, Cursor, and Antigravity) are the property of their respective owners. Their use is strictly descriptive for compatibility and observability purposes and does not imply affiliation or endorsement.

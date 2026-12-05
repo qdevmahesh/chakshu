@@ -1,13 +1,13 @@
 site_name: Chakshu
 site_description: Local-first AI agent observability, tool-call tracing, memory analytics, and security monitoring for Codex, Claude Code, Gemini CLI, and Cursor.
 site_url: https://qdevmahesh.github.io/chakshu/
-site_author: Chakshu contributors
+site_author: Mahesh Kamble and Chakshu contributors
 repo_url: https://github.com/qdevmahesh/chakshu
 repo_name: qdevmahesh/chakshu
 edit_uri: edit/main/
 docs_dir: content
 site_dir: site
-copyright: Chakshu contributors · MIT License
+copyright: Copyright (c) 2026 Mahesh Kamble and Chakshu contributors · MIT License
 
 hooks:
   - hooks.py

@@ -342,4 +342,4 @@ Contributions of all kinds—code, agent adapters, documentation, bug reports, a
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+MIT License. See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [DISCLAIMER.md](DISCLAIMER.md) (including trademark and external LLM-as-a-Judge notices) for details.

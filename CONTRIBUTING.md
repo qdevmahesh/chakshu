@@ -12,6 +12,12 @@ All contributors and participants are expected to adhere to the [Code of Conduct
 
 ---
 
+## Contribution Licensing
+
+By submitting a pull request or other contribution to this repository, you represent that you have the right to license your contribution and agree that your contribution will be licensed under the project's [MIT License](LICENSE), without any additional terms or conditions.
+
+---
+
 ## Development Prerequisites
 
 - **Go**: 1.22 or newer (1.23+ recommended, repository uses Go 1.27 module definition)

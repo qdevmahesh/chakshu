@@ -19,6 +19,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"chakshu"
 	"chakshu/internal/adapter"
 	"chakshu/internal/approval"
 	"chakshu/internal/audit"
@@ -76,7 +77,9 @@ func printUsage(w io.Writer) {
   kill <pid> [action]         emergency kill switch with safety validation (action: terminate|kill|pause|resume)
   import <path> [--agent NAME]
   export [--format json|csv] [--session ID] [--agent NAME] [--limit N]
-  ui    [--host 127.0.0.1] [--port 7777]`)
+  ui    [--host 127.0.0.1] [--port 7777]
+  notices [--license] [--third-party]
+                              print embedded LICENSE and third-party open-source notices`)
 }
 
 func usage() {
@@ -1180,6 +1183,23 @@ func main() {
 		formatter.PrintBanner(os.Stdout)
 		if err := ui.Start(st, *host, *port); err != nil {
 			log.Fatalf("chakshu ui failed: %v", err)
+		}
+
+	case "notices":
+		fs := flag.NewFlagSet("notices", flag.ExitOnError)
+		onlyLicense := fs.Bool("license", false, "print only the project LICENSE")
+		onlyThirdParty := fs.Bool("third-party", false, "print only THIRD_PARTY_NOTICES.md")
+		fs.Parse(os.Args[2:])
+
+		showBoth := !*onlyLicense && !*onlyThirdParty
+		if *onlyLicense || showBoth {
+			fmt.Print(chakshu.LicenseText)
+			if showBoth {
+				fmt.Print("\n---\n\n")
+			}
+		}
+		if *onlyThirdParty || showBoth {
+			fmt.Print(chakshu.ThirdPartyNoticesText)
 		}
 
 	default:

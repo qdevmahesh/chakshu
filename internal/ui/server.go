@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"chakshu"
 	"chakshu/internal/adapter"
 	"chakshu/internal/approval"
 	"chakshu/internal/audit"
@@ -247,11 +248,29 @@ func Handler(st *store.Store) http.Handler {
 	}
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/LICENSE":
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			_, _ = w.Write([]byte(chakshu.LicenseText))
+			return
+		case "/THIRD_PARTY_NOTICES.md":
+			w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+			_, _ = w.Write([]byte(chakshu.ThirdPartyNoticesText))
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/api/") || staticHandler == nil {
 			http.NotFound(w, r)
 			return
 		}
 		staticHandler.ServeHTTP(w, r)
+	})
+
+	// API: embedded LICENSE and third-party notices
+	mux.HandleFunc("/api/notices", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]string{
+			"license":             chakshu.LicenseText,
+			"third_party_notices": chakshu.ThirdPartyNoticesText,
+		})
 	})
 
 	// API: force rescan transcripts immediately

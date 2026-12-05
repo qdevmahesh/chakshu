@@ -55,9 +55,19 @@ jobs:
               ./cmd/chakshu
           done
 
-      - name: Include License & Third-Party Notices
+      - name: Include License & Third-Party Notices and Package Archives
         run: |
           cp LICENSE THIRD_PARTY_NOTICES.md bin/
+          VERSION="${GITHUB_REF_NAME}"
+          for bin_path in bin/chakshu-*; do
+            bin_name="$(basename "$bin_path")"
+            stage_dir="bin/pkg-${bin_name}"
+            mkdir -p "$stage_dir"
+            cp "$bin_path" "$stage_dir/chakshu"
+            cp LICENSE THIRD_PARTY_NOTICES.md "$stage_dir/"
+            tar -C "$stage_dir" -czf "bin/${bin_name}-${VERSION}.tar.gz" chakshu LICENSE THIRD_PARTY_NOTICES.md
+            rm -rf "$stage_dir"
+          done
 
       - name: Generate Checksums
         working-directory: bin

@@ -32,3 +32,4 @@ Fixes #(issue)
 - [ ] No secrets, credentials, or machine-specific paths committed.
 - [ ] Relevant documentation updated (`README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`).
 - [ ] Conventional Commit message used (`feat:`, `fix:`, `docs:`, etc.).
+- [ ] I have the right to submit this contribution and agree it is licensed under the project's [MIT License](../LICENSE).
