@@ -19,6 +19,21 @@ Confirm the binary runs:
 chakshu --help
 ```
 
+Run as a background service (watcher + dashboard at `http://127.0.0.1:7777`):
+
+```bash
+brew services start chakshu     # start in background and at login
+brew services info chakshu      # check status and PID
+brew services restart chakshu   # restart background service
+brew services stop chakshu      # stop background service
+```
+
+Upgrade to a newer release:
+
+```bash
+brew upgrade qdevmahesh/tap/chakshu
+```
+
 ## Build from source
 
 The module path in `go.mod` is `chakshu`, so building from source uses a git clone plus `go build`.

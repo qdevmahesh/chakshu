@@ -31,7 +31,18 @@ Chakshu is a local-first, single-binary AI agent observability, tool-call tracin
 
 ```bash
 brew install qdevmahesh/tap/chakshu
+
+# Run in foreground
 chakshu start
+
+# Or manage as a background service (starts at login, dashboard at http://127.0.0.1:7777)
+brew services start chakshu
+brew services info chakshu
+brew services stop chakshu
+brew services restart chakshu
+
+# Upgrade to latest release
+brew upgrade qdevmahesh/tap/chakshu
 ```
 
 **Or build from source:**
