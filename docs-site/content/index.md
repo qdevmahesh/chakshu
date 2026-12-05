@@ -1,54 +1,104 @@
 ---
-title: Chakshu
+title: Chakshu — Guardian Eye for AI Agents
 description: Local-first observability and security monitoring for Codex, Claude Code, Gemini CLI, and Cursor. Install the single binary and open the dashboard.
+hide:
+  - navigation
+  - toc
 ---
 
-<div class="hero" markdown="1">
+<div class="ck-home-hero" markdown="1">
+<div>
 
-![Chakshu logo](assets/chakshu.svg){ width="96" height="96" }
+<span class="ck-home-eyebrow">Local-first · Single Go binary · Zero CGO</span>
 
-# Chakshu (चक्षु)
+# Observability and security for AI coding agents
 
-Sanskrit for "eye": a guardian eye for your AI agents.
+Chakshu (**चक्षु**) reads local transcripts from **Codex**, **Claude Code**, **Gemini CLI / Antigravity**, and **Cursor IDE**—recording tool calls, shell commands, token cost, memory growth, approvals, and security findings in `~/.chakshu/chakshu.db`.
 
+<div class="ck-home-actions" markdown="1">
 [Quick start](quick-start.md){ .md-button .md-button--primary }
 [Install](installation.md){ .md-button }
-[GitHub](https://github.com/qdevmahesh/chakshu){ .md-button }
-
+[CLI reference](handbook/reference/CLI_REFERENCE.md){ .md-button }
 </div>
 
-Chakshu is a local-first, single-binary observability and security monitor for AI coding agents (**Codex**, **Claude Code**, **Gemini CLI / Antigravity**, and **Cursor IDE**). It reads the transcripts those agents already write to disk and records tool calls, skill use, shell commands, token and cost estimates, network connections, memory footprint, and security findings in a local SQLite database.
+</div>
+<div class="ck-home-terminal" markdown="1">
+<div class="ck-home-terminal__bar">
+<span>Quick install &amp; launch</span>
+<span>bash</span>
+</div>
+<div class="ck-home-terminal__body" markdown="1">
 
-Zero config per agent. Zero CGO. The database stays at `~/.chakshu/chakshu.db`.
+```bash
+git clone https://github.com/qdevmahesh/chakshu.git
+cd chakshu
+make build
+./chakshu start
+# Dashboard live at http://127.0.0.1:7777
+```
 
-## Start here
+</div>
+</div>
+</div>
 
-<div class="grid cards" markdown>
+<div class="ck-home-strip">
+  <div class="ck-home-stat">
+    <div class="ck-home-stat__label">Supported Agents</div>
+    <div class="ck-home-stat__value">Codex · Claude · Gemini · Cursor</div>
+  </div>
+  <div class="ck-home-stat">
+    <div class="ck-home-stat__label">Storage</div>
+    <div class="ck-home-stat__value">Local SQLite + FTS5</div>
+  </div>
+  <div class="ck-home-stat">
+    <div class="ck-home-stat__label">Architecture</div>
+    <div class="ck-home-stat__value">Pure Go + Embedded UI</div>
+  </div>
+  <div class="ck-home-stat">
+    <div class="ck-home-stat__label">Network Model</div>
+    <div class="ck-home-stat__value">Zero proxy · Disk-only tailing</div>
+  </div>
+</div>
 
--   :material-rocket-launch-outline:{ .lg .middle } **New to the project**
+## Choose your path
 
-    ---
-
-    Install Go, build the single binary, and open the local dashboard on port 7777.
-
-    [:octicons-arrow-right-24: Prerequisites](prerequisites.md) · [Install](installation.md) · [Quick start](quick-start.md)
-
--   :material-console:{ .lg .middle } **Day-to-day use**
-
-    ---
-
-    Search tool calls, inspect token cost, and review security findings from CLI or UI.
-
-    [:octicons-arrow-right-24: Features](features.md) · [Workflows](usage.md) · [CLI reference](handbook/reference/CLI_REFERENCE.md)
-
--   :material-book-open-variant:{ .lg .middle } **Going deeper**
-
-    ---
-
-    Explore system architecture, contributor standards, and troubleshooting guides.
-
-    [:octicons-arrow-right-24: Architecture](handbook/architecture.md) · [Contributing](handbook/contributing.md) · [Support](handbook/support.md)
-
+<div class="ck-pathways">
+  <div class="ck-pathway">
+    <div>
+      <h3>Getting Started</h3>
+      <p>Verify Go prerequisites, compile the single binary with zero CGO, and launch the local watcher and web dashboard on port 7777.</p>
+    </div>
+    <div class="ck-pathway__links">
+      <a href="prerequisites/">Prerequisites</a>
+      <a href="installation/">Installation</a>
+      <a href="quick-start/">Quick start</a>
+      <a href="configuration/">Configuration</a>
+    </div>
+  </div>
+  <div class="ck-pathway">
+    <div>
+      <h3>Core Observability</h3>
+      <p>Search tool calls across agents, track human approvals, inspect context memory saturation, and audit security findings.</p>
+    </div>
+    <div class="ck-pathway__links">
+      <a href="features/">Features</a>
+      <a href="usage/">Workflows</a>
+      <a href="handbook/guides/SECURITY_AND_INCIDENTS/">Security</a>
+      <a href="handbook/guides/MEMORY_ANALYTICS/">Memory</a>
+    </div>
+  </div>
+  <div class="ck-pathway">
+    <div>
+      <h3>Reference &amp; Project</h3>
+      <p>Browse every CLI flag, explore the system architecture, review release history, and read contributor guidelines.</p>
+    </div>
+    <div class="ck-pathway__links">
+      <a href="handbook/reference/CLI_REFERENCE/">CLI Reference</a>
+      <a href="handbook/architecture/">Architecture</a>
+      <a href="handbook/changelog/">Changelog</a>
+      <a href="handbook/support/">FAQ</a>
+    </div>
+  </div>
 </div>
 
 ## How Chakshu works
@@ -61,26 +111,14 @@ flowchart LR
     C --> E["Embedded Web UI<br/>http://127.0.0.1:7777"]
 ```
 
-## Why Chakshu?
-
-After an agent runs, it is hard to answer basic questions:
-
-- What did it execute, and what output did it produce?
-- Did it touch `.env` or SSH keys, run `rm -rf` or `git reset --hard`, or leak a credential?
-- How many tokens and how much estimated cost did each model use?
-- Is it stuck in a retry loop, growing its context, or opening outbound connections?
-- When did it ask for approval, and what happened next?
-
-Chakshu records, correlates, and audits that activity in one place on your machine.
-
 ## Design principles
 
-- **Not a proxy.** Chakshu does not intercept or proxy agent traffic. It reads transcripts and local process and socket state.
-- **Agent-agnostic.** Adapters discover logs for Codex, Claude Code, Gemini CLI / Antigravity, and Cursor.
-- **Local only.** Data stays in `~/.chakshu/`. Chakshu does not upload telemetry.
-- **One binary.** The backend is pure Go (`modernc.org/sqlite`, no CGO). The Next.js dashboard is embedded in that binary.
+- **Not a proxy.** Chakshu does not intercept or proxy agent traffic. It reads transcripts and local process and socket state from disk.
+- **Agent-agnostic.** Dedicated adapters normalize transcripts for Codex, Claude Code, Gemini CLI / Antigravity, and Cursor IDE.
+- **Local only.** Telemetry stays in `~/.chakshu/chakshu.db`. Nothing is uploaded to external servers.
+- **One binary.** The backend is pure Go (`modernc.org/sqlite`, zero CGO) with the Next.js dashboard embedded directly in the binary.
 
-## What to read next
+## Jump to a task
 
 | Goal | Page |
 | :--- | :--- |
@@ -88,5 +126,5 @@ Chakshu records, correlates, and audits that activity in one place on your machi
 | Build and run it | [Installation](installation.md) and [Quick start](quick-start.md) |
 | Change the port, database path, or colors | [Configuration](configuration.md) |
 | Fix a stale daemon or empty logs | [Troubleshooting and FAQ](handbook/support.md) |
-| Change the code | [Contributing](handbook/contributing.md) |
-| Publish this website | [Publish this site](publishing.md) |
+| See recent changes and releases | [Changelog](handbook/changelog.md) |
+| Publish or customize this site | [Publish this site](publishing.md) |

@@ -45,3 +45,11 @@ Pull requests build the site and do not deploy it. The first successful deploy c
 - Keep commands aligned with `cmd/chakshu/main.go` and the existing guides. Do not document a flag that the binary does not implement.
 
 The theme uses system fonts (`font: false`) so the site does not call Google Fonts. Search is the built-in offline search index. There is no analytics snippet.
+
+## Architecture & Zensical readiness
+
+Custom styling and client behavior are intentionally decoupled from third-party MkDocs plugins:
+
+- **Modular CSS (`content/stylesheets/`):** `tokens.css`, `layout.css`, `components.css`, and `homepage.css`.
+- **Vanilla JS (`content/javascripts/`):** `theme.js` (Mermaid theme synchronization) and `shortcuts.js` (`⌘K` / `/` search trigger).
+- **Zero third-party plugins:** Only the built-in `search` plugin and standard `pymdownx.*` Markdown extensions are enabled, keeping future migration to Zensical straightforward.

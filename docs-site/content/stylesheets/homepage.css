@@ -1,0 +1,179 @@
+/* ==========================================================================
+   Homepage Layout & Components (.ck-home)
+   Restrained, high-signal product landing experience.
+   ========================================================================== */
+
+.ck-home-hero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 2.5rem;
+  align-items: center;
+  padding: 1.5rem 0 2.5rem;
+  border-bottom: 1px solid var(--ck-border);
+}
+
+.ck-home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--ck-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ck-accent);
+  background-color: var(--ck-accent-subtle);
+  border: 1px solid var(--ck-accent-border);
+  border-radius: 999px;
+  padding: 0.22rem 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.ck-home-hero h1 {
+  font-size: 2.5rem;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.85rem;
+}
+
+.ck-home-lead {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ck-text-secondary);
+  margin: 0 0 1.4rem;
+  max-width: 54ch;
+}
+
+.ck-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.ck-home-actions .md-button {
+  margin: 0;
+}
+
+.ck-home-terminal {
+  background-color: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--ck-shadow-sm);
+}
+
+.ck-home-terminal__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.9rem;
+  background-color: var(--ck-bg-elevated);
+  border-bottom: 1px solid var(--ck-border);
+  font-family: var(--ck-font-mono);
+  font-size: 0.72rem;
+  color: var(--ck-text-muted);
+}
+
+.ck-home-terminal__body {
+  padding: 0.25rem 0.5rem;
+}
+
+.ck-home-terminal__body .highlight {
+  border: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+/* Agent & Capability Strip */
+.ck-home-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 2rem 0;
+}
+
+.ck-home-stat {
+  background-color: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  padding: 0.9rem 1rem;
+}
+
+.ck-home-stat__label {
+  font-family: var(--ck-font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ck-text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.ck-home-stat__value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ck-text);
+}
+
+/* Pathway Grid */
+.ck-pathways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 2.25rem;
+}
+
+.ck-pathway {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  padding: 1.15rem 1.2rem;
+  transition: border-color var(--ck-transition), background-color var(--ck-transition);
+}
+
+.ck-pathway:hover {
+  border-color: var(--ck-accent-border);
+  background-color: var(--ck-surface-hover);
+}
+
+.ck-pathway h3 {
+  margin-top: 0;
+  margin-bottom: 0.45rem;
+  font-size: 0.98rem;
+  color: var(--ck-text);
+}
+
+.ck-pathway p {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ck-text-muted);
+  margin: 0 0 0.85rem;
+}
+
+.ck-pathway__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+@media screen and (max-width: 60em) {
+  .ck-home-hero {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .ck-home-hero h1 {
+    font-size: 2rem;
+  }
+
+  .ck-home-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ck-pathways {
+    grid-template-columns: 1fr;
+  }
+}

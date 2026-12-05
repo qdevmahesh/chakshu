@@ -4,9 +4,10 @@ site_url: https://qdevmahesh.github.io/chakshu/
 site_author: Chakshu contributors
 repo_url: https://github.com/qdevmahesh/chakshu
 repo_name: qdevmahesh/chakshu
+edit_uri: edit/main/
 docs_dir: content
 site_dir: site
-copyright: Chakshu contributors. MIT License.
+copyright: Chakshu contributors · MIT License
 
 hooks:
   - hooks.py
@@ -22,39 +23,56 @@ validation:
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
   logo: assets/chakshu.svg
   favicon: assets/chakshu.svg
   font: false
   palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: "Theme: System (switch to Light)"
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: cyan
-      accent: cyan
-      toggle:
-        icon: material/weather-night
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: cyan
-      accent: cyan
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
-        name: Switch to light mode
+        name: "Theme: Light (switch to Dark)"
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: "Theme: Dark (switch to System)"
   features:
     - navigation.instant
+    - navigation.instant.prefetch
     - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
     - navigation.expand
+    - navigation.path
+    - navigation.indexes
     - navigation.top
     - navigation.footer
-    - navigation.path
     - search.suggest
     - search.highlight
+    - search.share
     - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.view
+    - content.action.edit
+    - content.tooltips
     - toc.follow
   icon:
     repo: fontawesome/brands/github
+    view: fontawesome/brands/github
+    edit: material/file-edit-outline
 
 extra:
   social:
@@ -63,7 +81,14 @@ extra:
       name: Chakshu on GitHub
 
 extra_css:
-  - stylesheets/extra.css
+  - stylesheets/tokens.css
+  - stylesheets/layout.css
+  - stylesheets/components.css
+  - stylesheets/homepage.css
+
+extra_javascript:
+  - javascripts/theme.js
+  - javascripts/shortcuts.js
 
 markdown_extensions:
   - admonition
@@ -78,6 +103,8 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.highlight:
       anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
   - pymdownx.inlinehilite
   - pymdownx.tabbed:
       alternate_style: true
@@ -97,12 +124,10 @@ nav:
       - Installation: installation.md
       - Quick start: quick-start.md
       - Configuration: configuration.md
-  - Using Chakshu:
+  - Guides:
       - Features: features.md
       - Common workflows: usage.md
       - Supported agents: agents.md
-      - Troubleshooting and FAQ: handbook/support.md
-  - Handbook:
       - Tool calls: handbook/guides/TOOL_CALLS.md
       - Web dashboard: handbook/guides/WEB_DASHBOARD.md
       - Security and incidents: handbook/guides/SECURITY_AND_INCIDENTS.md
@@ -116,12 +141,13 @@ nav:
       - Skill intelligence architecture: handbook/reference/SKILL_INTELLIGENCE.md
       - System architecture: handbook/architecture.md
   - Project:
+      - Changelog: handbook/changelog.md
+      - Roadmap: handbook/roadmap.md
+      - Troubleshooting and FAQ: handbook/support.md
       - Contributing: handbook/contributing.md
       - Security policy: handbook/security.md
       - Code of conduct: handbook/code-of-conduct.md
       - Governance: handbook/governance.md
-      - Changelog: handbook/changelog.md
-      - Roadmap: handbook/roadmap.md
       - Disclaimer: handbook/disclaimer.md
       - Third-party notices: handbook/third-party-notices.md
       - Community: community.md

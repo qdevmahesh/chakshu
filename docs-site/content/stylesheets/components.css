@@ -1,0 +1,275 @@
+/* ==========================================================================
+   Documentation Components: Code Blocks, Search, Tables, Callouts, Mermaid
+   ========================================================================== */
+
+/* Inline code */
+.md-typeset code {
+  background-color: var(--ck-code-bg);
+  border: 1px solid var(--ck-border);
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+  font-size: 0.84em;
+  color: var(--ck-text);
+}
+
+/* Fenced code blocks */
+.md-typeset pre {
+  margin: 1.15em 0;
+}
+
+.md-typeset .highlight {
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  overflow: hidden;
+  background-color: var(--ck-code-bg);
+}
+
+.md-typeset .highlight pre {
+  margin: 0;
+}
+
+.md-typeset .highlight code {
+  border: none;
+  border-radius: 0;
+  background-color: var(--ck-code-bg);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.md-typeset .highlight .filename {
+  background-color: var(--ck-code-header);
+  border-bottom: 1px solid var(--ck-border);
+  font-family: var(--ck-font-mono);
+  font-size: 0.74rem;
+  color: var(--ck-text-muted);
+  padding: 0.45rem 0.9rem;
+}
+
+.md-clipboard {
+  color: var(--ck-text-muted);
+  transition: color var(--ck-transition);
+}
+
+.md-clipboard:hover {
+  color: var(--ck-accent);
+}
+
+/* Prevent prompt/output selection in shell code blocks */
+.highlight .gp,
+.highlight .go {
+  user-select: none;
+}
+
+/* Tabbed content blocks */
+.md-typeset .tabbed-set {
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  background-color: var(--ck-surface);
+  padding: 0 0.9rem 0.6rem;
+}
+
+.md-typeset .tabbed-labels {
+  box-shadow: inset 0 -1px 0 var(--ck-border);
+}
+
+.md-typeset .tabbed-labels > label {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--ck-text-muted);
+}
+
+.md-typeset .tabbed-labels > label:hover {
+  color: var(--ck-text);
+}
+
+/* Admonitions & Callouts */
+.md-typeset .admonition,
+.md-typeset details {
+  background-color: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-left: 3px solid var(--ck-accent);
+  border-radius: var(--ck-radius-md);
+  box-shadow: none;
+  font-size: 0.84rem;
+}
+
+.md-typeset .admonition-title,
+.md-typeset summary {
+  background-color: var(--ck-accent-subtle);
+  font-weight: 600;
+}
+
+.md-typeset .admonition.warning,
+.md-typeset details.warning {
+  border-left-color: var(--ck-warn);
+}
+
+.md-typeset .admonition.warning > .admonition-title,
+.md-typeset details.warning > summary {
+  background-color: var(--ck-warn-subtle);
+}
+
+.md-typeset .admonition.danger,
+.md-typeset details.danger {
+  border-left-color: var(--ck-danger);
+}
+
+.md-typeset .admonition.danger > .admonition-title,
+.md-typeset details.danger > summary {
+  background-color: var(--ck-danger-subtle);
+}
+
+.md-typeset .admonition.tip,
+.md-typeset details.tip,
+.md-typeset .admonition.success,
+.md-typeset details.success {
+  border-left-color: var(--ck-success);
+}
+
+.md-typeset .admonition.tip > .admonition-title,
+.md-typeset details.tip > summary,
+.md-typeset .admonition.success > .admonition-title,
+.md-typeset details.success > summary {
+  background-color: var(--ck-success-subtle);
+}
+
+/* Full-width, crisp data tables */
+.md-typeset__table {
+  min-width: 100%;
+}
+
+.md-typeset table:not([class]) {
+  display: table;
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  overflow: hidden;
+  box-shadow: none;
+  font-size: 0.81rem;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--ck-bg-elevated);
+  color: var(--ck-text);
+  font-weight: 600;
+  border-bottom: 1px solid var(--ck-border);
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--ck-border);
+}
+
+/* Search Modal */
+.md-search__inner {
+  width: 13.5rem;
+}
+
+.ck-kbd-hint {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-family: var(--ck-font-mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--ck-text-muted);
+  background-color: var(--ck-bg-elevated);
+  border: 1px solid var(--ck-border);
+  border-radius: 4px;
+  padding: 0.08rem 0.35rem;
+  line-height: 1.3;
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .ck-kbd-hint {
+  display: none;
+}
+
+.md-search__output {
+  background-color: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  box-shadow: var(--ck-shadow-md);
+}
+
+.md-search-result__meta {
+  background-color: var(--ck-bg-elevated);
+  color: var(--ck-text-muted);
+  border-bottom: 1px solid var(--ck-border);
+}
+
+.md-search-result__link:hover,
+.md-search-result__link[data-md-state="active"] {
+  background-color: var(--ck-accent-subtle);
+}
+
+/* Mermaid Diagrams */
+.md-typeset .mermaid {
+  background-color: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  padding: 1rem;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* Grid Cards (restrained) */
+.md-typeset .grid.cards > ul > li {
+  background-color: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  box-shadow: none;
+  transition: border-color var(--ck-transition), background-color var(--ck-transition);
+}
+
+.md-typeset .grid.cards > ul > li:hover {
+  border-color: var(--ck-accent-border);
+  background-color: var(--ck-surface-hover);
+}
+
+/* Buttons */
+.md-typeset .md-button {
+  border-radius: var(--ck-radius-md);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.55em 1.15em;
+  border: 1px solid var(--ck-border-strong);
+  color: var(--ck-text);
+  background-color: var(--ck-surface);
+  transition: border-color var(--ck-transition), background-color var(--ck-transition), color var(--ck-transition);
+}
+
+.md-typeset .md-button:hover {
+  border-color: var(--ck-accent);
+  background-color: var(--ck-surface-hover);
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--ck-accent);
+  border-color: var(--ck-accent);
+  color: #090d16;
+}
+
+[data-md-color-scheme="default"] .md-typeset .md-button--primary {
+  color: #ffffff;
+}
+
+.md-typeset .md-button--primary:hover {
+  background-color: var(--ck-accent-hover);
+  border-color: var(--ck-accent-hover);
+}
+
+/* Mobile responsiveness */
+@media screen and (max-width: 76.1875em) {
+  .ck-kbd-hint {
+    display: none;
+  }
+
+  .md-content__inner {
+    padding-top: 1rem;
+  }
+
+  .md-typeset h1 {
+    font-size: 1.65rem;
+  }
+}

@@ -1,0 +1,278 @@
+/* ==========================================================================
+   Three-Column Documentation Layout, Header, Navigation & Typography
+   ========================================================================== */
+
+/* Global focus-visible ring for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid var(--ck-accent);
+  outline-offset: 2px;
+}
+
+/* Grid width & three-column proportions */
+.md-grid {
+  max-width: 80rem;
+}
+
+.md-main__inner {
+  margin-top: 0;
+  padding-top: 0.75rem;
+}
+
+/* Sticky translucent header */
+.md-header {
+  background-color: var(--ck-header-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ck-text);
+  border-bottom: 1px solid var(--ck-border);
+  box-shadow: none;
+}
+
+.md-header--shadow {
+  box-shadow: var(--ck-shadow-sm);
+}
+
+.md-header__title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 1.5rem;
+  width: 1.5rem;
+}
+
+/* Top-level navigation tabs */
+.md-tabs {
+  background-color: var(--ck-header-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ck-text-muted);
+  border-bottom: 1px solid var(--ck-border);
+}
+
+.md-tabs__link {
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 1;
+  color: var(--ck-text-muted);
+  transition: color var(--ck-transition);
+}
+
+.md-tabs__link:hover,
+.md-tabs__link--active {
+  color: var(--ck-text);
+}
+
+.md-tabs__item--active .md-tabs__link {
+  color: var(--ck-accent);
+  font-weight: 600;
+}
+
+/* Search trigger button in header */
+.md-search__form {
+  background-color: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  height: 1.9rem;
+  transition: border-color var(--ck-transition), background-color var(--ck-transition);
+}
+
+.md-search__form:hover {
+  border-color: var(--ck-border-strong);
+  background-color: var(--ck-surface-hover);
+}
+
+.md-search__input {
+  color: var(--ck-text);
+  font-size: 0.75rem;
+}
+
+.md-search__input::placeholder {
+  color: var(--ck-text-muted);
+}
+
+.md-search__icon {
+  color: var(--ck-text-muted);
+}
+
+/* Left sidebar navigation */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar {
+    padding-top: 1.5rem;
+  }
+
+  .md-sidebar--primary {
+    width: 14.5rem;
+  }
+
+  .md-sidebar--secondary {
+    width: 13.5rem;
+  }
+
+  .md-nav--primary .md-nav__title {
+    display: none;
+  }
+
+  .md-nav--primary .md-nav {
+    font-size: 0.76rem;
+    line-height: 1.45;
+  }
+
+  .md-nav__item--section > .md-nav__link {
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ck-text-muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .md-nav--primary .md-nav__link {
+    padding: 0.3rem 0.6rem;
+    margin: 0.1rem 0;
+    border-radius: var(--ck-radius-sm);
+    color: var(--ck-text-secondary);
+    transition: background-color var(--ck-transition), color var(--ck-transition);
+  }
+
+  .md-nav--primary .md-nav__link:hover {
+    background-color: var(--ck-surface-hover);
+    color: var(--ck-text);
+  }
+
+  .md-nav--primary .md-nav__link--active {
+    background-color: var(--ck-accent-subtle);
+    color: var(--ck-accent);
+    font-weight: 600;
+  }
+}
+
+/* Right Table of Contents (contextual TOC) */
+.md-nav--secondary .md-nav__title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ck-text-muted);
+  box-shadow: none;
+  padding-bottom: 0.4rem;
+}
+
+.md-nav--secondary .md-nav__link {
+  font-size: 0.74rem;
+  color: var(--ck-text-muted);
+  border-left: 2px solid transparent;
+  padding-left: 0.65rem;
+  margin-left: 0;
+  transition: color var(--ck-transition), border-color var(--ck-transition);
+}
+
+.md-nav--secondary .md-nav__link:hover {
+  color: var(--ck-text);
+}
+
+.md-nav--secondary .md-nav__link--active {
+  color: var(--ck-accent);
+  border-left-color: var(--ck-accent);
+  font-weight: 500;
+}
+
+/* Breadcrumb navigation (navigation.path) */
+.md-path {
+  margin-bottom: 0.75rem;
+  font-size: 0.74rem;
+  color: var(--ck-text-muted);
+}
+
+.md-path__link {
+  color: var(--ck-text-muted);
+  transition: color var(--ck-transition);
+}
+
+.md-path__link:hover {
+  color: var(--ck-accent);
+}
+
+/* Center Article & Reading Typography */
+.md-content__inner {
+  max-width: 76ch;
+  padding-top: 1.5rem;
+  padding-bottom: 3rem;
+}
+
+.md-typeset {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--ck-text-secondary);
+}
+
+.md-typeset h1 {
+  color: var(--ck-text);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin-bottom: 1rem;
+}
+
+.md-typeset h2 {
+  color: var(--ck-text);
+  font-weight: 600;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin-top: 2.25rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--ck-border);
+}
+
+.md-typeset h3 {
+  color: var(--ck-text);
+  font-weight: 600;
+  font-size: 1.08rem;
+  letter-spacing: -0.01em;
+  margin-top: 1.6rem;
+}
+
+.md-typeset a {
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--ck-transition), color var(--ck-transition);
+}
+
+.md-typeset a:hover {
+  border-bottom-color: var(--ck-accent);
+}
+
+.md-typeset hr {
+  border-bottom: 1px solid var(--ck-border);
+}
+
+/* Footer & Previous / Next Pagination */
+.md-footer {
+  border-top: 1px solid var(--ck-border);
+}
+
+.md-footer__inner {
+  padding: 0.75rem 0;
+}
+
+.md-footer__link {
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-radius-md);
+  background-color: var(--ck-surface);
+  padding: 0.6rem 0.9rem;
+  transition: border-color var(--ck-transition), background-color var(--ck-transition);
+}
+
+.md-footer__link:hover {
+  border-color: var(--ck-accent-border);
+  background-color: var(--ck-surface-hover);
+}
+
+.md-footer-meta {
+  background-color: var(--ck-bg);
+  border-top: 1px solid var(--ck-border);
+}

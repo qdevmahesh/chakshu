@@ -1,0 +1,17 @@
+{#-
+  Clean GitHub source and edit actions pointing to canonical repository files.
+-#}
+{% if page.edit_url or page.meta.source_url %}
+  {% if "content.action.edit" in features and page.edit_url %}
+    <a href="{{ page.edit_url }}" title="Edit {{ page.meta.source_repo_path or 'this page' }} on GitHub" class="md-content__button md-icon" rel="noopener noreferrer" target="_blank">
+      {% set icon = config.theme.icon.edit or "material/file-edit-outline" %}
+      {% include ".icons/" ~ icon ~ ".svg" %}
+    </a>
+  {% endif %}
+  {% if "content.action.view" in features and page.meta.source_url %}
+    <a href="{{ page.meta.source_url }}" title="View {{ page.meta.source_repo_path or 'source' }} on GitHub" class="md-content__button md-icon" rel="noopener noreferrer" target="_blank">
+      {% set icon = config.theme.icon.view or "material/github" %}
+      {% include ".icons/" ~ icon ~ ".svg" %}
+    </a>
+  {% endif %}
+{% endif %}
