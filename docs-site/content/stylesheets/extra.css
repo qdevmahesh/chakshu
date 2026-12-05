@@ -1,16 +1,30 @@
-.md-header,
-.md-tabs {
-  background-color: #0f172a;
+:root {
+  --chakshu-navy: #0f172a;
+  --chakshu-bg-dark: #0b1120;
+  --chakshu-surface-dark: #111827;
+  --chakshu-cyan: #00d2ff;
+  --chakshu-cyan-dark: #0284c7;
+  --chakshu-border-dark: rgba(148, 163, 184, 0.16);
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--chakshu-navy);
+  --md-typeset-a-color: var(--chakshu-cyan-dark);
+  --md-accent-fg-color: var(--chakshu-cyan-dark);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: var(--chakshu-bg-dark);
+  --md-primary-fg-color: var(--chakshu-navy);
+  --md-typeset-a-color: var(--chakshu-cyan);
+  --md-accent-fg-color: var(--chakshu-cyan);
+  --md-code-bg-color: var(--chakshu-surface-dark);
+}
+
+.md-header {
+  background-color: var(--chakshu-navy);
   color: #f8fafc;
-}
-
-.md-tabs {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-}
-
-.md-tabs__link--active,
-.md-tabs__link:hover {
-  color: #00d2ff;
+  border-bottom: 1px solid var(--chakshu-border-dark);
 }
 
 .md-header__button.md-logo img,
@@ -44,25 +58,63 @@
   transform: translateY(-1px);
 }
 
-.md-typeset .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.75rem;
-  margin: 1rem 0 1.5rem;
+/* Full-width tables */
+.md-typeset__table {
+  min-width: 100%;
 }
 
-.md-typeset .grid article {
-  border: 1px solid var(--md-default-fg-color--lightest);
-  border-radius: 0.4rem;
-  padding: 0.9rem 1rem;
+.md-typeset table:not([class]) {
+  display: table;
 }
 
-.md-typeset .grid h3 {
-  margin-top: 0;
+/* Left sidebar typography and spacing */
+.md-nav--primary .md-nav__title {
+  box-shadow: none;
 }
 
-@media (max-width: 60em) {
-  .md-typeset .grid {
-    grid-template-columns: 1fr;
+@media screen and (min-width: 76.25em) {
+  .md-nav__title {
+    display: none;
   }
+
+  .md-main {
+    min-height: 100vh;
+  }
+
+  .md-nav--primary .md-nav {
+    font-size: 0.75rem;
+  }
+
+  .md-nav__item--section > .md-nav__link {
+    font-weight: normal;
+    font-size: 0.85rem;
+  }
+
+  .md-nav--primary .md-nav__link {
+    margin: 0;
+  }
+
+  .md-nav--primary .md-nav__item {
+    margin-top: 0.35em;
+  }
+
+  .md-nav--primary .md-nav__item--section {
+    margin-bottom: 0.75em;
+    margin-top: 1em;
+  }
+
+  .md-nav--primary > .md-nav__list > .md-nav__item:first-of-type {
+    font-size: 0.85rem;
+    margin-bottom: 0.75em;
+  }
+}
+
+.md-nav__link--active {
+  font-weight: bold;
+}
+
+/* Prevent prompt/output selection in shell code blocks */
+.highlight .gp,
+.highlight .go {
+  user-select: none;
 }
