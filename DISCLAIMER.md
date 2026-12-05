@@ -1,0 +1,16 @@
+# Disclaimer
+
+## Scope & Intended Use
+
+Chakshu is a local-first observability, security auditing, and skill-evaluation tool for AI coding agents. It is designed to inspect local agent transcript logs, configuration manifests, skill files, and running agent processes on the user's own machine.
+
+## Execution & Permission Model
+
+- **Host Permissions:** Both the `chakshu` CLI/daemon and `chakshu mcp-memory` run with the invoking user's operating system permissions. Chakshu is not a sandbox or a multi-tenant authorization boundary.
+- **Passive Observation:** Chakshu reads local log files written by supported agents and stores telemetry in `~/.chakshu/chakshu.db`. It does not act as a network proxy or intercept traffic between agents and model providers.
+- **Untrusted Inputs:** Agent transcripts, `SKILL.md` files, MCP manifests, and plugin bundles are treated as untrusted data during static inspection and auditing.
+- **Process Controls:** Emergency process inspection and termination (`chakshu ps`, `chakshu kill`) validate that target PIDs match known agent processes before signaling, and must only be used on systems and processes you are authorized to administer.
+
+## No Warranty
+
+Chakshu is provided under the [MIT License](LICENSE), "AS IS", without warranty of any kind, express or implied. Security findings, audit rules, and evaluation scores are informational aids and do not guarantee the absence of vulnerabilities or unsafe agent behavior.

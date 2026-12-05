@@ -8,6 +8,12 @@
   <em>Sanskrit for "eye": a guardian eye for your AI agents.</em>
 </p>
 
+<p align="center">
+  <a href="https://github.com/qdevmahesh/chakshu/actions/workflows/ci.yml"><img src="https://github.com/qdevmahesh/chakshu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8.svg?logo=go" alt="Go Version" /></a>
+</p>
+
 Chakshu is a local-first observability and security monitoring tool for AI coding agents (**Codex**, **Claude Code**, **Gemini CLI / Antigravity**, **Cursor IDE**, etc.). It watches what your AI agents actually did: which tools they called, which skills they used, how long operations took, real token consumption & costs, and whether dangerous or sensitive commands were attempted.
 
 It works with any agent that leaves a session log on disk, with zero configuration required per agent.
@@ -51,9 +57,9 @@ Chakshu records and audits this in one secure, local place.
 - **Cross-Agent Local MCP Memory Server**: Zero-dependency stdio JSON-RPC 2.0 MCP server (`chakshu mcp-memory`) exposing `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint` to Claude Code, Cursor, Codex, and Gemini.
 - **Pre-Execution File Snapshots & Rollback**: Content-addressed pre-edit file backups via `chakshu snapshot-hook`, interactive CLI `chakshu rollback`, and one-click rollback in the Session `Files` view.
 - **Runaway Loop & Token Burn Guardrails**: Real-time sliding-window retry-loop and token-spike detector with live Web UI alert banners and CLI `tail`/`logs -f` warnings.
-- **Human Approval & Intervention Tracking**: Passive observability into when agents request permission, what operation requires approval, why permission is required, human decisions & approval latency, post-decision execution outcomes, independent risk classification, session-level approval timelines, and cross-session approval analytics. See [Approval Tracking Docs](docs/APPROVAL_TRACKING.md).
+- **Human Approval & Intervention Tracking**: Passive observability into when agents request permission, what operation requires approval, why permission is required, human decisions & approval latency, post-decision execution outcomes, independent risk classification, session-level approval timelines, and cross-session approval analytics. See [Approval Tracking Docs](docs/guides/APPROVAL_TRACKING.md).
 - **Safety & Security Audit**: Real-time anomaly detection for destructive shell commands, credential leaks, remote script execution (`curl | bash`), path traversal, runtime policy evaluation, SHA-256 hash-chained `security_events`, and MCP config pinning/drift detection.
-- **Skill Intelligence & Benchmarking**: Content-addressed skill revision tracking (`SKILL.md` + companion files), repeatable Benchmark Studio with built-in templates & YAML/JSON import/export, 1-click evaluation of observed agent sessions (`chakshu-eval-v1.0`), headless CI regression gate (`chakshu eval --ci`), human reviews, paired version/baseline comparison, regression detection, improvement insights, and an optional consent-gated LLM-as-a-Judge (`agy`, `claude`, `codex`, `gemini` local CLIs or Ollama/OpenAI/Anthropic/Gemini APIs). See [Skill Intelligence Docs](docs/SKILL_INTELLIGENCE.md).
+- **Skill Intelligence & Benchmarking**: Content-addressed skill revision tracking (`SKILL.md` + companion files), repeatable Benchmark Studio with built-in templates & YAML/JSON import/export, 1-click evaluation of observed agent sessions (`chakshu-eval-v1.0`), headless CI regression gate (`chakshu eval --ci`), human reviews, paired version/baseline comparison, regression detection, improvement insights, and an optional consent-gated LLM-as-a-Judge (`agy`, `claude`, `codex`, `gemini` local CLIs or Ollama/OpenAI/Anthropic/Gemini APIs). See [Skill Intelligence Docs](docs/reference/SKILL_INTELLIGENCE.md).
 - **MCP & Skill Auditing**: Catalog local MCP server configurations and agent skills, including credential, package, integrity, and prompt injection findings.
 - **Installed Plugin Store**: Passive multi-agent plugin discovery (Antigravity, Claude Code, Gemini CLI, Cursor), bundle capability inspection (Skills, Rules, MCP, Hooks), static audit for dangerous hooks, and interactive App-Store dashboard.
 - **Policy & Incident Response**: Evaluate activity against security policies, track incidents, inspect agent processes, and use validated terminate/kill/pause/resume controls.
@@ -69,7 +75,7 @@ Chakshu records and audits this in one secure, local place.
 Requires Go 1.22 or newer.
 
 ```bash
-git clone <your-repo-url> chakshu
+git clone https://github.com/qdevmahesh/chakshu.git
 cd chakshu
 go build -o chakshu ./cmd/chakshu
 ```
@@ -294,21 +300,23 @@ See [ROADMAP.md](ROADMAP.md) for upcoming milestones (Aider/Windsurf/Copilot ada
 ## Documentation & Community
 
 - [Documentation Index](docs/README.md)
-- [Tool Calls & Execution Trace](docs/TOOL_CALLS.md)
-- [CLI Reference](docs/CLI_REFERENCE.md)
-- [Web Dashboard Guide](docs/WEB_DASHBOARD.md)
-- [Security Audit, Policy & Incident Response](docs/SECURITY_AND_INCIDENTS.md)
-- [Agent Memory & Context Analytics](docs/MEMORY_ANALYTICS.md)
-- [Supply-Chain Auditing (MCP, Skills & Plugins)](docs/SUPPLY_CHAIN.md)
-- [Agent Adapters, Telemetry, Import & Export](docs/AGENTS_AND_TELEMETRY.md)
-- [Skill Intelligence & Benchmarking Guide](docs/SKILL_INTELLIGENCE_GUIDE.md)
-- [Skill Intelligence Architecture](docs/SKILL_INTELLIGENCE.md)
-- [Human Approval & Intervention Tracking](docs/APPROVAL_TRACKING.md)
+- [Tool Calls & Execution Trace](docs/guides/TOOL_CALLS.md)
+- [CLI Reference](docs/reference/CLI_REFERENCE.md)
+- [Web Dashboard Guide](docs/guides/WEB_DASHBOARD.md)
+- [Security Audit, Policy & Incident Response](docs/guides/SECURITY_AND_INCIDENTS.md)
+- [Agent Memory & Context Analytics](docs/guides/MEMORY_ANALYTICS.md)
+- [Supply-Chain Auditing (MCP, Skills & Plugins)](docs/guides/SUPPLY_CHAIN.md)
+- [Agent Adapters, Telemetry, Import & Export](docs/guides/AGENTS_AND_TELEMETRY.md)
+- [Skill Intelligence & Benchmarking Guide](docs/guides/SKILL_INTELLIGENCE_GUIDE.md)
+- [Skill Intelligence Architecture](docs/reference/SKILL_INTELLIGENCE.md)
+- [Human Approval & Intervention Tracking](docs/guides/APPROVAL_TRACKING.md)
 - [Architecture & Internals](ARCHITECTURE.md)
 - [Agentic Development Standards](AGENTS.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security Policy](SECURITY.md)
+- [Disclaimer](DISCLAIMER.md)
+- [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 - [Governance Model](GOVERNANCE.md)
 - [Support & Troubleshooting](SUPPORT.md)
 - [Changelog](CHANGELOG.md)

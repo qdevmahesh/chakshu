@@ -60,7 +60,7 @@ Global, filterable table of all tool calls across sessions and agents. Clicking 
 Cross-session memory cockpit (`GlobalMemoryView`) aggregating the **Decision & Constraint Ledger** (`session_memories`, stale/superseded/contradicted reconciliation, Pin/Verify/Dismiss controls), persistent rule bank inventory, and token tax analytics.
 
 ### 4. Skill Intelligence (`#/skills/:tab`)
-Dedicated workspace for skill revision tracking, repeatable benchmarks, and execution evaluation (see [Skill Intelligence & Benchmarking](SKILL_INTELLIGENCE.md)). Supports 7 subtabs:
+Dedicated workspace for skill revision tracking, repeatable benchmarks, and execution evaluation (see [Skill Intelligence & Benchmarking](../reference/SKILL_INTELLIGENCE.md)). Supports 7 subtabs:
 
 - `#/skills/overview` — Global skill intelligence KPIs and recent activity
 - `#/skills/catalog` — Content-addressed skill inventory & SHA-256 revisions

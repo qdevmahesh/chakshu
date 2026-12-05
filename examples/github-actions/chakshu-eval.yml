@@ -1,0 +1,32 @@
+name: Chakshu Skill Evaluation Gate
+
+on:
+  pull_request:
+    paths:
+      - '.agents/skills/**'
+      - 'skills/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  skill-eval:
+    name: Evaluate Agent Skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Install Chakshu
+        run: go install github.com/qdevmahesh/chakshu/cmd/chakshu@latest
+
+      - name: Run Deterministic Skill Evaluation Gate
+        run: |
+          chakshu eval --ci --min-score 0.70 --fail-on-regression

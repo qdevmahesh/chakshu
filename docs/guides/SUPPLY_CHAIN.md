@@ -33,7 +33,7 @@ Chakshu discovers local agent skills (`SKILL.md` and companion files in `scripts
 ```bash
 chakshu audit-skills
 ```
-For deeper revision tracking, repeatable benchmarks, and execution scoring of skills, see [Skill Intelligence & Benchmarking](SKILL_INTELLIGENCE.md).
+For deeper revision tracking, repeatable benchmarks, and execution scoring of skills, see [Skill Intelligence & Benchmarking](../reference/SKILL_INTELLIGENCE.md).
 
 ---
 

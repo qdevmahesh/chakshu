@@ -1,6 +1,6 @@
 # Examples & Security Threat Fixtures
 
-This directory contains synthetic fixtures and examples used for demonstration, security audits, and testing.
+This directory contains synthetic fixtures and integration examples used for demonstration, security audits, CI/CD gates, and testing.
 
 ## Files
 
@@ -10,6 +10,7 @@ This directory contains synthetic fixtures and examples used for demonstration, 
   - **Supply-chain exposure**: Unpinned package execution (`npx -y @modelcontextprotocol/server-github`).
   - **Exposed credentials**: Plaintext secrets in environment variables (`GITHUB_PERSONAL_ACCESS_TOKEN`, `API_SECRET`).
   - **Safe configurations**: Verified container execution (`postgres`) and local binary paths (`filesystem`).
+- **`github-actions/chakshu-eval.yml`**: Reusable GitHub Actions workflow demonstrating how to run `chakshu eval --ci` as an automated skill regression gate on pull requests.
 
 ## Testing with Examples
 

@@ -46,21 +46,27 @@ All contributors and participants are expected to adhere to the [Code of Conduct
 
 ## Repository Structure & Guidelines
 
-- `cmd/chakshu/main.go`: CLI entry point wiring all commands (`daemon`, `stop`, `reset`, `count`, `logs`, `tail`, `stats`, `audit`, `import`, `export`, `ui`).
-- `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`). Keep agent-specific parsing isolated inside its adapter and register new adapters through `internal/adapter/adapter.go`.
-- `internal/watcher/`: Tails transcript log streams incrementally with transactional byte offsets.
-- `internal/event/`: Core `ToolCall` and `SecurityEvent` schema.
-- `internal/store/`: SQLite persistence (`modernc.org/sqlite`, zero CGO) for tool calls, security events, MCP configurations, skills, and file offsets.
+- `cmd/chakshu/main.go`: CLI entry point wiring all commands (`daemon`, `stop`, `reset`, `count`, `logs`, `search`, `tail`, `stats`, `memory`, `decisions`, `mcp-memory`, `eval`, `rollback`, `snapshot-hook`, `approvals`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `kill`, `import`, `export`, `ui`), plus `cmd/chakshu/eval_ci.go`.
+- `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`, `Cursor`). Keep agent-specific parsing isolated inside its adapter and register new adapters through `internal/adapter/adapter.go`.
+- `internal/approval/`: Passive human approval extraction, correlation, risk classification, and analytics.
+- `internal/watcher/`: Tails transcript log streams incrementally with transactional byte offsets and runaway-loop guardrails.
+- `internal/event/`: Core `ToolCall`, `SecurityEvent`, and `ApprovalEvent` schemas.
+- `internal/store/`: SQLite persistence (`modernc.org/sqlite`, zero CGO) for tool calls, FTS5 search, security events, approvals, memory, snapshots, evaluations, and file offsets.
 - `internal/formatter/`: Terminal row formatting, command wrapper unwrapping, home-path collapsing, short session ID collision resolution, and ANSI color controls.
-- `internal/audit/`: Security and safety anomaly detection (destructive commands, credential leaks, remote script execution, path traversal, attack chaining).
+- `internal/audit/`: Security and safety anomaly detection (destructive commands, credential leaks, remote script execution, path traversal, SHA-256 event chaining).
+- `internal/evaluation/`: Skill benchmarking, deterministic scoring (`chakshu-eval-v1.0`), comparisons, insights, and opt-in LLM judge.
 - `internal/incident/`: Incident management, agent process discovery (`chakshu ps`), and emergency controls (`chakshu kill`).
 - `internal/mcp/`: Passive MCP server manifest discovery and security audits.
-- `internal/skill/`: Local agent skill cataloging and prompt-injection auditing.
+- `internal/mcpserver/`: Local stdio JSON-RPC 2.0 MCP memory server (`chakshu mcp-memory`).
+- `internal/memory/`: 3-tier agent memory engine, context analytics, and Decision & Constraint Ledger.
+- `internal/plugin/`: Multi-agent plugin discovery and static supply-chain auditing.
+- `internal/skill/`: Local agent skill cataloging, versioning, and prompt-injection auditing.
+- `internal/snapshot/`: Content-addressed pre-execution file snapshots and rollback.
 - `internal/policy/`: Security policy evaluation engine.
-- `internal/stats/`: Telemetry aggregation, latency distributions, failure rates, model-wise metrics, and token cost estimation.
+- `internal/stats/`: Telemetry aggregation, session reliability scoring, latency distributions, failure rates, model-wise metrics, and token cost estimation.
 - `internal/importer/`: Retroactive transcript log file and directory ingestion.
 - `internal/exporter/`: Telemetry export in structured JSON and CSV formats.
-- `internal/ui/`: Embedded HTTP server and REST API for the web dashboard (`/api/calls`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/audit`, `/api/meta`).
+- `internal/ui/`: Embedded HTTP server and REST API for the web dashboard.
 - `internal/pidfile/`: Single-instance daemon lifecycle and PID management.
 - `web/`: Next.js 16 (React 19 + TypeScript) frontend statically exported to `internal/ui/dist/`.
 

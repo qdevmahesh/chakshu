@@ -143,7 +143,7 @@ chakshu stats --session #ab12cd34
 ```
 
 #### `chakshu memory [--session ID]`
-Runs the 3-tier Agent Memory Analytics report (see [Agent Memory & Context Analytics](MEMORY_ANALYTICS.md)):
+Runs the 3-tier Agent Memory Analytics report (see [Agent Memory & Context Analytics](../guides/MEMORY_ANALYTICS.md)):
 1. **Persistent Knowledge & Rule Memories:** Scans workspace and user rule files (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, etc.), reports token counts, `$/100 turns` token tax, audit status, and cross-memory conflicts.
 2. **Working Context Window:** Analyzes the specified `--session` (or most recent session) for model capacity, saturation percentage, turns to exhaustion, compaction events, context composition, and bloat hotspots.
 3. **Agent OS Process Memory (RAM):** Lists active agent processes with RSS and VSZ memory usage.
@@ -216,7 +216,7 @@ chakshu snapshot-hook < pre_tool_use.json
 ```
 
 #### `chakshu approvals [flags]`
-Lists passively observed human-in-the-loop approval requests, decisions, execution outcomes, and risk classifications (see [Human Approval & Intervention Tracking](APPROVAL_TRACKING.md)).
+Lists passively observed human-in-the-loop approval requests, decisions, execution outcomes, and risk classifications (see [Human Approval & Intervention Tracking](../guides/APPROVAL_TRACKING.md)).
 
 | Flag | Description | Default |
 | :--- | :--- | :--- |
@@ -238,7 +238,7 @@ chakshu approvals --session #ab12cd34 --scan
 ### Security, Supply-Chain & Incident Response Commands
 
 #### `chakshu audit [flags]`
-Inspects recorded tool calls for security and safety anomalies (see [Security Audit, Policy & Incident Response](SECURITY_AND_INCIDENTS.md)).
+Inspects recorded tool calls for security and safety anomalies (see [Security Audit, Policy & Incident Response](../guides/SECURITY_AND_INCIDENTS.md)).
 
 | Flag | Description | Default |
 | :--- | :--- | :--- |
@@ -253,10 +253,10 @@ chakshu audit --level critical
 ```
 
 #### `chakshu audit-mcp`
-Scans the current working directory and standard agent paths for MCP server configurations, reporting trust status (`VERIFIED`, `FLAGGED`, `UNTRUSTED`) and detected environment secrets (see [Supply-Chain Auditing](SUPPLY_CHAIN.md)).
+Scans the current working directory and standard agent paths for MCP server configurations, reporting trust status (`VERIFIED`, `FLAGGED`, `UNTRUSTED`) and detected environment secrets (see [Supply-Chain Auditing](../guides/SUPPLY_CHAIN.md)).
 
 #### `chakshu audit-skills`
-Scans local skill packages (`SKILL.md` and companion files), computes SHA-256 integrity hashes, and flags prompt-injection indicators (see [Supply-Chain Auditing](SUPPLY_CHAIN.md)).
+Scans local skill packages (`SKILL.md` and companion files), computes SHA-256 integrity hashes, and flags prompt-injection indicators (see [Supply-Chain Auditing](../guides/SUPPLY_CHAIN.md)).
 
 #### `chakshu plugins`
 Catalogs installed AI agent plugins across Antigravity, Claude Code, Gemini CLI, Cursor, and workspace environments, showing version, enabled state, trust status, and bundled Skills/MCP/Hooks counts.
@@ -313,7 +313,7 @@ chakshu export --format csv --agent claude-code > claude_calls.csv
 ```
 
 #### `chakshu ui [flags]`
-Starts the embedded Next.js web observability dashboard and local REST API server (see [Web Dashboard Guide](WEB_DASHBOARD.md)).
+Starts the embedded Next.js web observability dashboard and local REST API server (see [Web Dashboard Guide](../guides/WEB_DASHBOARD.md)).
 
 | Flag | Description | Default |
 | :--- | :--- | :--- |
