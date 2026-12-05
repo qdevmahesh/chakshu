@@ -3253,6 +3253,22 @@ tr.clickable-row:hover {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.appr-kpi-card.clickable {
+  cursor: pointer;
+}
+
+.appr-kpi-card.clickable:hover {
+  border-color: var(--accent);
+  background: var(--card-hover);
+}
+
+.appr-kpi-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--accent-subtle);
 }
 
 .appr-kpi-label {

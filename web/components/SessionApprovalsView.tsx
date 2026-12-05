@@ -24,6 +24,7 @@ import {
   ChevronRight,
   Filter,
   RefreshCw,
+  ArrowUpDown,
 } from 'lucide-react';
 
 interface SessionApprovalsViewProps {
@@ -55,6 +56,16 @@ const DECISIONS = [
 
 const RISKS = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'];
 
+const EXEC_OUTCOMES = [
+  { value: 'EXECUTED_SUCCESS', label: 'Executed (OK)' },
+  { value: 'EXECUTED_FAILED', label: 'Executed (Failed)' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'SKIPPED', label: 'Skipped' },
+  { value: 'NOT_EXECUTED', label: 'Not Executed' },
+];
+
+const UNKNOWN_GROUP_DECISIONS = new Set(['CANCELLED', 'TIMED_OUT', 'EXPIRED', 'UNKNOWN']);
+
 export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
   sessionId,
   refreshTick = 0,
@@ -65,12 +76,16 @@ export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
   const [scanning, setScanning] = useState<boolean>(false);
   const [selected, setSelected] = useState<ApprovalEvent | null>(null);
 
-  // Filters
+  // Filters & Sorting
   const [agentFilter, setAgentFilter] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [decisionFilter, setDecisionFilter] = useState<string>('');
   const [riskFilter, setRiskFilter] = useState<string>('');
   const [toolFilter, setToolFilter] = useState<string>('');
+  const [executionFilter, setExecutionFilter] = useState<string>('');
+  const [modeFilter, setModeFilter] = useState<string>('');
+  const [evidenceFilter, setEvidenceFilter] = useState<string>('');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [search, setSearch] = useState<string>('');
   const [pageSize, setPageSize] = useState<number>(10);
   const [pageIndex, setPageIndex] = useState<number>(0);
@@ -121,25 +136,60 @@ export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
     return Array.from(s).sort();
   }, [approvals]);
 
+  const distinctModes = useMemo(() => {
+    const s = new Set<string>();
+    approvals.forEach((a) => a.permission_mode && s.add(a.permission_mode));
+    return Array.from(s).sort();
+  }, [approvals]);
+
   const filtered = useMemo(() => {
-    return approvals.filter((a) => {
+    const list = approvals.filter((a) => {
       if (agentFilter && a.agent_name.toLowerCase() !== agentFilter.toLowerCase()) return false;
       if (categoryFilter && a.action_category.toUpperCase() !== categoryFilter) return false;
-      if (decisionFilter && a.decision.toUpperCase() !== decisionFilter) return false;
+      if (decisionFilter) {
+        const d = (a.decision || '').toUpperCase();
+        if (decisionFilter === 'APPROVED_GROUP') {
+          if (d !== 'APPROVED' && d !== 'APPROVED_ALWAYS') return false;
+        } else if (decisionFilter === 'UNKNOWN_GROUP') {
+          if (!UNKNOWN_GROUP_DECISIONS.has(d)) return false;
+        } else if (d !== decisionFilter) {
+          return false;
+        }
+      }
       if (riskFilter && a.risk_level.toUpperCase() !== riskFilter) return false;
       if (toolFilter && a.tool_name.toLowerCase() !== toolFilter.toLowerCase()) return false;
+      if (executionFilter && (a.execution_status || '').toUpperCase() !== executionFilter) return false;
+      if (modeFilter && (a.permission_mode || '').toLowerCase() !== modeFilter.toLowerCase()) return false;
+      if (evidenceFilter && (a.evidence_type || '').toUpperCase() !== evidenceFilter) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
-        const hay = `${a.requested_action} ${a.tool_name} ${a.approval_reason || ''} ${a.action_category} ${a.agent_name}`.toLowerCase();
+        const hay = `${a.requested_action} ${a.tool_name} ${a.approval_reason || ''} ${a.action_category} ${a.agent_name} ${a.permission_mode || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [approvals, agentFilter, categoryFilter, decisionFilter, riskFilter, toolFilter, search]);
+    return [...list].sort((a, b) => {
+      const ta = Date.parse(a.requested_at || '') || 0;
+      const tb = Date.parse(b.requested_at || '') || 0;
+      return sortOrder === 'asc' ? ta - tb : tb - ta;
+    });
+  }, [
+    approvals,
+    agentFilter,
+    categoryFilter,
+    decisionFilter,
+    riskFilter,
+    toolFilter,
+    executionFilter,
+    modeFilter,
+    evidenceFilter,
+    sortOrder,
+    search,
+  ]);
 
   useEffect(() => {
     setPageIndex(0);
-  }, [sessionId, agentFilter, categoryFilter, decisionFilter, riskFilter, toolFilter, search, pageSize]);
+  }, [sessionId, agentFilter, categoryFilter, decisionFilter, riskFilter, toolFilter, executionFilter, modeFilter, evidenceFilter, sortOrder, search, pageSize]);
 
   const totalFiltered = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
@@ -168,14 +218,28 @@ export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
 
       {/* Summary KPI Cards */}
       <div className="appr-summary-grid">
-        <div className="appr-kpi-card">
+        <div
+          className={`appr-kpi-card clickable ${decisionFilter === '' ? 'active' : ''}`}
+          role="button"
+          tabIndex={0}
+          onClick={() => setDecisionFilter('')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDecisionFilter(''); } }}
+          title="Show all approval requests"
+        >
           <div className="appr-kpi-label"><UserCheck size={12} className="text-accent" /> Total Requests</div>
           <div className="appr-kpi-val">{summary?.total_requests ?? approvals.length}</div>
           <div className="appr-kpi-sub">
             {summary?.confirmed_count ?? 0} confirmed • {summary?.inferred_count ?? 0} inferred
           </div>
         </div>
-        <div className="appr-kpi-card">
+        <div
+          className={`appr-kpi-card clickable ${decisionFilter === 'APPROVED_GROUP' || decisionFilter === 'APPROVED' ? 'active' : ''}`}
+          role="button"
+          tabIndex={0}
+          onClick={() => setDecisionFilter((cur) => cur === 'APPROVED_GROUP' ? '' : 'APPROVED_GROUP')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDecisionFilter((cur) => cur === 'APPROVED_GROUP' ? '' : 'APPROVED_GROUP'); } }}
+          title="Filter by approved requests"
+        >
           <div className="appr-kpi-label"><CheckCircle2 size={12} className="text-success" /> Approved</div>
           <div className="appr-kpi-val text-success">{summary?.approved ?? 0}</div>
           <div className="appr-kpi-sub">
@@ -183,17 +247,38 @@ export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
             {(summary?.high_risk_approved ?? 0) > 0 ? ` • ${summary?.high_risk_approved} high-risk` : ''}
           </div>
         </div>
-        <div className="appr-kpi-card">
+        <div
+          className={`appr-kpi-card clickable ${decisionFilter === 'REJECTED' ? 'active' : ''}`}
+          role="button"
+          tabIndex={0}
+          onClick={() => setDecisionFilter((cur) => cur === 'REJECTED' ? '' : 'REJECTED')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDecisionFilter((cur) => cur === 'REJECTED' ? '' : 'REJECTED'); } }}
+          title="Filter by rejected requests"
+        >
           <div className="appr-kpi-label"><XCircle size={12} className="text-danger" /> Rejected</div>
           <div className="appr-kpi-val text-danger">{summary?.rejected ?? 0}</div>
           <div className="appr-kpi-sub">{(summary?.rejection_rate ?? 0).toFixed(1)}% rejection rate</div>
         </div>
-        <div className="appr-kpi-card">
+        <div
+          className={`appr-kpi-card clickable ${decisionFilter === 'PENDING' ? 'active' : ''}`}
+          role="button"
+          tabIndex={0}
+          onClick={() => setDecisionFilter((cur) => cur === 'PENDING' ? '' : 'PENDING')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDecisionFilter((cur) => cur === 'PENDING' ? '' : 'PENDING'); } }}
+          title="Filter by pending requests"
+        >
           <div className="appr-kpi-label"><Clock size={12} className="text-warning" /> Pending</div>
           <div className="appr-kpi-val text-warning">{summary?.pending ?? 0}</div>
           <div className="appr-kpi-sub">Awaiting or missing decision</div>
         </div>
-        <div className="appr-kpi-card">
+        <div
+          className={`appr-kpi-card clickable ${decisionFilter === 'UNKNOWN_GROUP' ? 'active' : ''}`}
+          role="button"
+          tabIndex={0}
+          onClick={() => setDecisionFilter((cur) => cur === 'UNKNOWN_GROUP' ? '' : 'UNKNOWN_GROUP')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDecisionFilter((cur) => cur === 'UNKNOWN_GROUP' ? '' : 'UNKNOWN_GROUP'); } }}
+          title="Filter by cancelled, timed out, expired, or unknown"
+        >
           <div className="appr-kpi-label"><HelpCircle size={12} className="text-muted" /> Unknown / Other</div>
           <div className="appr-kpi-val">{unknownCount}</div>
           <div className="appr-kpi-sub">Cancelled, timed out, expired, unknown</div>
@@ -225,6 +310,8 @@ export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
         </select>
         <select value={decisionFilter} onChange={(e) => setDecisionFilter(e.target.value)} title="Filter by human decision">
           <option value="">All Decisions</option>
+          <option value="APPROVED_GROUP">Approved (All)</option>
+          <option value="UNKNOWN_GROUP">Unknown / Other</option>
           {DECISIONS.map((d) => (
             <option key={d} value={d}>{d}</option>
           ))}
@@ -241,7 +328,32 @@ export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
             <option key={t} value={t}>{t}</option>
           ))}
         </select>
-        {(agentFilter || categoryFilter || decisionFilter || riskFilter || toolFilter || search) && (
+        <select value={executionFilter} onChange={(e) => setExecutionFilter(e.target.value)} title="Filter by execution outcome">
+          <option value="">All Outcomes</option>
+          {EXEC_OUTCOMES.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+        <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value)} title="Filter by permission mode">
+          <option value="">All Modes</option>
+          {distinctModes.map((m) => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+        </select>
+        <select value={evidenceFilter} onChange={(e) => setEvidenceFilter(e.target.value)} title="Filter by evidence provenance">
+          <option value="">All Evidence</option>
+          <option value="CONFIRMED">Confirmed</option>
+          <option value="INFERRED">Inferred</option>
+        </select>
+        <button
+          className="btn-secondary"
+          onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+          title={`Sort by requested time (${sortOrder === 'desc' ? 'Newest first' : 'Oldest first'})`}
+        >
+          <ArrowUpDown size={12} />
+          <span>{sortOrder === 'desc' ? 'Newest (Desc)' : 'Oldest (Asc)'}</span>
+        </button>
+        {(agentFilter || categoryFilter || decisionFilter || riskFilter || toolFilter || executionFilter || modeFilter || evidenceFilter || search) && (
           <button
             className="btn-secondary"
             onClick={() => {
@@ -250,6 +362,9 @@ export const SessionApprovalsView: React.FC<SessionApprovalsViewProps> = ({
               setDecisionFilter('');
               setRiskFilter('');
               setToolFilter('');
+              setExecutionFilter('');
+              setModeFilter('');
+              setEvidenceFilter('');
               setSearch('');
             }}
           >
