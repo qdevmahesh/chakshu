@@ -18,7 +18,7 @@ import '@xyflow/react/dist/style.css';
 import { fetchMemoryGraph } from '../lib/api';
 import { MemoryGraphNode, MemoryGraphResponse } from '../lib/types';
 import { useMemoryGraphStore } from '../lib/memoryGraphStore';
-import type { ElkLayoutRequest, ElkLayoutResponse } from '../lib/elkLayoutWorker';
+import type { DagreLayoutRequest, DagreLayoutResponse } from '../lib/dagreLayoutWorker';
 import {
   Brain,
   ExternalLink,
@@ -706,17 +706,17 @@ export const MemoryGraphView: React.FC<MemoryGraphViewProps> = ({
 
   const cachedPositions = positionCache[cacheKey];
 
-  // Run ELK in a Web Worker whenever positions aren't cached
+  // Run Dagre in a Web Worker whenever positions aren't cached
   useEffect(() => {
     if (visible.nodes.length === 0 || cachedPositions) return;
     const reqId = ++reqIdRef.current;
 
     if (typeof Worker !== 'undefined') {
       if (!workerRef.current) {
-        workerRef.current = new Worker(new URL('../lib/elkLayoutWorker.ts', import.meta.url));
+        workerRef.current = new Worker(new URL('../lib/dagreLayoutWorker.ts', import.meta.url));
       }
       const worker = workerRef.current;
-      const onMessage = (ev: MessageEvent<ElkLayoutResponse>) => {
+      const onMessage = (ev: MessageEvent<DagreLayoutResponse>) => {
         if (ev.data.requestId === reqId && !ev.data.error) {
           // 2.2 Bounding-box collision pass to guarantee zero overlapping nodes
           const pos = { ...ev.data.positions };
@@ -737,10 +737,10 @@ export const MemoryGraphView: React.FC<MemoryGraphViewProps> = ({
         }
       };
       worker.addEventListener('message', onMessage);
-      const payload: ElkLayoutRequest = {
+      const payload: DagreLayoutRequest = {
         requestId: reqId,
         nodes: visible.nodes.map((n) => ({ id: n.id, width: NODE_WIDTH, height: NODE_HEIGHT })),
-        edges: visible.edges.map((e) => ({ id: e.id, sources: [e.source], targets: [e.target] })),
+        edges: visible.edges.map((e) => ({ id: e.id, source: e.source, target: e.target })),
       };
       worker.postMessage(payload);
       return () => {
@@ -858,7 +858,7 @@ export const MemoryGraphView: React.FC<MemoryGraphViewProps> = ({
     return (
       <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
         <RefreshCw size={22} className="spin" style={{ marginBottom: 8 }} />
-        <div>Running ELK layout for session mind map...</div>
+        <div>Running layout for session mind map...</div>
       </div>
     );
   }
