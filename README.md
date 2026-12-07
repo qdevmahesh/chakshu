@@ -13,6 +13,7 @@
   <a href="https://qdevmahesh.github.io/chakshu/"><img src="https://img.shields.io/badge/Docs-GitHub_Pages-0ea5e9.svg" alt="Documentation" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8.svg?logo=go" alt="Go Version" /></a>
+  <a href="https://github.com/qdevmahesh/homebrew-tap"><img src="https://img.shields.io/badge/Homebrew-qdevmahesh%2Ftap-FBB040.svg?logo=homebrew&logoColor=white" alt="Homebrew Tap" /></a>
   <a href="https://m8ven.ai/mcp/qdevmahesh/chakshu?s=readme"><img src="https://m8ven.ai/badge/mcp/qdevmahesh/chakshu" alt="M8ven Score" /></a>
 </p>
 
