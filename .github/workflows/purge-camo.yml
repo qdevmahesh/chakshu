@@ -1,0 +1,31 @@
+name: Purge Camo Cache
+
+on:
+  push:
+    branches: [main, chakshu]
+  schedule:
+    # Refresh cached README badges/contributor grids weekly
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  purge-camo:
+    name: Purge GitHub Camo Image Cache
+    runs-on: ubuntu-latest
+    steps:
+      - name: Purge Camo URLs from repository README
+        env:
+          REPO_URL: https://github.com/${{ github.repository }}
+        run: |
+          urls=$(curl -fsSL "$REPO_URL" | grep -oE 'https://camo\.githubusercontent\.com/[A-Za-z0-9/_-]+' | sort -u || true)
+          if [ -z "$urls" ]; then
+            echo "No Camo URLs found on $REPO_URL"
+            exit 0
+          fi
+          for url in $urls; do
+            echo "Purging $url"
+            curl -fsSL -X PURGE "$url" >/dev/null || echo "Warning: failed to purge $url"
+          done
