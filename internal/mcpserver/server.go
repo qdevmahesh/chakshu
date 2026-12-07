@@ -16,7 +16,7 @@ import (
 	"chakshu/internal/store"
 )
 
-const protocolVersion = "2024-11-05"
+const protocolVersion = "2025-03-26"
 
 type rpcRequest struct {
 	JSONRPC string          `json:"jsonrpc"`
@@ -37,10 +37,18 @@ type rpcError struct {
 	Message string `json:"message"`
 }
 
+type toolAnnotations struct {
+	ReadOnlyHint    bool `json:"readOnlyHint"`
+	DestructiveHint bool `json:"destructiveHint"`
+	IdempotentHint  bool `json:"idempotentHint"`
+	OpenWorldHint   bool `json:"openWorldHint"`
+}
+
 type toolDefinition struct {
-	Name        string         `json:"name"`
-	Description string         `json:"description"`
-	InputSchema map[string]any `json:"inputSchema"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	InputSchema map[string]any  `json:"inputSchema"`
+	Annotations toolAnnotations `json:"annotations"`
 }
 
 // Server serves MCP JSON-RPC requests over an io.Reader/io.Writer pair (typically os.Stdin/os.Stdout).
@@ -159,6 +167,12 @@ func (s *Server) toolDefinitions() []toolDefinition {
 					"limit":       map[string]any{"type": "integer", "description": "Max results (default 20)"},
 				},
 			},
+			Annotations: toolAnnotations{
+				ReadOnlyHint:    true,
+				DestructiveHint: false,
+				IdempotentHint:  true,
+				OpenWorldHint:   false,
+			},
 		},
 		{
 			Name:        "get_file_context",
@@ -170,6 +184,12 @@ func (s *Server) toolDefinitions() []toolDefinition {
 					"file_path": map[string]any{"type": "string", "description": "Relative or absolute file path"},
 					"limit":     map[string]any{"type": "integer", "description": "Max results per category (default 10)"},
 				},
+			},
+			Annotations: toolAnnotations{
+				ReadOnlyHint:    true,
+				DestructiveHint: false,
+				IdempotentHint:  true,
+				OpenWorldHint:   false,
 			},
 		},
 		{
@@ -184,6 +204,12 @@ func (s *Server) toolDefinitions() []toolDefinition {
 					"session_id": map[string]any{"type": "string", "description": "Optional session ID filter"},
 					"limit":      map[string]any{"type": "integer", "description": "Max results (default 15)"},
 				},
+			},
+			Annotations: toolAnnotations{
+				ReadOnlyHint:    true,
+				DestructiveHint: false,
+				IdempotentHint:  true,
+				OpenWorldHint:   false,
 			},
 		},
 		{
@@ -200,6 +226,12 @@ func (s *Server) toolDefinitions() []toolDefinition {
 					"session_id":  map[string]any{"type": "string"},
 					"agent":       map[string]any{"type": "string"},
 				},
+			},
+			Annotations: toolAnnotations{
+				ReadOnlyHint:    false,
+				DestructiveHint: false,
+				IdempotentHint:  true,
+				OpenWorldHint:   false,
 			},
 		},
 	}
