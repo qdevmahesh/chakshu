@@ -13,6 +13,7 @@
   <a href="https://qdevmahesh.github.io/chakshu/"><img src="https://img.shields.io/badge/Docs-GitHub_Pages-0ea5e9.svg" alt="Documentation" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
   <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8.svg?logo=go" alt="Go Version" /></a>
+  <a href="https://m8ven.ai/mcp/qdevmahesh-chakshu-ugygf7?s=readme"><img src="https://m8ven.ai/badge/mcp/qdevmahesh-chakshu-ugygf7?v=b78b1d1338bc05861d498bfb30f092ea" alt="M8ven Score" /></a>
 </p>
 
 Chakshu is a local-first, single-binary AI agent observability, tool-call tracing, and security monitoring platform for AI coding agents (**Codex**, **Claude Code**, **Gemini CLI / Antigravity**, **Cursor IDE**). It passively watches what your AI agents actually do—every tool call, skill invocation, MCP server call, shell command, token/cost breakdown, network connection, memory footprint, and security risk—without sitting in the middle as a proxy.
