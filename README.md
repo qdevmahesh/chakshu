@@ -2,11 +2,10 @@
   <img src="assets/chakshu.svg" alt="Chakshu Logo" width="128" height="128" />
 </p>
 
-<h1 align="center">Chakshu (चक्षु)</h1>
+<h1 align="center">Chakshu (चक्षु) — AI Agent Monitor</h1>
 
 <p align="center">
-  <strong>AI Agent Observability &amp; Security Monitor</strong><br />
-  <em>Sanskrit for "eye": a guardian eye for your AI agents.</em>
+  <em>Sanskrit for "eye": local-first AI agent observability &amp; security.</em>
 </p>
 
 <p align="center">
