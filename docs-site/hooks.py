@@ -127,6 +127,10 @@ def _sync_handbook() -> set[Path]:
         HANDBOOK_SOURCE_MAP[dest.relative_to(CONTENT).as_posix()] = source_name
     logo_dest = CONTENT / "assets" / "chakshu.svg"
     _write_if_changed(logo_dest, (ROOT / "assets" / "chakshu.svg").read_text(encoding="utf-8"))
+    og_src = ROOT / "assets" / "chakshu-og.png"
+    og_dest = CONTENT / "assets" / "chakshu-og.png"
+    if og_src.is_file():
+        _write_bytes_if_changed(og_dest, og_src.read_bytes())
     demo_src = ROOT / "assets" / "chakshu-demo.mov"
     demo_dest = CONTENT / "assets" / "chakshu-demo.mov"
     if demo_src.is_file():
@@ -258,9 +262,10 @@ def on_serve(server, config, builder) -> None:
     # Generated pages are rewritten in on_pre_build. Watching them retriggers serve.
     handbook = str(HANDBOOK)
     logo = str(CONTENT / "assets" / "chakshu.svg")
+    og_image = str(CONTENT / "assets" / "chakshu-og.png")
     demo_video = str(CONTENT / "assets" / "chakshu-demo.mov")
     screenshots = str(CONTENT / "assets" / "screenshots")
-    for path in (handbook, logo, demo_video, screenshots):
+    for path in (handbook, logo, og_image, demo_video, screenshots):
         try:
             server.unwatch(path)
         except Exception:
