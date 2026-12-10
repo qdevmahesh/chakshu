@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Universal harness transcript import (`internal/adapter/generic.go`, `--agent generic`, `--show`/`--full` flags on `chakshu import`), `chakshu session <id> [--full]` CLI report, `POST /api/import`, `ImportTranscriptModal`, and unified `SessionTimeline` in the Web UI (#52).
+- 45-second Chakshu demo video (`assets/chakshu-demo.mov`) embedded in `README.md` and the MkDocs documentation site (`docs-site/`), alongside refreshed CLI, Web Dashboard, and adapter documentation.
+
 ---
 
 ## [0.1.1] - 2026-12-06

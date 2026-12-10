@@ -79,13 +79,14 @@ A sample GitHub Actions workflow for the eval gate is `examples/github-actions/c
 
 ```bash
 ./chakshu import ~/.codex/sessions/
-./chakshu import /path/to/transcript.jsonl --agent codex
+./chakshu import /path/to/transcript.jsonl --agent codex --show
+./chakshu session #ab12cd34 [--full]
 
 ./chakshu export --format json > telemetry.json
 ./chakshu export --format csv > telemetry.csv
 ```
 
-`--agent` accepts `codex`, `claude-code`, `gemini`, and `cursor`. Omit it to let Chakshu match adapters from the file path.
+`--agent` accepts `codex`, `claude-code`, `gemini`, `cursor`, and `generic`. Omit it to let Chakshu match adapters automatically (with universal JSON/JSONL fallback).
 
 ## Develop the dashboard or the Go code
 

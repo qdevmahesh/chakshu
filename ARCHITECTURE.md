@@ -68,6 +68,7 @@ flowchart TD
 - **Claude Code Adapter:** Extracts assistant tool use blocks, tool results, API token usage metadata (`input_tokens`, `output_tokens`), and chat conversations.
 - **Gemini CLI / Antigravity Adapter:** Parses multi-agent JSONL transcripts, steps, subagent delegations, and model execution metrics.
 - **Cursor IDE Adapter (`cursor.go`):** Parses Cursor agent/composer JSONL transcripts under `~/.cursor/{projects,chats,sessions}` including subagent transcripts.
+- **Generic / Universal Harness Adapter (`generic.go`):** Fallback parser used during `chakshu import` and `/api/import` for arbitrary JSON/JSONL agent transcripts.
 
 ### 3. Store (`internal/store`)
 - Implemented with pure Go SQLite (`modernc.org/sqlite`), eliminating CGO dependencies and enabling seamless cross-compilation.
@@ -89,7 +90,7 @@ flowchart TD
 
 ### 6. Embedded Web UI (`internal/ui` & `web/`)
 - Modern Next.js 16 (React 19 + TypeScript) dashboard statically compiled and embedded into the Go binary using `embed.FS`.
-- Communicates with local REST endpoints (`/api/calls`, `/api/search`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/sessions/{sessionId}/approvals`, `/api/approvals`, `/api/approvals/{approvalId}`, `/api/analytics/approvals*`, `/api/audit`, `/api/security/events`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/plugins/detail`, `/api/incidents`, `/api/processes`, `/api/network`, `/api/kill`, `/api/memory`, `/api/memory/decisions*`, `/api/memory/graph`, `/api/snapshots`, `/api/snapshots/diff`, `/api/rollback`, `/api/skill-intel/*`, `/api/benchmarks/*`, `/api/evaluation/*`, `/api/stream`, `/api/notices`, `/api/meta`, `/api/refresh`).
+- Communicates with local REST endpoints (`/api/calls`, `/api/search`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/import`, `/api/sessions/{sessionId}/approvals`, `/api/approvals`, `/api/approvals/{approvalId}`, `/api/analytics/approvals*`, `/api/audit`, `/api/security/events`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/plugins/detail`, `/api/incidents`, `/api/processes`, `/api/network`, `/api/kill`, `/api/memory`, `/api/memory/decisions*`, `/api/memory/graph`, `/api/snapshots`, `/api/snapshots/diff`, `/api/rollback`, `/api/skill-intel/*`, `/api/benchmarks/*`, `/api/evaluation/*`, `/api/stream`, `/api/notices`, `/api/meta`, `/api/refresh`).
 - Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/memory`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`) ensuring robust page refreshes on static servers, plus `Cmd+K` / `Ctrl+K` Global Search (`GlobalSearchModal`).
 - Features deep-dive session subtabs: Execution Trace, Performance & Tokens, Touched Files & Safety (with one-click snapshot rollback), Security & Secrets, Context & Memory Analytics, and Human Approvals.
 - Automatic polling suspension when browser tab is inactive (Pause-on-Blur).

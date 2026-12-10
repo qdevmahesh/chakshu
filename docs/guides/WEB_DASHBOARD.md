@@ -40,6 +40,7 @@ Customize the bind address or port with `--host` and `--port`:
 - **Live / Pause Toggle:** Manually pause or resume automatic background polling.
 - **Pause-on-Blur:** Automatically suspends polling when the browser tab is hidden to conserve CPU and battery, resuming when you return.
 - **Refresh:** Triggers an immediate telemetry refresh (`/api/refresh`).
+- **Import Transcript:** Opens `ImportTranscriptModal` to upload a transcript file or import from a local path (`POST /api/import`) with automatic harness detection or explicit adapter selection (`claude-code`, `codex`, `gemini`, `cursor`, `generic`).
 - **Export:** Downloads the current telemetry view as JSON.
 - **Theme Toggle:** Switches between **Dark Mode** and **Light Mode** with system preference detection and `localStorage` persistence.
 - **Scoped vs. Global Metrics:** Selecting a session scopes the top KPI bar to that session's metrics; click **Reset to All Sessions** to return to global system rollups.
@@ -110,6 +111,7 @@ The embedded HTTP server (`internal/ui/`) exposes the following JSON endpoints l
 - `GET /api/search` — Cross-agent `FTS5` full-text search across tool calls
 - `GET /api/sessions` — List of sessions with summaries and reliability scores
 - `GET /api/session` — Detailed session payload (calls, files, risks, memory, approvals count)
+- `POST /api/import` — Import a transcript via file upload or validated local path with adapter auto-detection (`codex`, `claude-code`, `gemini`, `cursor`, `generic`)
 - `GET /api/memory` — 3-tier memory analytics (memory bank, context report, OS processes)
 - `GET /api/memory/decisions` — List extracted decisions, constraints, workarounds, and dead ends
 - `POST /api/memory/decisions/state` — Update decision user state (`pinned`, `verified`, `dismissed`, `unreviewed`)

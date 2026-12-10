@@ -278,7 +278,8 @@
   box-shadow: var(--ck-shadow-sm);
 }
 
-.ck-screenshot img {
+.ck-screenshot img,
+.ck-screenshot video {
   display: block;
   width: 100%;
   border-radius: var(--ck-radius-md);

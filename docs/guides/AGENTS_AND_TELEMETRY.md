@@ -56,14 +56,18 @@ chakshu stats --session #ab12cd34 --agent codex
 
 ## 3. Historical Ingestion (`internal/importer`)
 
-Use `chakshu import` to retroactively ingest past transcript files or entire directories into `~/.chakshu/chakshu.db` using batched SQLite commits:
+Use `chakshu import` to retroactively ingest past transcript files or entire directories into `~/.chakshu/chakshu.db` using batched SQLite commits. When `--agent` is omitted, Chakshu auto-detects known agent harnesses and falls back to the universal `generic` JSON/JSONL parser (`internal/adapter/generic.go`).
 
 ```bash
 # Auto-detect adapters across a directory
 chakshu import ~/.codex/sessions/
 
-# Restrict ingestion to a specific adapter
+# Restrict ingestion to a specific adapter (or generic)
 chakshu import /path/to/transcript.jsonl --agent codex
+chakshu import /path/to/custom-agent.jsonl --agent generic --show
+
+# Print a chronological session report anytime
+chakshu session #ab12cd34 [--full]
 ```
 
 ---

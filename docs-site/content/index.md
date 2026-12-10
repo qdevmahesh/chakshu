@@ -106,6 +106,17 @@ flowchart LR
     C --> E["Embedded Web UI<br/>http://127.0.0.1:7777"]
 ```
 
+## 45-second demo
+
+<figure class="ck-screenshot">
+  <video controls preload="metadata" poster="assets/screenshots/workspace.png">
+    <source src="assets/chakshu-demo.mov" type="video/quicktime" />
+    <source src="assets/chakshu-demo.mov" type="video/mp4" />
+    Your browser does not support embedded QuickTime/MP4 video. <a href="assets/chakshu-demo.mov">Download the 45-second demo video</a>.
+  </video>
+  <figcaption><strong>Chakshu in 45 seconds</strong> — Live agent tracing, token &amp; cost telemetry, security audits, and the embedded web dashboard.</figcaption>
+</figure>
+
 ## Embedded dashboard showcase
 
 <figure class="ck-screenshot">

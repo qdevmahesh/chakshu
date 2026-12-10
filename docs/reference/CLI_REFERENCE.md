@@ -328,16 +328,31 @@ By default, Chakshu validates that `<pid>` belongs to a known AI agent process b
 
 ### Data Ingestion, Export & Web UI Commands
 
-#### `chakshu import <path> [--agent NAME]`
-Retroactively ingests a single transcript file or an entire directory of historical agent logs into SQLite in batch commits.
+#### `chakshu import <path> [--agent NAME] [--show] [--full]`
+Retroactively ingests a single transcript file or an entire directory of historical agent logs into SQLite in batch commits. Supports dedicated adapters as well as universal/generic JSON & JSONL harness transcripts.
 
 | Flag | Description | Default |
 | :--- | :--- | :--- |
-| `--agent NAME` | Restrict ingestion to a specific agent adapter | Auto-detect all adapters |
+| `--agent NAME` | Restrict ingestion to a specific agent adapter (`codex`, `claude-code`, `gemini`, `cursor`, or `generic`) | Auto-detect all adapters (with generic fallback) |
+| `--show` | Print complete chronological session details after importing | `false` |
+| `--full` | Include full untruncated inputs and outputs when `--show` is set | `false` |
 
 ```bash
 chakshu import ~/.codex/sessions/
 chakshu import /path/to/rollout.jsonl --agent codex
+chakshu import /path/to/transcript.jsonl --agent generic --show
+```
+
+#### `chakshu session <session-id> [--full]`
+Prints a complete chronological report (session metadata, token/cost summary, timeline of turns, tool calls, and risks) for a recorded session.
+
+| Flag | Description | Default |
+| :--- | :--- | :--- |
+| `--full` | Print full untruncated inputs and outputs | `false` |
+
+```bash
+chakshu session #ab12cd34
+chakshu session #ab12cd34 --full
 ```
 
 #### `chakshu export [flags]`

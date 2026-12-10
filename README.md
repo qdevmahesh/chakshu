@@ -37,6 +37,19 @@ Chakshu is a local-first, single-binary observability, tracing, and security mon
 
 ---
 
+## Demo (45s)
+
+<p align="center">
+  <video src="assets/chakshu-demo.mov" controls width="100%" poster="assets/screenshots/workspace.png">
+    <a href="assets/chakshu-demo.mov">Watch the 45-second Chakshu demo video</a>
+  </video>
+</p>
+<p align="center">
+  <em><strong>Chakshu in 45 seconds</strong> — Live agent tracing, token &amp; cost telemetry, security audits, and the embedded web dashboard (<a href="assets/chakshu-demo.mov"><code>assets/chakshu-demo.mov</code></a>).</em>
+</p>
+
+---
+
 ## Dashboard Preview
 
 <p align="center">
@@ -154,7 +167,8 @@ chakshu kill <pid> [terminate|kill|pause|resume]
 chakshu rollback <call-id>
 
 # Import & export
-chakshu import ~/.codex/sessions/
+chakshu import ~/.codex/sessions/ [--show]
+chakshu session #ab12cd34 [--full]
 chakshu export --format json > telemetry.json
 ```
 

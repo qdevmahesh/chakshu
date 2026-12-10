@@ -7,6 +7,15 @@ description: What Chakshu records — sessions, search, cost, security, approval
 
 Each group below is implemented in this repository. Follow the handbook link for the full guide.
 
+<figure class="ck-screenshot">
+  <video controls preload="metadata" poster="assets/screenshots/workspace.png">
+    <source src="assets/chakshu-demo.mov" type="video/quicktime" />
+    <source src="assets/chakshu-demo.mov" type="video/mp4" />
+    Your browser does not support embedded QuickTime/MP4 video. <a href="assets/chakshu-demo.mov">Download the 45-second demo video</a>.
+  </video>
+  <figcaption><strong>45-second Chakshu walkthrough</strong> — Session cockpit, tool call tracing, memory analytics, and security auditing.</figcaption>
+</figure>
+
 ## Observability
 
 - **Session cockpit.** Timeline, prompt-derived titles, in-flight sessions, reliability scores from 0 to 100 (`clean`, `moderate`, `fragile`), parallel batches, and duration.
