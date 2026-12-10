@@ -1447,7 +1447,7 @@ func printSessionReport(st *store.Store, sessionID string, full bool) {
 			if !full && len(body) > 220 {
 				body = body[:220] + "..."
 			}
-			fmt.Printf("%3d. [%s] [%s] %s\n", i+1, ts, role, body)
+			fmt.Printf("%3d. [%s] [%s] %s\n", i+1, ts, role, sanitizeCLI(body))
 			continue
 		}
 		status := c.Status
@@ -1455,15 +1455,15 @@ func printSessionReport(st *store.Store, sessionID string, full bool) {
 			status = "pending"
 		}
 		line := formatter.FormatRow(c, opts)
-		fmt.Printf("%3d. [%s] %s (%s)\n", i+1, ts, line, status)
+		fmt.Printf("%3d. [%s] %s (%s)\n", i+1, ts, sanitizeCLI(line), sanitizeCLI(status))
 		if full && strings.TrimSpace(c.Output) != "" {
-			fmt.Printf("     ↳ Output: %s\n", strings.TrimSpace(c.Output))
+			fmt.Printf("     ↳ Output: %s\n", sanitizeCLI(strings.TrimSpace(c.Output)))
 		}
 		for _, r := range audit.AnalyzeCall(c) {
-			fmt.Printf("     ↳ [RISK:%s] %s\n", r.Category, r.Description)
+			fmt.Printf("     ↳ [RISK:%s] %s\n", sanitizeCLI(string(r.Category)), sanitizeCLI(r.Description))
 		}
 		for _, acc := range audit.CredentialAccesses(c) {
-			fmt.Printf("     ↳ [SECRET:%s] %s via %s\n", acc.AccessType, acc.Variable, acc.Tool)
+			fmt.Printf("     ↳ [SECRET:%s] %s via %s\n", sanitizeCLI(acc.AccessType), sanitizeCLI(acc.Variable), sanitizeCLI(acc.Tool))
 		}
 	}
 
