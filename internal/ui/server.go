@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -632,7 +633,7 @@ func Handler(st *store.Store) http.Handler {
 				return
 			}
 			agent := strings.TrimSpace(r.FormValue("agent"))
-			res, err := importer.ImportBytes(st, header.Filename, data, agent)
+			res, err := importer.ImportBytes(st, filepath.Base(header.Filename), data, agent)
 			if err != nil {
 				http.Error(w, fmt.Sprintf("import failed: %v", err), http.StatusInternalServerError)
 				return
@@ -654,7 +655,12 @@ func Handler(st *store.Store) http.Handler {
 			http.Error(w, "missing path", http.StatusBadRequest)
 			return
 		}
-		res, err := importer.ImportPath(st, req.Path, strings.TrimSpace(req.Agent))
+		safePath, err := validateLocalImportPath(req.Path)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		res, err := importer.ImportPath(st, safePath, strings.TrimSpace(req.Agent))
 		if err != nil {
 			http.Error(w, fmt.Sprintf("import failed: %v", err), http.StatusBadRequest)
 			return
@@ -1372,4 +1378,49 @@ func ServeWithOptions(ctx context.Context, st *store.Store, host string, port in
 		_ = server.Shutdown(shutdownCtx)
 		return <-errCh
 	}
+}
+
+func validateLocalImportPath(raw string) (string, error) {
+	if strings.ContainsRune(raw, 0) {
+		return "", fmt.Errorf("invalid path")
+	}
+	if strings.Contains(raw, "..") {
+		for _, seg := range strings.FieldsFunc(filepath.ToSlash(raw), func(r rune) bool { return r == '/' }) {
+			if seg == ".." {
+				return "", fmt.Errorf("path traversal is not allowed")
+			}
+		}
+	}
+	expanded := raw
+	if expanded == "~" || strings.HasPrefix(expanded, "~/") || strings.HasPrefix(expanded, "~\\") {
+		home, err := os.UserHomeDir()
+		if err != nil || home == "" {
+			return "", fmt.Errorf("cannot resolve home directory")
+		}
+		if expanded == "~" {
+			expanded = home
+		} else {
+			expanded = filepath.Join(home, expanded[2:])
+		}
+	}
+	absPath, err := filepath.Abs(filepath.Clean(expanded))
+	if err != nil {
+		return "", fmt.Errorf("invalid path: %w", err)
+	}
+	var allowedRoots []string
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		allowedRoots = append(allowedRoots, filepath.Clean(home))
+	}
+	if tmp := os.TempDir(); tmp != "" {
+		allowedRoots = append(allowedRoots, filepath.Clean(tmp))
+	}
+	if cwd, err := os.Getwd(); err == nil && cwd != "" {
+		allowedRoots = append(allowedRoots, filepath.Clean(cwd))
+	}
+	for _, root := range allowedRoots {
+		if rel, err := filepath.Rel(root, absPath); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return absPath, nil
+		}
+	}
+	return "", fmt.Errorf("import path must be inside home, workspace, or temp directory")
 }

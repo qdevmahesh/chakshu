@@ -1425,7 +1425,7 @@ func printSessionReport(st *store.Store, sessionID string, full bool) {
 	for _, c := range calls {
 		if c.Source != "" && !seenSources[c.Source] {
 			seenSources[c.Source] = true
-			fmt.Printf("Source:  %s\n", c.Source)
+			fmt.Printf("Source:  %s\n", sanitizeCLI(c.Source))
 		}
 	}
 
@@ -1480,7 +1480,7 @@ func printSessionReport(st *store.Store, sessionID string, full bool) {
 		fmt.Println(strings.Repeat("-", 78))
 		fmt.Printf("TOUCHED FILES (%d):\n", len(detail.Files))
 		for _, f := range detail.Files {
-			fmt.Printf("  - %s\n", f)
+			fmt.Printf("  - %s\n", sanitizeCLI(f))
 		}
 	}
 
@@ -1488,8 +1488,14 @@ func printSessionReport(st *store.Store, sessionID string, full bool) {
 		fmt.Println(strings.Repeat("-", 78))
 		fmt.Printf("SECURITY RISKS (%d):\n", len(detail.Risks))
 		for _, r := range detail.Risks {
-			fmt.Printf("  - %s\n", r)
+			fmt.Printf("  - %s\n", sanitizeCLI(r))
 		}
 	}
 	fmt.Println(strings.Repeat("=", 78))
+}
+
+func sanitizeCLI(s string) string {
+	s = strings.ReplaceAll(s, "\r", "")
+	s = strings.ReplaceAll(s, "\n", " ")
+	return s
 }

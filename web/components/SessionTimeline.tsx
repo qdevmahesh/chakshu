@@ -15,7 +15,6 @@ import {
   Bot,
   Terminal,
   Zap,
-  ShieldAlert,
   KeyRound,
   UserCheck,
   Brain,

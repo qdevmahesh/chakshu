@@ -473,4 +473,15 @@ func TestImportEndpointAndSessionSourceFiles(t *testing.T) {
 	if len(detail.SourceFiles) != 1 || detail.SourceFiles[0] != "harness-run.jsonl" {
 		t.Fatalf("unexpected SourceFiles: %+v", detail.SourceFiles)
 	}
+
+	// Verify path traversal & outside-root rejection on JSON path import
+	for _, badPath := range []string{"/etc/passwd", "/tmp/../etc/passwd"} {
+		badReq := httptest.NewRequest(http.MethodPost, "/api/import", strings.NewReader(`{"path":"`+badPath+`"}`))
+		badReq.Header.Set("Content-Type", "application/json")
+		badRec := httptest.NewRecorder()
+		h.ServeHTTP(badRec, badReq)
+		if badRec.Code != http.StatusBadRequest {
+			t.Errorf("POST /api/import path=%q returned %d, want 400", badPath, badRec.Code)
+		}
+	}
 }
