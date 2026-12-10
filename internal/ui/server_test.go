@@ -1,9 +1,11 @@
 package ui
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -411,5 +413,64 @@ func TestRequireBearerAuth(t *testing.T) {
 	h.ServeHTTP(recOK, reqOK)
 	if recOK.Code != http.StatusOK {
 		t.Errorf("GET /api/meta with valid token returned %d, want 200", recOK.Code)
+	}
+}
+
+func TestImportEndpointAndSessionSourceFiles(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "import_api_test.db")
+	st, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	h := Handler(st)
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, err := mw.CreateFormFile("file", "harness-run.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	transcript := `{"role":"user","session_id":"sess-imp-1","timestamp":"2026-12-01T10:00:00Z","content":"Check repo"}
+{"tool":"bash","session_id":"sess-imp-1","input":{"cmd":"git status"},"output":"clean","exit_code":0,"timestamp":"2026-12-01T10:00:01Z"}
+`
+	if _, err := fw.Write([]byte(transcript)); err != nil {
+		t.Fatal(err)
+	}
+	_ = mw.Close()
+
+	req := httptest.NewRequest(http.MethodPost, "/api/import", &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST /api/import returned %d: %s", rec.Code, rec.Body.String())
+	}
+
+	var impResp struct {
+		FilesProcessed int      `json:"files_processed"`
+		CallsImported  int      `json:"calls_imported"`
+		SessionIDs     []string `json:"session_ids"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &impResp); err != nil {
+		t.Fatalf("decode /api/import: %v", err)
+	}
+	if impResp.FilesProcessed != 1 || impResp.CallsImported != 2 || len(impResp.SessionIDs) != 1 || impResp.SessionIDs[0] != "sess-imp-1" {
+		t.Fatalf("unexpected import response: %+v", impResp)
+	}
+
+	reqSess := httptest.NewRequest(http.MethodGet, "/api/session?id=sess-imp-1", nil)
+	recSess := httptest.NewRecorder()
+	h.ServeHTTP(recSess, reqSess)
+	if recSess.Code != http.StatusOK {
+		t.Fatalf("GET /api/session returned %d: %s", recSess.Code, recSess.Body.String())
+	}
+	var detail UISessionDetail
+	if err := json.Unmarshal(recSess.Body.Bytes(), &detail); err != nil {
+		t.Fatalf("decode /api/session: %v", err)
+	}
+	if len(detail.SourceFiles) != 1 || detail.SourceFiles[0] != "harness-run.jsonl" {
+		t.Fatalf("unexpected SourceFiles: %+v", detail.SourceFiles)
 	}
 }

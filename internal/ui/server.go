@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"math"
 	"net"
@@ -25,6 +26,7 @@ import (
 	"chakshu/internal/audit"
 	"chakshu/internal/event"
 	"chakshu/internal/formatter"
+	"chakshu/internal/importer"
 	"chakshu/internal/incident"
 	"chakshu/internal/mcp"
 	"chakshu/internal/memory"
@@ -82,6 +84,8 @@ type UISessionDetail struct {
 	Memory             *memory.SessionMemoryDetail `json:"memory,omitempty"`
 	ApprovalsSummary   *approval.ApprovalSummary   `json:"approvals_summary,omitempty"`
 	ApprovalsCount     int                         `json:"approvals_count"`
+	Approvals          []event.ApprovalEvent       `json:"approvals,omitempty"`
+	SourceFiles        []string                    `json:"source_files,omitempty"`
 }
 
 // UIMeta describes server state so the UI can show freshness and scope.
@@ -587,11 +591,75 @@ func Handler(st *store.Store) http.Handler {
 		sessionApprovals, _ := st.ApprovalsBySession(detail.Summary.SessionID)
 		apprSummary := approval.ComputeSummary(sessionApprovals)
 
+		seenSources := map[string]bool{}
+		var sourceFiles []string
+		for _, c := range calls {
+			if c.Source != "" && !seenSources[c.Source] {
+				seenSources[c.Source] = true
+				sourceFiles = append(sourceFiles, c.Source)
+			}
+		}
+
 		writeJSON(w, UISessionDetail{
 			Summary: detail.Summary, Models: detail.Models, Tools: detail.Tools, Calls: uiCalls,
 			Files: detail.Files, Risks: detail.Risks, CredentialAccesses: credentialAccesses,
 			Memory: memDetail, ApprovalsSummary: &apprSummary, ApprovalsCount: len(sessionApprovals),
+			Approvals: sessionApprovals, SourceFiles: sourceFiles,
 		})
+	})
+
+	// API: import transcript file(s) from upload or local path
+	mux.HandleFunc("/api/import", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		ct := strings.ToLower(r.Header.Get("Content-Type"))
+		if strings.HasPrefix(ct, "multipart/form-data") {
+			if err := r.ParseMultipartForm(100 << 20); err != nil {
+				http.Error(w, fmt.Sprintf("invalid multipart upload: %v", err), http.StatusBadRequest)
+				return
+			}
+			file, header, err := r.FormFile("file")
+			if err != nil {
+				http.Error(w, "missing file field in upload", http.StatusBadRequest)
+				return
+			}
+			defer file.Close()
+			data, err := io.ReadAll(io.LimitReader(file, 100<<20))
+			if err != nil {
+				http.Error(w, fmt.Sprintf("failed to read uploaded file: %v", err), http.StatusBadRequest)
+				return
+			}
+			agent := strings.TrimSpace(r.FormValue("agent"))
+			res, err := importer.ImportBytes(st, header.Filename, data, agent)
+			if err != nil {
+				http.Error(w, fmt.Sprintf("import failed: %v", err), http.StatusInternalServerError)
+				return
+			}
+			writeJSON(w, res)
+			return
+		}
+
+		var req struct {
+			Path  string `json:"path"`
+			Agent string `json:"agent"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+			http.Error(w, "invalid JSON request body", http.StatusBadRequest)
+			return
+		}
+		req.Path = strings.TrimSpace(req.Path)
+		if req.Path == "" {
+			http.Error(w, "missing path", http.StatusBadRequest)
+			return
+		}
+		res, err := importer.ImportPath(st, req.Path, strings.TrimSpace(req.Agent))
+		if err != nil {
+			http.Error(w, fmt.Sprintf("import failed: %v", err), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, res)
 	})
 
 	// API: extracted session decisions, constraints, workarounds & dead ends

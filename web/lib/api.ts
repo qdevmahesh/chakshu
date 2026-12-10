@@ -37,6 +37,7 @@ import {
   MemoryGraphResponse,
   FileSnapshotRecord,
   SnapshotDiff,
+  ImportResult,
 } from './types';
 
 const TOKEN_STORAGE_KEY = 'chakshu_ui_token';
@@ -843,6 +844,36 @@ export async function fetchNetworkActivity(params?: {
   const res = await apiFetch(`/api/network${qs ? `?${qs}` : ''}`);
   if (!res.ok) {
     throw new Error(`Failed to fetch network activity: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function importTranscriptFile(file: File, agent?: string): Promise<ImportResult> {
+  const form = new FormData();
+  form.append('file', file);
+  if (agent) {
+    form.append('agent', agent);
+  }
+  const res = await apiFetch('/api/import', {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const msg = await res.text().catch(() => '');
+    throw new Error(msg || 'Failed to import transcript file');
+  }
+  return res.json();
+}
+
+export async function importTranscriptPath(path: string, agent?: string): Promise<ImportResult> {
+  const res = await apiFetch('/api/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, agent: agent || '' }),
+  });
+  if (!res.ok) {
+    const msg = await res.text().catch(() => '');
+    throw new Error(msg || 'Failed to import transcript path');
   }
   return res.json();
 }

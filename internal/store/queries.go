@@ -268,7 +268,7 @@ END;`
 
 // Standard SQL queries for tool calls.
 const (
-	queryCallColumns = `id,agent,COALESCE(model,''),COALESCE(session_id,''),tool,kind,COALESCE(input,''),COALESCE(cwd,''),COALESCE(ts,''),COALESCE(status,''),exit_code,COALESCE(duration_ms,0),COALESCE(output,''),COALESCE(underlying_tool,''),COALESCE(input_tokens,0),COALESCE(output_tokens,0)`
+	queryCallColumns = `id,agent,COALESCE(model,''),COALESCE(session_id,''),tool,kind,COALESCE(input,''),COALESCE(cwd,''),COALESCE(ts,''),COALESCE(status,''),exit_code,COALESCE(duration_ms,0),COALESCE(output,''),COALESCE(underlying_tool,''),COALESCE(input_tokens,0),COALESCE(output_tokens,0),COALESCE(source,'')`
 
 	// queryUpsertToolCall inserts a new call or updates existing fields atomically without intermediate roundtrips.
 	queryUpsertToolCall = `

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { SessionDetail as SessionDetailType, FileSnapshotRecord, SnapshotDiff } from '../lib/types';
 import { fetchSnapshots, fetchSnapshotDiff, fetchSessionDecisions, triggerRollback } from '../lib/api';
 import { TraceList } from './TraceList';
+import { SessionTimeline } from './SessionTimeline';
 import { MemoryDetailView } from './MemoryDetailView';
 import { SessionApprovalsView } from './SessionApprovalsView';
 import {
@@ -286,6 +287,13 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
         {/* Sub-tabs header */}
         <div className="session-subtabs">
           <button
+            className={`subtab-button ${currentSubTab === 'timeline' ? 'active' : ''}`}
+            onClick={() => onSubTabChange('timeline')}
+          >
+            <Layers size={13} />
+            <span>Timeline (All)</span>
+          </button>
+          <button
             className={`subtab-button ${currentSubTab === 'trace' ? 'active' : ''}`}
             onClick={() => onSubTabChange('trace')}
           >
@@ -339,6 +347,15 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
         }}
       >
         <div style={{ minWidth: 0 }}>
+          {/* Subtab 0: Unified Timeline */}
+          {currentSubTab === 'timeline' && (
+            <SessionTimeline
+              detail={detail}
+              snapshots={snapshots}
+              onNavigateToSession={onNavigateToSession}
+            />
+          )}
+
           {/* Subtab 1: Execution Trace */}
       {currentSubTab === 'trace' && (
         <>

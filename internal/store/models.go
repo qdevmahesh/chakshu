@@ -53,6 +53,7 @@ func (r *ToolCallRecord) Scan(scanner RowScanner) error {
 		&r.UnderlyingTool,
 		&r.InputTokens,
 		&r.OutputTokens,
+		&r.Source,
 	)
 }
 

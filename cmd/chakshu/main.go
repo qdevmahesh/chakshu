@@ -75,7 +75,9 @@ func printUsage(w io.Writer) {
   ps                          discover running AI agent processes (Claude, Codex, Gemini)
   network [--live] [--spikes] inspect agent-only network connections, providers & upload spikes
   kill <pid> [action]         emergency kill switch with safety validation (action: terminate|kill|pause|resume)
-  import <path> [--agent NAME]
+  import <path> [--agent NAME] [--show] [--full]
+                              import transcript file(s) from any harness process
+  session <id> [--full]       print complete chronological report for a session
   export [--format json|csv] [--session ID] [--agent NAME] [--limit N]
   ui    [--host 127.0.0.1] [--port 7777]
   notices [--license] [--third-party]
@@ -484,10 +486,12 @@ func main() {
 
 	case "import":
 		fs := flag.NewFlagSet("import", flag.ExitOnError)
-		agent := fs.String("agent", "", "restrict ingestion to a specific agent")
+		agent := fs.String("agent", "", "restrict ingestion to a specific agent (codex|claude-code|gemini|cursor|generic)")
+		show := fs.Bool("show", false, "print complete chronological session details after importing")
+		full := fs.Bool("full", false, "include full untruncated inputs and outputs when --show is set")
 		fs.Parse(os.Args[2:])
 		if fs.NArg() < 1 {
-			fmt.Fprintln(os.Stderr, "usage: chakshu import <file-or-dir-path> [--agent <name>]")
+			fmt.Fprintln(os.Stderr, "usage: chakshu import <file-or-dir-path> [--agent <name>] [--show] [--full]")
 			os.Exit(2)
 		}
 		targetPath := fs.Arg(0)
@@ -495,8 +499,29 @@ func main() {
 		if err != nil {
 			log.Fatalf("chakshu import failed: %v", err)
 		}
-		fmt.Printf("chakshu: imported %d tool calls from %d files (skipped %d non-matching files)\n",
+		fmt.Printf("chakshu: imported %d events from %d files (skipped %d non-matching files)\n",
 			res.CallsImported, res.FilesProcessed, res.FilesSkipped)
+		if len(res.DetectedAgents) > 0 {
+			fmt.Printf("chakshu: detected harness(es): %s\n", strings.Join(res.DetectedAgents, ", "))
+		}
+		if len(res.SessionIDs) > 0 {
+			fmt.Printf("chakshu: session(s): %s\n", strings.Join(res.SessionIDs, ", "))
+		}
+		if *show {
+			for _, sid := range res.SessionIDs {
+				printSessionReport(st, sid, *full)
+			}
+		}
+
+	case "session":
+		fs := flag.NewFlagSet("session", flag.ExitOnError)
+		full := fs.Bool("full", false, "print full untruncated inputs and outputs")
+		fs.Parse(os.Args[2:])
+		if fs.NArg() < 1 {
+			fmt.Fprintln(os.Stderr, "usage: chakshu session <session-id> [--full]")
+			os.Exit(2)
+		}
+		printSessionReport(st, fs.Arg(0), *full)
 
 	case "export":
 		fs := flag.NewFlagSet("export", flag.ExitOnError)
@@ -1356,4 +1381,115 @@ func startWatchers(ctx context.Context, st *store.Store, enableNet bool, wg *syn
 			network.PollLoop(ctx, st, 10*time.Second)
 		}()
 	}
+}
+
+func printSessionReport(st *store.Store, sessionID string, full bool) {
+	calls, err := st.BySession(sessionID)
+	if err != nil {
+		log.Fatalf("chakshu session: %v", err)
+	}
+	if len(calls) == 0 {
+		fmt.Fprintf(os.Stderr, "chakshu: no events found for session %q\n", sessionID)
+		return
+	}
+
+	now := time.Now()
+	detail := stats.ComputeSessionDetail(sessionID, calls, now)
+	if detail == nil {
+		return
+	}
+	opts := formatter.DefaultOptions()
+	opts.FullWidth = full
+
+	fmt.Println(strings.Repeat("=", 78))
+	fmt.Printf("SESSION: %s (%s)\n", detail.Summary.SessionID, detail.Summary.ShortSessionID)
+	fmt.Printf("Agent:   %s | Status: %s | Reliability: %d/100 (%s)\n",
+		detail.Summary.Agent, detail.Summary.Status, detail.Summary.ReliabilityScore, detail.Summary.ReliabilityLabel)
+	if detail.Summary.PrimaryModel != "" {
+		fmt.Printf("Model:   %s\n", detail.Summary.PrimaryModel)
+	}
+	if detail.Summary.CWD != "" {
+		fmt.Printf("CWD:     %s\n", detail.Summary.CWD)
+	}
+	fmt.Printf("Time:    %s -> %s (wall: %s)\n",
+		detail.Summary.StartTime,
+		detail.Summary.EndTime,
+		time.Duration(detail.Summary.WallDurationMS)*time.Millisecond)
+	fmt.Printf("Tokens:  %d total (in: %d, out: %d) | Est. Cost: $%.4f\n",
+		detail.Summary.TotalTokens, detail.Summary.InputTokens, detail.Summary.OutputTokens, detail.Summary.EstimatedCost)
+	fmt.Printf("Calls:   %d total (%d ok, %d failed, %d pending) | Files: %d | Risks: %d\n",
+		detail.Summary.TotalCalls, detail.Summary.CompletedCalls, detail.Summary.FailedCalls,
+		detail.Summary.PendingCalls, len(detail.Files), len(detail.Risks))
+
+	seenSources := map[string]bool{}
+	for _, c := range calls {
+		if c.Source != "" && !seenSources[c.Source] {
+			seenSources[c.Source] = true
+			fmt.Printf("Source:  %s\n", c.Source)
+		}
+	}
+
+	fmt.Println(strings.Repeat("-", 78))
+	fmt.Println("CHRONOLOGICAL TIMELINE:")
+	for i, c := range detail.Calls {
+		ts := "-"
+		if !c.Timestamp.IsZero() {
+			ts = c.Timestamp.Local().Format("15:04:05")
+		}
+		if c.Kind == "message" {
+			role := "ASSISTANT"
+			if c.Tool == "user_prompt" {
+				role = "USER"
+			} else if c.Tool == "system_event" {
+				role = "SYSTEM"
+			}
+			body := strings.TrimSpace(c.Input)
+			if !full && len(body) > 220 {
+				body = body[:220] + "..."
+			}
+			fmt.Printf("%3d. [%s] [%s] %s\n", i+1, ts, role, body)
+			continue
+		}
+		status := c.Status
+		if status == "" {
+			status = "pending"
+		}
+		line := formatter.FormatRow(c, opts)
+		fmt.Printf("%3d. [%s] %s (%s)\n", i+1, ts, line, status)
+		if full && strings.TrimSpace(c.Output) != "" {
+			fmt.Printf("     ↳ Output: %s\n", strings.TrimSpace(c.Output))
+		}
+		for _, r := range audit.AnalyzeCall(c) {
+			fmt.Printf("     ↳ [RISK:%s] %s\n", r.Category, r.Description)
+		}
+		for _, acc := range audit.CredentialAccesses(c) {
+			fmt.Printf("     ↳ [SECRET:%s] %s via %s\n", acc.AccessType, acc.Variable, acc.Tool)
+		}
+	}
+
+	approvals, _ := st.ApprovalsBySession(detail.Summary.SessionID)
+	if len(approvals) > 0 {
+		fmt.Println(strings.Repeat("-", 78))
+		fmt.Printf("HUMAN APPROVALS (%d):\n", len(approvals))
+		for _, ap := range approvals {
+			fmt.Printf("  - [%s] %s (%s) -> %s\n", ap.RiskLevel, ap.ToolName, ap.RequestedAction, ap.Decision)
+		}
+	}
+
+	if len(detail.Files) > 0 {
+		fmt.Println(strings.Repeat("-", 78))
+		fmt.Printf("TOUCHED FILES (%d):\n", len(detail.Files))
+		for _, f := range detail.Files {
+			fmt.Printf("  - %s\n", f)
+		}
+	}
+
+	if len(detail.Risks) > 0 {
+		fmt.Println(strings.Repeat("-", 78))
+		fmt.Printf("SECURITY RISKS (%d):\n", len(detail.Risks))
+		for _, r := range detail.Risks {
+			fmt.Printf("  - %s\n", r)
+		}
+	}
+	fmt.Println(strings.Repeat("=", 78))
 }

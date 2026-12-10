@@ -1,7 +1,7 @@
 'use client';
 
 export type MainView = 'sessions' | 'calls' | 'memory' | 'skills' | 'approvals' | 'audit' | 'plugins';
-export type SessionSubTab = 'trace' | 'metrics' | 'files' | 'security' | 'memory' | 'approvals';
+export type SessionSubTab = 'timeline' | 'trace' | 'metrics' | 'files' | 'security' | 'memory' | 'approvals';
 export type SkillIntelSubTab =
   | 'overview'
   | 'catalog'
@@ -64,6 +64,7 @@ export function parseHash(hashStr: string): RouteState {
     const subtabRaw = parts[2];
     let subtab: SessionSubTab = 'trace';
     if (
+      subtabRaw === 'timeline' ||
       subtabRaw === 'metrics' ||
       subtabRaw === 'files' ||
       subtabRaw === 'security' ||

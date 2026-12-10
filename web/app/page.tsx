@@ -70,6 +70,10 @@ const GlobalSearchModal = dynamic(
   () => import('../components/GlobalSearchModal').then((m) => m.GlobalSearchModal),
   { ssr: false }
 );
+const ImportTranscriptModal = dynamic(
+  () => import('../components/ImportTranscriptModal').then((m) => m.ImportTranscriptModal),
+  { ssr: false }
+);
 
 export default function DashboardPage() {
   // Routing State
@@ -116,6 +120,7 @@ export default function DashboardPage() {
   const [activeMetric, setActiveMetric] = useState<MetricKey | null>(null);
   const [metricsScopeMode, setMetricsScopeMode] = useState<'all' | 'session'>('session');
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
+  const [importOpen, setImportOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -470,6 +475,7 @@ export default function DashboardPage() {
           setMetricsScopeMode('all');
         }}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenImport={() => setImportOpen(true)}
       />
 
       {/* Runaway Loop & Token Burn Guardrail Banner */}
@@ -734,6 +740,24 @@ export default function DashboardPage() {
         onRefresh={handleManualRefresh}
         isLive={isLive}
         theme={theme}
+      />
+
+      {/* 6. Import Harness Transcript Modal */}
+      <ImportTranscriptModal
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={(res) => {
+          setImportOpen(false);
+          loadGlobalOverview();
+          setRefreshTick((t) => t + 1);
+          const targetSession = res.session_ids?.[0];
+          if (targetSession) {
+            setSelectedSessionId(targetSession);
+            setCurrentView('sessions');
+            setSessionSubTab('timeline');
+            navigateTo({ view: 'sessions', sessionId: targetSession, subtab: 'timeline' });
+          }
+        }}
       />
     </main>
   );

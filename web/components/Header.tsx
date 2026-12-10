@@ -19,6 +19,7 @@ import {
   Award,
   Brain,
   Search,
+  Upload,
 } from 'lucide-react';
 import { ChakshuIcon } from './ChakshuIcon';
 import { MainView } from '../lib/router';
@@ -40,6 +41,7 @@ interface HeaderProps {
   selectedSessionId?: string | null;
   onClearSessionScope?: () => void;
   onOpenSearch?: () => void;
+  onOpenImport?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -58,6 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
   selectedSessionId,
   onClearSessionScope,
   onOpenSearch,
+  onOpenImport,
 }) => {
   return (
     <header className="header-container">
@@ -183,6 +186,18 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Search size={13} />
             <span className="hide-sm">Search</span>
+          </button>
+        )}
+
+        {/* Import Transcript Button */}
+        {onOpenImport && (
+          <button
+            onClick={onOpenImport}
+            className="btn-secondary"
+            title="Import a transcript file from any harness process"
+          >
+            <Upload size={13} />
+            <span className="hide-sm">Import</span>
           </button>
         )}
 

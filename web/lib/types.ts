@@ -121,6 +121,16 @@ export interface SessionDetail {
   memory?: SessionMemoryDetail;
   approvals_summary?: ApprovalSummary;
   approvals_count?: number;
+  approvals?: ApprovalEvent[];
+  source_files?: string[];
+}
+
+export interface ImportResult {
+  files_processed: number;
+  calls_imported: number;
+  files_skipped: number;
+  session_ids?: string[];
+  detected_agents?: string[];
 }
 
 export interface CredentialAccess {
