@@ -14,8 +14,8 @@ DOCS_SITE = Path(__file__).resolve().parent
 ROOT = DOCS_SITE.parent
 CONTENT = DOCS_SITE / "content"
 HANDBOOK = CONTENT / "handbook"
-GITHUB_BLOB = "https://github.com/qdevmahesh/chakshu/blob/main/"
-GITHUB_EDIT = "https://github.com/qdevmahesh/chakshu/edit/main/"
+GITHUB_BLOB = "https://github.com/qdevmahesh/chakshu/blob/chakshu/"
+GITHUB_EDIT = "https://github.com/qdevmahesh/chakshu/edit/chakshu/"
 
 COPY_DIRS = (
     (ROOT / "docs" / "guides", HANDBOOK / "guides"),

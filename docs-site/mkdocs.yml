@@ -4,7 +4,7 @@ site_url: https://qdevmahesh.github.io/chakshu/
 site_author: Mahesh Kamble and Chakshu contributors
 repo_url: https://github.com/qdevmahesh/chakshu
 repo_name: qdevmahesh/chakshu
-edit_uri: edit/main/
+edit_uri: edit/chakshu/
 docs_dir: content
 site_dir: site
 copyright: Copyright (c) 2026 Mahesh Kamble and Chakshu contributors · MIT License

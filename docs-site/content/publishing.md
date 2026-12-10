@@ -24,7 +24,7 @@ The hook path in `docs-site/mkdocs.yml` is `hooks.py` (relative to `mkdocs.yml`)
 
 ## Enable GitHub Pages
 
-The workflow [`.github/workflows/pages.yml`](https://github.com/qdevmahesh/chakshu/blob/main/.github/workflows/pages.yml) builds the site and deploys it with the official GitHub Pages actions. It does not change [`.github/workflows/ci.yml`](https://github.com/qdevmahesh/chakshu/blob/main/.github/workflows/ci.yml), the release workflow, CodeQL, or dependency review.
+The workflow [`.github/workflows/pages.yml`](https://github.com/qdevmahesh/chakshu/blob/chakshu/.github/workflows/pages.yml) builds the site and deploys it with the official GitHub Pages actions. It does not change [`.github/workflows/ci.yml`](https://github.com/qdevmahesh/chakshu/blob/chakshu/.github/workflows/ci.yml), the release workflow, CodeQL, or dependency review.
 
 A repository admin turns the site on once:
 

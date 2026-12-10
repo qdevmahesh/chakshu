@@ -58,7 +58,7 @@ Run these from the directory that contains the `chakshu` binary, or from anywher
 
 `kill` accepts `terminate`, `kill`, `pause`, or `resume`. It only signals processes it recognizes as agent processes.
 
-The repository includes synthetic fixtures in `examples/` for import and MCP audit. See [examples/README.md](https://github.com/qdevmahesh/chakshu/blob/main/examples/README.md):
+The repository includes synthetic fixtures in `examples/` for import and MCP audit. See [examples/README.md](https://github.com/qdevmahesh/chakshu/blob/chakshu/examples/README.md):
 
 ```bash
 ./chakshu import examples/threat-demo.jsonl

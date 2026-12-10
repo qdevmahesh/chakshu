@@ -60,7 +60,7 @@ You can copy `chakshu` onto your `PATH` if you want to run `chakshu` instead of 
 
 ## Tagged releases
 
-Pushing a tag that matches `v*` runs [`.github/workflows/release.yml`](https://github.com/qdevmahesh/chakshu/blob/main/.github/workflows/release.yml). That workflow builds the web assets, cross-compiles the four Linux and macOS binaries listed in [Prerequisites](prerequisites.md), writes `checksums.txt`, and uploads them to a **draft** GitHub Release.
+Pushing a tag that matches `v*` runs [`.github/workflows/release.yml`](https://github.com/qdevmahesh/chakshu/blob/chakshu/.github/workflows/release.yml). That workflow builds the web assets, cross-compiles the four Linux and macOS binaries listed in [Prerequisites](prerequisites.md), writes `checksums.txt`, and uploads them to a **draft** GitHub Release.
 
 Check [Releases](https://github.com/qdevmahesh/chakshu/releases) for a published release. If none is published, build from source.
 

@@ -5,7 +5,7 @@ description: Meet the people behind Chakshu and learn how to contribute code, do
 
 # Contributors
 
-Chakshu is built in the open under the [MIT License](https://github.com/qdevmahesh/chakshu/blob/main/LICENSE). Every bug report, documentation fix, adapter improvement, and security audit helps make AI coding agents safer and easier to observe.
+Chakshu is built in the open under the [MIT License](https://github.com/qdevmahesh/chakshu/blob/chakshu/LICENSE). Every bug report, documentation fix, adapter improvement, and security audit helps make AI coding agents safer and easier to observe.
 
 ## Maintainers & contributors
 

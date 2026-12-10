@@ -19,8 +19,8 @@ Chakshu is developed in the open at [github.com/qdevmahesh/chakshu](https://gith
 | Governance | [Governance](handbook/governance.md) |
 | Releases | [GitHub Releases](https://github.com/qdevmahesh/chakshu/releases) |
 | Changelog | [Changelog](handbook/changelog.md) |
-| License | [MIT License](https://github.com/qdevmahesh/chakshu/blob/main/LICENSE) |
+| License | [MIT License](https://github.com/qdevmahesh/chakshu/blob/chakshu/LICENSE) |
 
-Product strategy notes (roadmap research, competitive analysis, and the repository audit) stay in [`docs/product/`](https://github.com/qdevmahesh/chakshu/tree/main/docs/product) in the repository. They are working notes, not part of this getting-started site.
+Product strategy notes (roadmap research, competitive analysis, and the repository audit) stay in [`docs/product/`](https://github.com/qdevmahesh/chakshu/tree/chakshu/docs/product) in the repository. They are working notes, not part of this getting-started site.
 
-Internal agent instructions for people and coding agents that edit this repo are in [`AGENTS.md`](https://github.com/qdevmahesh/chakshu/blob/main/AGENTS.md).
+Internal agent instructions for people and coding agents that edit this repo are in [`AGENTS.md`](https://github.com/qdevmahesh/chakshu/blob/chakshu/AGENTS.md).
