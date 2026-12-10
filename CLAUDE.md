@@ -43,7 +43,7 @@ cd web && npx tsc --noEmit && npm run build && cd ..
 ## Architecture & Code Map
 
 - `cmd/chakshu/`: CLI command entry points (`main.go`, `eval_ci.go`).
-- `internal/adapter/`: Transcript parsers (`codex`, `claudecode`, `gemini`, `cursor`). Implement the `Adapter` interface.
+- `internal/adapter/`: Transcript parsers (`codex`, `claudecode`, `gemini`, `cursor`, plus `generic` universal JSON/JSONL fallback). Implement the `Adapter` interface.
 - `internal/approval/`: Passive approval extraction, correlation, and risk classification.
 - `internal/watcher/`: Incremental log polling with byte-offset checkpointing and runaway-loop/token-burn guardrails.
 - `internal/store/`: SQLite storage (`modernc.org/sqlite`, zero CGO, `FTS5` full-text search).

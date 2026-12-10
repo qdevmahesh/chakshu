@@ -56,10 +56,11 @@ Browse all recorded agent sessions with auto-generated titles from user prompts,
 
 ![Chakshu Workspace & Session Cockpit](../../assets/screenshots/workspace.png)
 
-Selecting a session opens the **Session Cockpit** with 6 deep-dive subtabs:
+Selecting a session opens the **Session Cockpit** with 7 deep-dive subtabs:
 
 | Subtab | Hash Route | What It Shows |
 | :--- | :--- | :--- |
+| **Timeline (All)** | `#/sessions/:id/timeline` | Unified chronological timeline (`SessionTimeline`) combining user prompts, assistant messages, tool calls, security findings, approvals, and extracted decisions with category filters and search. |
 | **Execution Trace** | `#/sessions/:id/trace` | Step-by-step accordion of tool calls & skills with duration badges, parallel batch grouping, model tags, exit codes, unwrapped command previews, and one-click copy for payloads and outputs. |
 | **Performance & Tokens** | `#/sessions/:id/metrics` | Session-level KPIs and **Model-Wise Analysis** (call share %, prompt/completion tokens, duration, and subtotal cost per model), distinguishing API-measured vs. estimated tokens. |
 | **Touched Files & Safety** | `#/sessions/:id/files` | Workspace files created/read/modified during the session alongside flagged security anomalies and one-click pre-execution snapshot rollback. |

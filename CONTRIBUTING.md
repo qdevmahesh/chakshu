@@ -59,7 +59,7 @@ Signed-off-by: Your Name <your.email@example.com>
 ## Repository Structure & Guidelines
 
 - `cmd/chakshu/main.go`: CLI entry point wiring all commands (`start`, `daemon`, `stop`, `reset`, `count`, `logs`, `search`, `tail`, `stats`, `memory`, `decisions`, `mcp-memory`, `eval`, `rollback`, `snapshot-hook`, `approvals`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `network`, `kill`, `import`, `session`, `export`, `ui`, `notices`), plus `cmd/chakshu/eval_ci.go`.
-- `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`, `Cursor`). Keep agent-specific parsing isolated inside its adapter and register new adapters through `internal/adapter/adapter.go`.
+- `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`, `Cursor`) plus universal `Generic` JSON/JSONL fallback (`generic.go`). Keep agent-specific parsing isolated inside its adapter and register new adapters through `internal/adapter/adapter.go`.
 - `internal/approval/`: Passive human approval extraction, correlation, risk classification, and analytics.
 - `internal/watcher/`: Tails transcript log streams incrementally with transactional byte offsets and runaway-loop guardrails.
 - `internal/event/`: Core `ToolCall`, `SecurityEvent`, and `ApprovalEvent` schemas.
@@ -71,6 +71,7 @@ Signed-off-by: Your Name <your.email@example.com>
 - `internal/mcp/`: Passive MCP server manifest discovery and security audits.
 - `internal/mcpserver/`: Local stdio JSON-RPC 2.0 MCP memory server (`chakshu mcp-memory`).
 - `internal/memory/`: 3-tier agent memory engine, context analytics, and Decision & Constraint Ledger.
+- `internal/network/`: Passive agent-only OS socket attribution, provider classification, and upload-spike detection (`chakshu network`).
 - `internal/plugin/`: Multi-agent plugin discovery and static supply-chain auditing.
 - `internal/skill/`: Local agent skill cataloging, versioning, and prompt-injection auditing.
 - `internal/snapshot/`: Content-addressed pre-execution file snapshots and rollback.

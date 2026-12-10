@@ -89,13 +89,13 @@ chakshu decisions --dismiss <memory-id>
 
 ## Cross-Agent Local MCP Memory Server (`chakshu mcp-memory`)
 
-Chakshu includes a zero-dependency stdio JSON-RPC 2.0 MCP server (`internal/mcpserver`) so Claude Code, Cursor, Codex, and Gemini can query your local Decision Ledger and session history directly:
+Chakshu includes a zero-dependency stdio JSON-RPC 2.0 MCP server (`internal/mcpserver`, protocol `2025-03-26`) so Claude Code, Cursor, Codex, and Gemini can query your local Decision Ledger and session history directly:
 
 ```bash
 chakshu mcp-memory
 ```
 
-Exposed MCP tools:
+Exposed MCP tools (with `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` annotations):
 - `search_decisions` — Search extracted decisions, constraints, workarounds, and dead ends
 - `get_file_context` — Retrieve recent tool calls and decisions touching a specific file path
 - `search_sessions` — Full-text search across recorded sessions

@@ -21,6 +21,7 @@ This directory houses specialized agent definitions, reusable automation skills,
 │   ├── security-auditor.md # Security audit, risk detection, and threat modeling
 │   └── doc-engineer.md     # Technical documentation and synchronization
 ├── skills/                 # Reusable, task-specific operational skills
+│   ├── docs-refresh/       # Skill for auditing, adding, and syncing documentation
 │   ├── run-tests/          # Skill for running deterministic Go and TypeScript tests
 │   ├── security-audit/     # Skill for auditing tool calls and MCP manifests
 │   ├── format-check/       # Skill for enforcing gofmt, go vet, and linting

@@ -72,7 +72,7 @@ flowchart TD
 
 ### 3. Store (`internal/store`)
 - Implemented with pure Go SQLite (`modernc.org/sqlite`), eliminating CGO dependencies and enabling seamless cross-compilation.
-- Stores normalized `ToolCall`, `tool_calls_fts` (`FTS5` full-text search), `ApprovalEvent`, `SecurityEvent`, `Incident`, `MCPServerRecord`, `SkillRecord`, `PluginRecord`, `session_memories`, `memory_edges`, `file_snapshots`, `skill_versions`, `evaluation_*` tables, and `offsets`.
+- Stores normalized `ToolCall`, `tool_calls_fts` (`FTS5` full-text search), `ApprovalEvent`, `SecurityEvent`, `Incident`, `MCPServerRecord`, `SkillRecord`, `PluginRecord`, `network_connections`, `network_baselines`, `session_memories`, `memory_edges`, `file_snapshots`, `skill_versions`, `evaluation_*` tables, and `offsets`.
 - Automatically executes migrations on startup to ensure backwards and forwards schema compatibility.
 
 ### 4. Security & Audit Engine (`internal/audit`)
@@ -92,7 +92,7 @@ flowchart TD
 - Modern Next.js 16 (React 19 + TypeScript) dashboard statically compiled and embedded into the Go binary using `embed.FS`.
 - Communicates with local REST endpoints (`/api/calls`, `/api/search`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/import`, `/api/sessions/{sessionId}/approvals`, `/api/approvals`, `/api/approvals/{approvalId}`, `/api/analytics/approvals*`, `/api/audit`, `/api/security/events`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/plugins/detail`, `/api/incidents`, `/api/processes`, `/api/network`, `/api/kill`, `/api/memory`, `/api/memory/decisions*`, `/api/memory/graph`, `/api/snapshots`, `/api/snapshots/diff`, `/api/rollback`, `/api/skill-intel/*`, `/api/benchmarks/*`, `/api/evaluation/*`, `/api/stream`, `/api/notices`, `/api/meta`, `/api/refresh`).
 - Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/memory`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`) ensuring robust page refreshes on static servers, plus `Cmd+K` / `Ctrl+K` Global Search (`GlobalSearchModal`).
-- Features deep-dive session subtabs: Execution Trace, Performance & Tokens, Touched Files & Safety (with one-click snapshot rollback), Security & Secrets, Context & Memory Analytics, and Human Approvals.
+- Features deep-dive session subtabs: Timeline (All), Execution Trace, Performance & Tokens, Touched Files & Safety (with one-click snapshot rollback), Security & Secrets, Context & Memory Analytics, and Human Approvals.
 - Automatic polling suspension when browser tab is inactive (Pause-on-Blur).
 
 ### 7. Plugin Engine & Discovery Catalog (`internal/plugin`)
