@@ -39,14 +39,7 @@ Chakshu is a local-first, single-binary observability, tracing, and security mon
 
 ## Demo (45s)
 
-<p align="center">
-  <a href="assets/chakshu-demo.mov">
-    <img src="assets/chakshu.gif" alt="Watch the 45-second Chakshu demo video" width="100%" />
-  </a>
-</p>
-<p align="center">
-  <em><strong>Chakshu in 45 seconds</strong> — Click above to watch/download the full 45s demo (<a href="assets/chakshu-demo.mov"><code>assets/chakshu-demo.mov</code></a>).</em>
-</p>
+> **[▶ Watch the 45-second Chakshu demo (`assets/chakshu-demo.mov`)](assets/chakshu-demo.mov)** — Live agent tracing, token &amp; cost telemetry, security audits, and the embedded web dashboard.
 
 ---
 
