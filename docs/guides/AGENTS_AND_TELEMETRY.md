@@ -11,9 +11,24 @@ Chakshu operates **zero-proxy**: it never sits in the network path of your AI co
 | **OpenAI Codex** | `codex` | `~/.codex/sessions/**/rollout-*.jsonl` | Tool calls, skill reads, user prompts, agent chat, approval signals |
 | **Claude Code** | `claude-code` | `~/.claude/projects/*/*.jsonl` | Assistant tool use blocks, tool results, API token usage (`input_tokens`, `output_tokens`), chat turns, permission signals |
 | **Gemini CLI / Antigravity** | `gemini` | `~/.gemini/antigravity-cli/brain/**/*.jsonl`, `~/.gemini/sessions/**/*.jsonl` | Planner tool calls, step outputs, turn token attribution, subagent delegations, confirmation signals |
-| **Cursor IDE** | `cursor` | `~/.cursor/{projects,chats,sessions}/**/*.jsonl` | Agent/composer tool calls, subagent transcripts, token usage |
+| **Cursor IDE & CLI** | `cursor` | `~/.cursor/projects/**/*.jsonl`, `~/.cursor/chats/*/*/store.db`, `$XDG_CONFIG_HOME/cursor/chats/*/*/store.db` | Agent/composer tool calls, SQLite/protobuf `store.db` sessions, subagent transcripts, token usage |
+| **GitHub Copilot CLI** | `copilot` | `~/.copilot/session-state/**/events.jsonl` | User/assistant messages, tool execution start/complete events |
+| **AWS Kiro CLI** | `kiro` | `~/.kiro/sessions/cli/*.jsonl`, `kiro-cli/data.sqlite3` | CLI JSONL sessions and classic SQLite conversation history |
+| **Mistral Vibe CLI** | `vibe` | `~/.vibe/logs/session(s)/*.jsonl`, `$VIBE_HOME/logs/session/*.jsonl` | Chat turns, tool calls, tool results |
+| **Augment Code CLI (Auggie)** | `auggie` | `~/.augment/*.jsonl` | Audit and exported JSONL transcripts |
+| **GitLab Duo CLI** | `gitlab-duo` | `~/.gitlab/duo/*.json` (`/export` bundles) | Exported session bundles and `glab duo` process tracking |
+| **Warp Agent** | `warp` | `warp.sqlite` (`dev.warp.Warp-Stable` / `warp-terminal`) | `agent_conversations` SQLite turns and tool calls |
+| **OpenCode** | `opencode` | `~/.local/share/opencode/opencode.db` | SQLite `session`, `message`, and `part` tool invocations |
+| **Aider** | `aider` | `.aider.chat.history.md` (CWD / `CHAKSHU_WORKSPACE_ROOTS`) | Markdown session markers, prompts, edits, and responses |
+| **Goose** | `goose` | `~/.local/share/goose/sessions/sessions.db`, `*.jsonl` | SQLite sessions/messages and legacy JSONL transcripts |
+| **Cline CLI** | `cline` | `~/.cline/data/sessions/*/*.messages.json`, `tasks/*/api_conversation_history.json` | CLI session messages and task conversation history |
+| **Kilo Code CLI** | `kilocode` | `~/.local/share/kilo/kilo.db`, `~/.kilocode/cli/global/tasks/*/api_conversation_history.json` | SQLite `session`/`message`/`part` and legacy task JSON |
+| **OpenHands** | `openhands` | `~/.openhands/conversations/*/base_state.json` + `events/event-*.json` | Conversation state and ordered action/observation events |
+| **Pi** | `pi` | `~/.pi/agent/sessions/**/*.jsonl` | Tree-structured JSONL sessions, tool calls, and results |
+| **Crush (Charm)** | `crush` | `~/.local/share/crush/*.db` | SQLite sessions and message parts |
+| **Continue CLI (`cn`)** | `continue` | `~/.continue/sessions/*.json` | `HistoryManager` JSON sessions and tool calls |
 
-Multi-harness subagent linking is supported across all four adapters, grouping nested subagent sessions and parallel tool batches in the Session Cockpit.
+Multi-harness subagent linking is supported across adapters, grouping nested subagent sessions and parallel tool batches in the Session Cockpit. Adapters backed by SQLite, JSON documents, or Markdown logs also implement the optional `FileTranscriptReader` interface in `internal/adapter/adapter.go` for version-tracked container ingestion.
 
 ### Incremental Watcher & Checkpointing (`internal/watcher`, `internal/store`)
 - `chakshu daemon` polls all registered adapter `Roots()` every 1 second.

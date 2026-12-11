@@ -14,7 +14,35 @@ type Adapter interface {
 	Parse(line []byte) []event.ToolCall
 }
 
+// FileTranscriptReader is an optional interface for adapters whose transcripts are
+// non-line-oriented containers (such as SQLite databases, JSON documents, or Markdown logs).
+type FileTranscriptReader interface {
+	HandlesFile(path string) bool
+	TranscriptVersion(path string) (int64, error)
+	ExtractTranscriptLines(path string) (lines [][]byte, sessionID string, version int64, err error)
+}
+
 // All returns every adapter enabled by default.
 func All() []Adapter {
-	return []Adapter{Codex{}, Gemini{}, ClaudeCode{}, Cursor{}}
+	return []Adapter{
+		Codex{},
+		Gemini{},
+		ClaudeCode{},
+		Cursor{},
+		Copilot{},
+		Kiro{},
+		Vibe{},
+		Auggie{},
+		GitLabDuo{},
+		Warp{},
+		OpenCode{},
+		Aider{},
+		Goose{},
+		Cline{},
+		KiloCode{},
+		OpenHands{},
+		Pi{},
+		Crush{},
+		Continue{},
+	}
 }

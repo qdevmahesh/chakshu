@@ -22,19 +22,30 @@ func (Cursor) Roots() []string {
 	if err != nil {
 		return nil
 	}
-	return []string{
+	roots := []string{
 		filepath.Join(home, ".cursor", "projects"),
 		filepath.Join(home, ".cursor", "chats"),
 		filepath.Join(home, ".cursor", "sessions"),
 	}
+	if xdg := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); xdg != "" {
+		roots = append(roots, filepath.Join(xdg, "cursor", "chats"))
+	} else {
+		roots = append(roots, filepath.Join(home, ".config", "cursor", "chats"))
+	}
+	return roots
 }
 
 func (Cursor) Match(path string) bool {
 	clean := filepath.ToSlash(path)
-	if !strings.Contains(clean, "/.cursor/") {
-		return false
+	lower := strings.ToLower(clean)
+	if strings.Contains(clean, "/.cursor/") && strings.HasSuffix(lower, ".jsonl") {
+		return true
 	}
-	return strings.HasSuffix(strings.ToLower(clean), ".jsonl")
+	if strings.EqualFold(filepath.Base(clean), "store.db") &&
+		(strings.Contains(lower, "/.cursor/chats/") || strings.Contains(lower, "/cursor/chats/")) {
+		return true
+	}
+	return false
 }
 
 // SessionID extracts a deterministic session identifier from a Cursor transcript path.
@@ -47,10 +58,27 @@ func (Cursor) SessionID(path string) string {
 		}
 	}
 	base := filepath.Base(path)
-	if strings.EqualFold(base, "transcript.jsonl") {
+	if strings.EqualFold(base, "transcript.jsonl") || strings.EqualFold(base, "store.db") {
 		return filepath.Base(filepath.Dir(path))
 	}
 	return strings.TrimSuffix(base, filepath.Ext(base))
+}
+
+type cursorBlock struct {
+	Type       string          `json:"type"`
+	Text       string          `json:"text"`
+	ID         string          `json:"id"`
+	ToolUseID  string          `json:"tool_use_id"`
+	ToolCallID string          `json:"toolCallId"`
+	Name       string          `json:"name"`
+	ToolName   string          `json:"toolName"`
+	Input      json.RawMessage `json:"input"`
+	Args       json.RawMessage `json:"args"`
+	Content    json.RawMessage `json:"content"`
+	Result     json.RawMessage `json:"result"`
+	Output     json.RawMessage `json:"output"`
+	IsError    bool            `json:"is_error"`
+	IsErrorAlt bool            `json:"isError"`
 }
 
 type cursorLine struct {
@@ -166,7 +194,7 @@ func (c Cursor) Parse(line []byte) []event.ToolCall {
 		}}
 	}
 
-	// 2. Content blocks (Claude-style array inside message.content or top-level content)
+	// 2. Content blocks (Claude-style or Vercel AI SDK array inside message.content or top-level content)
 	rawContent := l.Content
 	if len(rawContent) == 0 && l.Message != nil {
 		rawContent = l.Message.Content
@@ -175,17 +203,21 @@ func (c Cursor) Parse(line []byte) []event.ToolCall {
 		var textStr string
 		if err := json.Unmarshal(rawContent, &textStr); err == nil {
 			textStr = strings.TrimSpace(textStr)
-			if textStr != "" {
+			if textStr != "" && role != "system" {
 				return []event.ToolCall{buildCursorChatCall(c.Name(), baseID, role, model, sessionID, l.CWD, textStr, ts, inTok, outTok)}
 			}
+			return nil
 		}
 
-		var blocks []ccBlock
+		var blocks []cursorBlock
 		if err := json.Unmarshal(rawContent, &blocks); err == nil && len(blocks) > 0 {
 			var out []event.ToolCall
 			for idx, b := range blocks {
 				switch b.Type {
 				case "text":
+					if role == "system" {
+						continue
+					}
 					txt := strings.TrimSpace(b.Text)
 					if txt != "" {
 						id := baseID
@@ -194,14 +226,27 @@ func (c Cursor) Parse(line []byte) []event.ToolCall {
 						}
 						out = append(out, buildCursorChatCall(c.Name(), id, role, model, sessionID, l.CWD, txt, ts, 0, 0))
 					}
-				case "tool_use":
+				case "tool_use", "tool-call":
 					callID := b.ID
+					if callID == "" {
+						callID = b.ToolCallID
+					}
 					if callID == "" {
 						callID = baseID
 					}
 					kind := "tool"
 					tName := b.Name
-					inStr := string(b.Input)
+					if tName == "" {
+						tName = b.ToolName
+					}
+					if tName == "" {
+						continue
+					}
+					rawIn := b.Input
+					if len(rawIn) == 0 {
+						rawIn = b.Args
+					}
+					inStr := string(rawIn)
 					if strings.EqualFold(tName, "Skill") {
 						kind = "skill"
 					}
@@ -222,19 +267,30 @@ func (c Cursor) Parse(line []byte) []event.ToolCall {
 						call.OutputTokens = outTok
 					}
 					out = append(out, call)
-				case "tool_result":
-					if b.ToolUseID == "" {
+				case "tool_result", "tool-result":
+					useID := b.ToolUseID
+					if useID == "" {
+						useID = b.ToolCallID
+					}
+					if useID == "" {
 						continue
 					}
+					rawOut := b.Content
+					if len(rawOut) == 0 {
+						rawOut = b.Result
+					}
+					if len(rawOut) == 0 {
+						rawOut = b.Output
+					}
 					status := "ok"
-					if b.IsError {
+					if b.IsError || b.IsErrorAlt {
 						status = "fail"
 					}
 					out = append(out, event.ToolCall{
-						ID:        b.ToolUseID,
+						ID:        useID,
 						Model:     model,
 						SessionID: sessionID,
-						Output:    rawJSONToString(b.Content),
+						Output:    rawJSONToString(rawOut),
 						Timestamp: ts,
 						Completed: true,
 						Status:    status,

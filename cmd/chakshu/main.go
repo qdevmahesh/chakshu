@@ -486,7 +486,7 @@ func main() {
 
 	case "import":
 		fs := flag.NewFlagSet("import", flag.ExitOnError)
-		agent := fs.String("agent", "", "restrict ingestion to a specific agent (codex|claude-code|gemini|cursor|generic)")
+		agent := fs.String("agent", "", "restrict ingestion to a specific agent (e.g. claude-code|codex|gemini|cursor|copilot|kiro|vibe|auggie|gitlab-duo|warp|opencode|aider|goose|cline|kilocode|openhands|pi|crush|continue|generic)")
 		show := fs.Bool("show", false, "print complete chronological session details after importing")
 		full := fs.Bool("full", false, "include full untruncated inputs and outputs when --show is set")
 		fs.Parse(os.Args[2:])

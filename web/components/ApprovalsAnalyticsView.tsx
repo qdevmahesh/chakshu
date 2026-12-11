@@ -8,6 +8,7 @@ import {
 } from '../lib/types';
 import { fetchApprovalAnalytics, fetchApprovals, triggerRefresh } from '../lib/api';
 import { formatDateTime, formatDuration, collapseHome } from '../lib/format';
+import { SUPPORTED_HARNESSES } from '../lib/agents';
 import {
   ApprovalDetailModal,
   getRiskBadgeClass,
@@ -211,9 +212,9 @@ export const ApprovalsAnalyticsView: React.FC<ApprovalsAnalyticsViewProps> = ({
 
         <select value={agentFilter} onChange={(e) => setAgentFilter(e.target.value)} title="Filter by agent">
           <option value="">All Agents</option>
-          <option value="codex">codex</option>
-          <option value="claude-code">claude-code</option>
-          <option value="gemini">gemini</option>
+          {SUPPORTED_HARNESSES.map((h) => (
+            <option key={h.value} value={h.value}>{h.value}</option>
+          ))}
         </select>
 
         <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} title="Filter by project">

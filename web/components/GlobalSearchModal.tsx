@@ -5,6 +5,7 @@ import { Search, X, ArrowRight, Terminal, Zap } from 'lucide-react';
 import { SearchResult, UICall } from '../lib/types';
 import { MainView } from '../lib/router';
 import { searchCalls } from '../lib/api';
+import { SUPPORTED_HARNESSES } from '../lib/agents';
 
 interface GlobalSearchModalProps {
   open: boolean;
@@ -240,9 +241,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             }}
           >
             <option value="">All agents</option>
-            <option value="claude-code">Claude Code</option>
-            <option value="codex">Codex</option>
-            <option value="gemini">Gemini</option>
+            {SUPPORTED_HARNESSES.map((h) => (
+              <option key={h.value} value={h.value}>{h.label}</option>
+            ))}
           </select>
           <button
             onClick={onClose}

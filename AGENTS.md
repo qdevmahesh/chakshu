@@ -12,7 +12,7 @@ Chakshu is a local-first, single-binary Go daemon, terminal CLI, and embedded Ne
 
 ### Subsystem Directory Map
 - `cmd/chakshu/main.go`: CLI entry point wiring all subcommands (`start`, `daemon`, `stop`, `reset`, `count`, `logs`, `search`, `tail`, `stats`, `memory`, `decisions`, `mcp-memory`, `eval`, `rollback`, `snapshot-hook`, `approvals`, `audit`, `audit-mcp`, `audit-skills`, `plugins`, `audit-plugins`, `incidents`, `ps`, `network`, `kill`, `import`, `session`, `export`, `ui`, `notices`), plus `cmd/chakshu/eval_ci.go` for headless CI evaluation.
-- `internal/adapter/`: Per-agent transcript parsers (`Codex`, `ClaudeCode`, `Gemini`, `Cursor`) plus universal `Generic` JSON/JSONL harness fallback (`generic.go`). Keep agent-specific parsing in its adapter and register new adapters through `internal/adapter/adapter.go`.
+- `internal/adapter/`: Per-agent transcript parsers for 19 CLI harnesses (`Codex`, `ClaudeCode`, `Gemini`, `Cursor` incl. `store.db`, `Copilot`, `Kiro`, `Vibe`, `Auggie`, `GitLabDuo`, `Warp`, `OpenCode`, `Aider`, `Goose`, `Cline`, `KiloCode`, `OpenHands`, `Pi`, `Crush`, `Continue`) plus universal `Generic` JSON/JSONL fallback (`generic.go`) and `FileTranscriptReader` for SQLite/JSON/Markdown containers. Register new adapters through `internal/adapter/adapter.go`.
 - `internal/approval/`: Passive human approval extraction, correlation engine, independent risk classification, pre-persistence secret redaction, and cross-session approval analytics.
 - `internal/watcher/`: Tails transcript logs incrementally with transactional byte-offset checkpointing and runaway-loop/token-burn guardrails (`guardrails.go`).
 - `internal/event/`: Core `ToolCall`, `SecurityEvent`, and `ApprovalEvent` schemas with model attribution.
@@ -20,7 +20,7 @@ Chakshu is a local-first, single-binary Go daemon, terminal CLI, and embedded Ne
 - `internal/formatter/`: Terminal row formatting, command wrapper unwrapping, home-path collapsing, short session ID collision resolution, column alignment, and terminal truncation.
 - `internal/audit/`: Security anomaly detection (destructive commands, credential leaks, remote script execution, path traversal, SHA-256 chained `ChainEvent` sequences).
 - `internal/evaluation/`: Skill intelligence, Benchmark Studio, deterministic scoring (`chakshu-eval-v1.0`), paired comparisons, insights, and optional consent-gated LLM-as-a-Judge.
-- `internal/incident/`: Incident management, running agent process discovery with RSS RAM tracking (`chakshu ps`), and emergency controls (`chakshu kill`).
+- `internal/incident/`: Incident management, running agent process discovery with RSS RAM tracking (`chakshu ps`), Herdr multiplexer workspace/pane state (`herdr.go`), and emergency controls (`chakshu kill`).
 - `internal/memory/`: 3-tier agent memory engine (context window saturation metrics, turn trajectory growth curves, context bloat hotspot detection, persistent memory bank cataloging, prompt token tax calculations, rule security auditing, and Decision & Constraint Ledger reconciliation).
 - `internal/mcp/`: Passive MCP server manifest discovery, SHA-256 config pinning/drift detection, and security audits.
 - `internal/mcpserver/`: Local stdio JSON-RPC 2.0 MCP memory server (`chakshu mcp-memory`) exposing `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint`.

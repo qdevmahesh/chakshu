@@ -23,6 +23,7 @@ Runtime data stays under `~/.chakshu/`. Chakshu does not send it anywhere.
 | :--- | :--- | :--- |
 | `CHAKSHU_DB` | SQLite database file path | `~/.chakshu/chakshu.db` |
 | `CHAKSHU_SNAPSHOT_DIR` | Snapshot directory | `~/.chakshu/snapshots` |
+| `CHAKSHU_WORKSPACE_ROOTS` | Path-list-separated workspace roots for project-local transcripts (e.g., `.aider.chat.history.md`) | Current working directory |
 | `CHAKSHU_UI_TOKEN` | Bearer token for `/api/*` requests when `--auth-token` is unset | Unset (auto-generated on non-loopback `--host`) |
 | `NO_COLOR` | Disable ANSI colors when set to any non-empty value | Unset (colors on) |
 | `COLUMNS` | Terminal width used when truncating rows | Detected TTY width |

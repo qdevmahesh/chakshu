@@ -10,6 +10,7 @@ Chakshu provides a single-binary command-line interface (`chakshu`) for running 
 | :--- | :--- | :--- |
 | `CHAKSHU_DB` | Override the SQLite database file path | `~/.chakshu/chakshu.db` |
 | `CHAKSHU_SNAPSHOT_DIR` | Override the directory for content-addressed pre-execution file snapshots | `~/.chakshu/snapshots` |
+| `CHAKSHU_WORKSPACE_ROOTS` | Path-list-separated workspace directories scanned for project-local transcripts (e.g., `.aider.chat.history.md`) | Current working directory |
 | `CHAKSHU_UI_TOKEN` | Bearer token required for `/api/*` requests when `--auth-token` is not passed | Unset (auto-generated on non-loopback `--host`) |
 | `NO_COLOR` | Disable ANSI color codes in terminal output | Unset (colors enabled) |
 | `COLUMNS` | Override detected terminal width for row truncation | Auto-detected TTY width |
@@ -50,7 +51,7 @@ chakshu start --no-network
 Handles `SIGINT` and `SIGTERM` gracefully, shutting down the HTTP server and waiting for in-flight SQLite writes to finish before exiting.
 
 #### `chakshu daemon [--network]`
-Starts the foreground/background transcript watcher daemon. Acquires a single-instance PID lock (`~/.chakshu/`), backfills tracked approvals, and polls all registered agent transcript directories (`Codex`, `Claude Code`, `Gemini CLI / Antigravity`, `Cursor IDE`) every 1 second using transactional byte-offset checkpointing. Also evaluates incoming tool calls against `internal/policy`, chains violations into `security_events`, and runs runaway-loop/token-burn guardrails.
+Starts the foreground/background transcript watcher daemon. Acquires a single-instance PID lock (`~/.chakshu/`), backfills tracked approvals, and polls all registered agent transcript directories (19 CLI harnesses across JSONL, SQLite, JSON, and Markdown formats) every 1 second using transactional byte-offset/version checkpointing. Also evaluates incoming tool calls against `internal/policy`, chains violations into `security_events`, and runs runaway-loop/token-burn guardrails.
 
 | Flag | Description | Default |
 | :--- | :--- | :--- |
@@ -333,7 +334,7 @@ Retroactively ingests a single transcript file or an entire directory of histori
 
 | Flag | Description | Default |
 | :--- | :--- | :--- |
-| `--agent NAME` | Restrict ingestion to a specific agent adapter (`codex`, `claude-code`, `gemini`, `cursor`, or `generic`) | Auto-detect all adapters (with generic fallback) |
+| `--agent NAME` | Restrict ingestion to a specific agent adapter (e.g., `codex`, `claude-code`, `gemini`, `cursor`, `copilot`, `kiro`, `vibe`, `auggie`, `gitlab-duo`, `warp`, `opencode`, `aider`, `goose`, `cline`, `kilocode`, `openhands`, `pi`, `crush`, `continue`, or `generic`) | Auto-detect all adapters (with generic fallback) |
 | `--show` | Print complete chronological session details after importing | `false` |
 | `--full` | Include full untruncated inputs and outputs when `--show` is set | `false` |
 

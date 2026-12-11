@@ -29,10 +29,24 @@ var ModelContextLimits = map[string]int{
 	"o3-mini":     200000,
 	"codex":       128000,
 
-	// Cursor / Aider / Windsurf defaults
-	"cursor":   200000,
-	"windsurf": 200000,
-	"aider":    128000,
+	// Multi-harness defaults
+	"cursor":     200000,
+	"windsurf":   200000,
+	"aider":      128000,
+	"copilot":    128000,
+	"kiro":       200000,
+	"vibe":       128000,
+	"auggie":     200000,
+	"gitlab-duo": 200000,
+	"warp":       200000,
+	"opencode":   200000,
+	"goose":      200000,
+	"cline":      200000,
+	"kilocode":   200000,
+	"openhands":  128000,
+	"pi":         200000,
+	"crush":      200000,
+	"continue":   200000,
 
 	// Default fallback
 	"default": 128000,

@@ -17,7 +17,7 @@
   <a href="https://m8ven.ai/mcp/qdevmahesh/chakshu?s=readme"><img src="https://m8ven.ai/badge/mcp/qdevmahesh/chakshu" alt="M8ven Score" /></a>
 </p>
 
-Chakshu is a local-first, single-binary observability, tracing, and security monitoring platform for AI coding agents (**Codex**, **Claude Code**, **Gemini CLI / Antigravity**, **Cursor IDE**). It passively reads local agent transcripts and OS process state to trace tool calls, MCP servers, token costs, memory usage, network activity, human approvals, and security risks—without acting as a proxy.
+Chakshu is a local-first, single-binary observability, tracing, and security monitoring platform for AI coding agents (**Claude Code**, **Codex**, **Gemini CLI / Antigravity**, **Cursor IDE & CLI**, **GitHub Copilot CLI**, **Kiro CLI**, **Mistral Vibe**, **Auggie**, **GitLab Duo**, **Warp**, **OpenCode**, **Aider**, **Goose**, **Cline**, **Kilo Code**, **OpenHands**, **Pi**, **Crush**, **Continue**, and **Herdr**). It passively reads local agent transcripts and OS process state to trace tool calls, MCP servers, token costs, memory usage, network activity, human approvals, and security risks—without acting as a proxy.
 
 > **Zero config per agent. Zero CGO. 100% local SQLite (`~/.chakshu/chakshu.db`).**
 
@@ -183,7 +183,23 @@ See the [CLI Reference](docs/reference/CLI_REFERENCE.md) for all commands and fl
 | **Codex** | `~/.codex/sessions/**/rollout-*.jsonl` | Tool calls, skill reads, user prompts, agent chat | Supported |
 | **Claude Code** | `~/.claude/projects/*/*.jsonl` | Assistant tool blocks, token usage, chat turns | Supported |
 | **Gemini CLI / Antigravity** | `~/.gemini/antigravity-cli/brain/**/*.jsonl`, `~/.gemini/sessions/**/*.jsonl` | Planner tool calls, step outputs, turn token attribution | Supported |
-| **Cursor IDE** | `~/.cursor/{projects,chats,sessions}/**/*.jsonl` | Agent/composer tool calls, subagent transcripts, token usage | Supported |
+| **Cursor IDE & CLI** | `~/.cursor/projects/**/*.jsonl`, `~/.cursor/chats/*/*/store.db`, `$XDG_CONFIG_HOME/cursor/chats/*/*/store.db` | Agent/composer tool calls, SQLite/protobuf `store.db` sessions, subagent transcripts, token usage | Supported |
+| **GitHub Copilot CLI** | `~/.copilot/session-state/**/events.jsonl` | User/assistant messages, tool execution start/complete events | Supported |
+| **AWS Kiro CLI** | `~/.kiro/sessions/cli/*.jsonl`, `kiro-cli/data.sqlite3` | CLI JSONL sessions and classic SQLite conversation history | Supported |
+| **Mistral Vibe CLI** | `~/.vibe/logs/session(s)/*.jsonl`, `$VIBE_HOME/logs/session/*.jsonl` | Chat turns, tool calls, tool results | Supported |
+| **Augment Code CLI (Auggie)** | `~/.augment/*.jsonl` | Audit and exported JSONL session transcripts | Supported |
+| **GitLab Duo CLI** | `~/.gitlab/duo/*.json` (`/export` bundles) | Exported session bundles and `glab duo` process tracking | Supported |
+| **Warp Agent** | `warp.sqlite` (`dev.warp.Warp-Stable` / `warp-terminal`) | `agent_conversations` SQLite turns and tool calls | Supported |
+| **OpenCode** | `~/.local/share/opencode/opencode.db` | SQLite `session`, `message`, and `part` tool invocations | Supported |
+| **Aider** | `.aider.chat.history.md` (CWD / `CHAKSHU_WORKSPACE_ROOTS`) | Markdown session markers, prompts, edits, and responses | Supported |
+| **Goose** | `~/.local/share/goose/sessions/sessions.db`, `*.jsonl` | SQLite sessions/messages and legacy JSONL transcripts | Supported |
+| **Cline CLI** | `~/.cline/data/sessions/*/*.messages.json`, `tasks/*/api_conversation_history.json` | CLI session messages and task conversation history | Supported |
+| **Kilo Code CLI** | `~/.local/share/kilo/kilo.db`, `~/.kilocode/cli/global/tasks/*/api_conversation_history.json` | SQLite `session`/`message`/`part` and legacy task JSON | Supported |
+| **OpenHands** | `~/.openhands/conversations/*/base_state.json` + `events/event-*.json` | Conversation state and ordered action/observation events | Supported |
+| **Pi** | `~/.pi/agent/sessions/**/*.jsonl` | Tree-structured JSONL sessions, tool calls, and results | Supported |
+| **Crush (Charm)** | `~/.local/share/crush/*.db` | SQLite sessions and message parts | Supported |
+| **Continue CLI (`cn`)** | `~/.continue/sessions/*.json` | `HistoryManager` JSON sessions and tool calls | Supported |
+| **Herdr** | `~/.config/herdr/session.json`, `herdr` / `herdr-server` processes | Hosted agent pane states (`idle`, `working`, `blocked`, `done`) & `ps` tracking | Supported |
 
 ---
 

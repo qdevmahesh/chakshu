@@ -11,12 +11,11 @@ interface ImportTranscriptModalProps {
   onImported: (result: ImportResult) => void;
 }
 
+import { SUPPORTED_HARNESSES } from '../lib/agents';
+
 const HARNESS_OPTIONS = [
   { value: '', label: 'Auto-detect (Recommended)' },
-  { value: 'claude-code', label: 'Claude Code' },
-  { value: 'codex', label: 'Codex' },
-  { value: 'gemini', label: 'Gemini / Antigravity' },
-  { value: 'cursor', label: 'Cursor' },
+  ...SUPPORTED_HARNESSES,
   { value: 'generic', label: 'Generic JSON / JSONL' },
 ];
 

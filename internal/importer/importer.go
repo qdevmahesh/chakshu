@@ -45,11 +45,18 @@ func ImportPath(st *store.Store, root string, targetAgent string) (ImportStats, 
 	seenAgents := map[string]bool{}
 
 	importFile := func(path string) error {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		var fileStats ImportStats
+		var err error
+		if handled, containerStats, cerr := tryImportContainer(st, path, targetAgent); handled {
+			fileStats, err = containerStats, cerr
+		} else {
+			var data []byte
+			data, err = os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			fileStats, err = importRecords(st, path, data, targetAgent)
 		}
-		fileStats, err := importRecords(st, path, data, targetAgent)
 		if err != nil {
 			return err
 		}
@@ -96,6 +103,34 @@ func ImportBytes(st *store.Store, filename string, data []byte, targetAgent stri
 	return importRecords(st, filename, data, targetAgent)
 }
 
+func tryImportContainer(st *store.Store, path string, targetAgent string) (bool, ImportStats, error) {
+	var stats ImportStats
+	for _, ad := range adapter.All() {
+		if targetAgent != "" && !strings.EqualFold(ad.Name(), targetAgent) {
+			continue
+		}
+		reader, ok := ad.(adapter.FileTranscriptReader)
+		if !ok || !reader.HandlesFile(path) {
+			continue
+		}
+		if targetAgent == "" && !ad.Match(path) {
+			continue
+		}
+		lines, sessionID, version, err := reader.ExtractTranscriptLines(path)
+		if err != nil {
+			stats.FilesSkipped++
+			return true, stats, err
+		}
+		if len(lines) == 0 {
+			stats.FilesSkipped++
+			return true, stats, nil
+		}
+		res, err := importAdapterLines(st, ad, path, sessionID, lines, version)
+		return true, res, err
+	}
+	return false, stats, nil
+}
+
 func importRecords(st *store.Store, sourcePath string, data []byte, targetAgent string) (ImportStats, error) {
 	var stats ImportStats
 
@@ -121,6 +156,12 @@ func importRecords(st *store.Store, sourcePath string, data []byte, targetAgent 
 	if sessionID == "" {
 		sessionID = fallbackSessionID(sourcePath, lines[0])
 	}
+
+	return importAdapterLines(st, matchedAdapter, sourcePath, sessionID, lines, int64(len(data)))
+}
+
+func importAdapterLines(st *store.Store, matchedAdapter adapter.Adapter, sourcePath, sessionID string, lines [][]byte, offset int64) (ImportStats, error) {
+	var stats ImportStats
 
 	var existingApprovals []event.ApprovalEvent
 	var existingCalls []event.ToolCall
@@ -163,7 +204,6 @@ func importRecords(st *store.Store, sourcePath string, data []byte, targetAgent 
 		return stats, nil
 	}
 
-	offset := int64(len(data))
 	if err := st.CommitWithApprovals(sourcePath, calls, approvals, offset); err != nil {
 		return stats, err
 	}

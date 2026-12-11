@@ -75,15 +75,38 @@ func BackfillTrackedApprovals(st *store.Store) int {
 }
 
 func backfillApprovalsFile(st *store.Store, ad adapter.Adapter, path string) (int, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return 0, err
-	}
-	defer f.Close()
-
 	var fallbackSessionID string
 	if idSource, ok := ad.(interface{ SessionID(string) string }); ok {
 		fallbackSessionID = idSource.SessionID(path)
+	}
+
+	var lines [][]byte
+	if reader, ok := ad.(adapter.FileTranscriptReader); ok && reader.HandlesFile(path) {
+		extracted, sid, _, err := reader.ExtractTranscriptLines(path)
+		if err != nil {
+			return 0, err
+		}
+		if sid != "" {
+			fallbackSessionID = sid
+		}
+		lines = extracted
+	} else {
+		f, err := os.Open(path)
+		if err != nil {
+			return 0, err
+		}
+		defer f.Close()
+
+		r := bufio.NewReader(f)
+		for {
+			line, err := r.ReadBytes('\n')
+			if len(line) > 0 {
+				lines = append(lines, bytes.TrimSpace(line))
+			}
+			if err != nil {
+				break
+			}
+		}
 	}
 
 	var existingApprovals []event.ApprovalEvent
@@ -99,17 +122,12 @@ func backfillApprovalsFile(st *store.Store, ad adapter.Adapter, path string) (in
 		SourcePath: path,
 	}
 
-	r := bufio.NewReader(f)
-	for {
-		line, err := r.ReadBytes('\n')
-		if len(line) > 0 {
-			trimmed := bytes.TrimSpace(line)
-			for _, sig := range approval.ExtractLine(ad.Name(), trimmed, extractCtx) {
-				correlator.Process(sig)
-			}
+	for _, trimmed := range lines {
+		if len(trimmed) == 0 {
+			continue
 		}
-		if err != nil {
-			break
+		for _, sig := range approval.ExtractLine(ad.Name(), trimmed, extractCtx) {
+			correlator.Process(sig)
 		}
 	}
 	approvals := correlator.Finalize()
@@ -141,6 +159,30 @@ func ingest(st *store.Store, ad adapter.Adapter, path string) error {
 	if err != nil {
 		return err
 	}
+
+	var fallbackSessionID string
+	if idSource, ok := ad.(interface{ SessionID(string) string }); ok {
+		fallbackSessionID = idSource.SessionID(path)
+	}
+
+	if reader, ok := ad.(adapter.FileTranscriptReader); ok && reader.HandlesFile(path) {
+		ver, err := reader.TranscriptVersion(path)
+		if err != nil {
+			return err
+		}
+		if ver != 0 && ver == off {
+			return nil
+		}
+		lines, sid, newVer, err := reader.ExtractTranscriptLines(path)
+		if err != nil {
+			return err
+		}
+		if sid != "" {
+			fallbackSessionID = sid
+		}
+		return ingestLines(st, ad, path, fallbackSessionID, lines, newVer)
+	}
+
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -161,11 +203,20 @@ func ingest(st *store.Store, ad adapter.Adapter, path string) error {
 		return err
 	}
 
-	var fallbackSessionID string
-	if idSource, ok := ad.(interface{ SessionID(string) string }); ok {
-		fallbackSessionID = idSource.SessionID(path)
+	var lines [][]byte
+	r := bufio.NewReader(f)
+	for {
+		line, err := r.ReadBytes('\n')
+		if err != nil {
+			break // EOF: a trailing partial line is left for the next pass
+		}
+		off += int64(len(line))
+		lines = append(lines, bytes.TrimSpace(line))
 	}
+	return ingestLines(st, ad, path, fallbackSessionID, lines, off)
+}
 
+func ingestLines(st *store.Store, ad adapter.Adapter, path, fallbackSessionID string, lines [][]byte, newOff int64) error {
 	var existingApprovals []event.ApprovalEvent
 	var existingCalls []event.ToolCall
 	if fallbackSessionID != "" {
@@ -180,14 +231,10 @@ func ingest(st *store.Store, ad adapter.Adapter, path string) error {
 	}
 
 	var calls []event.ToolCall
-	r := bufio.NewReader(f)
-	for {
-		line, err := r.ReadBytes('\n')
-		if err != nil {
-			break // EOF: a trailing partial line is left for the next pass
+	for _, trimmed := range lines {
+		if len(trimmed) == 0 {
+			continue
 		}
-		off += int64(len(line))
-		trimmed := bytes.TrimSpace(line)
 		for _, c := range ad.Parse(trimmed) {
 			c.Source = path
 			if c.SessionID == "" || strings.Contains(filepath.ToSlash(path), "/subagents/") {
@@ -205,7 +252,7 @@ func ingest(st *store.Store, ad adapter.Adapter, path string) error {
 		}
 	}
 	approvals := correlator.Finalize()
-	if err := st.CommitWithApprovals(path, calls, approvals, off); err != nil {
+	if err := st.CommitWithApprovals(path, calls, approvals, newOff); err != nil {
 		return err
 	}
 	if len(calls) > 0 {
