@@ -100,3 +100,12 @@ Exposed MCP tools (with `readOnlyHint`, `destructiveHint`, `idempotentHint`, and
 - `get_file_context` — Retrieve recent tool calls and decisions touching a specific file path
 - `search_sessions` — Full-text search across recorded sessions
 - `record_constraint` — Persist a new project constraint into `session_memories`
+- `search_context` — Search context & code intelligence graph nodes by query and node kind
+- `get_context_graph` — Traverse a node's neighborhood in the context & code intelligence graph
+- `get_code_dependencies` — Inspect incoming and outgoing code dependencies for a file or symbol
+- `get_file_impact` — Run downstream impact analysis for a target file or symbol
+- `get_related_decisions` — Find decisions linked to a file, symbol, or topic in the graph
+- `get_agent_activity` — Summarize recent cross-agent file and symbol activity
+- `get_knowledge_gaps` — List detected workspace knowledge and instruction gaps
+- `get_project_instructions` — Retrieve indexed project instruction and rule nodes
+- `get_historical_sessions` — Query historical session nodes and context links

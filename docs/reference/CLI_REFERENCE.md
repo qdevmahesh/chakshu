@@ -200,7 +200,7 @@ chakshu decisions --pin <memory-id>
 ```
 
 #### `chakshu mcp-memory`
-Runs a local, zero-dependency stdio JSON-RPC 2.0 MCP server (`chakshu-memory`) exposing `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint` to Claude Code, Cursor, Codex, and Gemini.
+Runs a local, zero-dependency stdio JSON-RPC 2.0 MCP server (`chakshu-memory`) exposing memory tools (`search_decisions`, `get_file_context`, `search_sessions`, `record_constraint`) and context/code intelligence graph tools (`search_context`, `get_context_graph`, `get_code_dependencies`, `get_file_impact`, `get_related_decisions`, `get_agent_activity`, `get_knowledge_gaps`, `get_project_instructions`, `get_historical_sessions`) to Claude Code, Cursor, Codex, and Gemini.
 
 ```bash
 chakshu mcp-memory
