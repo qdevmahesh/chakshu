@@ -877,3 +877,61 @@ export async function importTranscriptPath(path: string, agent?: string): Promis
   }
   return res.json();
 }
+
+export async function fetchIntelGraph(params?: {
+  root_id?: string;
+  session_id?: string;
+  depth?: number;
+  limit?: number;
+  q?: string;
+  kinds?: string[];
+  relations?: string[];
+  deterministic_only?: boolean;
+}): Promise<import('./types').IntelGraphResponse> {
+  const qs = new URLSearchParams();
+  if (params?.root_id) qs.set('root_id', params.root_id);
+  if (params?.session_id) qs.set('session_id', params.session_id);
+  if (params?.depth) qs.set('depth', String(params.depth));
+  if (params?.limit) qs.set('limit', String(params.limit));
+  if (params?.q) qs.set('q', params.q);
+  if (params?.kinds && params.kinds.length > 0) qs.set('kinds', params.kinds.join(','));
+  if (params?.relations && params.relations.length > 0) qs.set('relations', params.relations.join(','));
+  if (params?.deterministic_only) qs.set('deterministic_only', '1');
+  const res = await apiFetch(`/api/intel/graph?${qs.toString()}`);
+  if (!res.ok) throw new Error('Failed to fetch context graph');
+  return res.json();
+}
+
+export async function triggerIntelIndex(): Promise<{ index: Record<string, unknown>; stats: import('./types').IntelGraphStats }> {
+  const res = await apiFetch('/api/intel/index', { method: 'POST' });
+  if (!res.ok) throw new Error('Failed to index workspace');
+  return res.json();
+}
+
+export async function fetchIntelNode(id: string): Promise<{
+  node: import('./types').IntelGraphNode;
+  edges: import('./types').IntelGraphEdge[];
+  neighborhood: import('./types').IntelSubGraph;
+}> {
+  const res = await apiFetch(`/api/intel/node?id=${encodeURIComponent(id)}`);
+  if (!res.ok) throw new Error('Failed to fetch graph node');
+  return res.json();
+}
+
+export async function fetchIntelImpact(target: string, depth = 3): Promise<import('./types').IntelImpactReport> {
+  const res = await apiFetch(`/api/intel/impact?target=${encodeURIComponent(target)}&depth=${depth}`);
+  if (!res.ok) throw new Error('Failed to analyze impact');
+  return res.json();
+}
+
+export async function fetchIntelKnowledge(): Promise<import('./types').IntelKnowledgeOverview> {
+  const res = await apiFetch('/api/intel/knowledge');
+  if (!res.ok) throw new Error('Failed to load knowledge overview');
+  return res.json();
+}
+
+export async function fetchIntelActivity(windowMinutes = 15): Promise<import('./types').IntelActivityReport> {
+  const res = await apiFetch(`/api/intel/activity?window_minutes=${windowMinutes}`);
+  if (!res.ok) throw new Error('Failed to load agent activity');
+  return res.json();
+}

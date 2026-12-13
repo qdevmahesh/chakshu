@@ -56,7 +56,7 @@ Browse all recorded agent sessions with auto-generated titles from user prompts,
 
 ![Chakshu Workspace & Session Cockpit](../../assets/screenshots/workspace.png)
 
-Selecting a session opens the **Session Cockpit** with 7 deep-dive subtabs:
+Selecting a session opens the **Session Cockpit** with 8 deep-dive subtabs:
 
 | Subtab | Hash Route | What It Shows |
 | :--- | :--- | :--- |
@@ -67,6 +67,7 @@ Selecting a session opens the **Session Cockpit** with 7 deep-dive subtabs:
 | **Security & Secrets** | `#/sessions/:id/security` | Security findings, risk severities, and redacted secret variable accesses within the session. |
 | **Context & Memory** | `#/sessions/:id/memory` | 3-tier memory analytics: working context saturation gauge, turns-to-exhaustion forecast, growth curve, bloat hotspots, persistent rule token tax, Decision & Constraint Ledger (Pin/Verify/Dismiss), and OS process RAM. |
 | **Human Approvals** | `#/sessions/:id/approvals` | Session-level timeline of permission requests, human decisions, approval latency, independent risk classification, and post-decision execution outcomes. |
+| **Context Graph** | `#/sessions/:id/graph` | Interactive session-scoped neighborhood graph (`SessionContextGraph`) linking the session to touched files, code symbols, decisions, and related entities. |
 
 ### 2. Tool Calls (`#/calls`)
 Global, filterable table of all tool calls across sessions and agents. Clicking any row opens the **Call Detail Modal** (`CallModal`) with full arguments, outputs, model attribution, and timing.
@@ -76,7 +77,17 @@ Global, filterable table of all tool calls across sessions and agents. Clicking 
 ### 3. Global Memory (`#/memory`)
 Cross-session memory cockpit (`GlobalMemoryView`) aggregating the **Decision & Constraint Ledger** (`session_memories`, stale/superseded/contradicted reconciliation, Pin/Verify/Dismiss controls), persistent rule bank inventory, and token tax analytics.
 
-### 4. Skill Intelligence (`#/skills/:tab`)
+### 4. Context & Code Intelligence (`#/intel/:tab`)
+Interactive workspace intelligence cockpit (`IntelView`) combining code structure, persistent knowledge, cross-agent activity, and impact analysis across 6 subtabs:
+
+- `#/intel/neurons` — Interactive **Neurons** context & code graph (`NeuronsGraph`) with node/edge filtering and neighborhood traversal
+- `#/intel/code` — Code Graph view for Go and TypeScript files, symbols, and dependency edges
+- `#/intel/knowledge` — Workspace knowledge overview, instruction artifacts, and coverage gaps (`KnowledgePanel`)
+- `#/intel/activity` — Recent cross-agent file/symbol activity and overlap analysis (`AgentActivityPanel`)
+- `#/intel/impact` — Downstream impact analysis for a target file or symbol (`ImpactAnalysisPanel`)
+- `#/intel/history` — Historical session context and graph timeline
+
+### 5. Skill Intelligence (`#/skills/:tab`)
 Dedicated workspace for skill revision tracking, repeatable benchmarks, and execution evaluation (see [Skill Intelligence & Benchmarking](../reference/SKILL_INTELLIGENCE.md)). Supports 7 subtabs:
 
 - `#/skills/overview` — Global skill intelligence KPIs and recent activity
@@ -142,6 +153,14 @@ The embedded HTTP server (`internal/ui/`) exposes the following JSON endpoints l
 - `GET /api/skills/{skillId}`, `/versions`, `/executions`
 - `GET/POST /api/benchmarks/templates`, `/suites`, `/suites/import`, `/suites/{suiteId}`, `/suites/{suiteId}/export`, `/suites/{suiteId}/runs`, `/suites/{suiteId}/scenarios`, `/scenarios/{scenarioId}`
 - `GET/POST /api/evaluation/executions`, `/auto-evaluate`, `/profiles`, `/rules`, `/runs`, `/runs/{runId}/feedback`, `/runs/{runId}/export`, `/compare`, `/regressions`, `/judge/config`, `/judge/test`
+
+### Context & Code Intelligence Graph
+- `GET /api/intel/graph` — Query or traverse the context & code intelligence graph (`root_id`, `session_id`, `depth`, `q`, `kinds`, `relations`, `agent`, `deterministic_only`, `limit`, `offset`)
+- `POST /api/intel/index` — Trigger workspace code indexing and backfill recent tool calls & knowledge into the graph
+- `GET /api/intel/node` — Retrieve a graph node, its edges, and 1-hop neighborhood (`id`)
+- `GET /api/intel/impact` — Run downstream impact analysis for a target file or symbol (`target`, `depth`)
+- `GET /api/intel/knowledge` — Retrieve workspace knowledge overview, instructions, and coverage gaps
+- `GET /api/intel/activity` — Analyze recent cross-agent file and symbol activity (`window_minutes`)
 
 ---
 

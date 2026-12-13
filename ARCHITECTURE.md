@@ -72,7 +72,7 @@ flowchart TD
 
 ### 3. Store (`internal/store`)
 - Implemented with pure Go SQLite (`modernc.org/sqlite`), eliminating CGO dependencies and enabling seamless cross-compilation.
-- Stores normalized `ToolCall`, `tool_calls_fts` (`FTS5` full-text search), `ApprovalEvent`, `SecurityEvent`, `Incident`, `MCPServerRecord`, `SkillRecord`, `PluginRecord`, `network_connections`, `network_baselines`, `session_memories`, `memory_edges`, `file_snapshots`, `skill_versions`, `evaluation_*` tables, and `offsets`.
+- Stores normalized `ToolCall`, `tool_calls_fts` (`FTS5` full-text search), `ApprovalEvent`, `SecurityEvent`, `Incident`, `MCPServerRecord`, `SkillRecord`, `PluginRecord`, `network_connections`, `network_baselines`, `session_memories`, `memory_edges`, `graph_nodes`, `graph_edges`, `graph_index_state`, `file_snapshots`, `skill_versions`, `evaluation_*` tables, and `offsets`.
 - Automatically executes migrations on startup to ensure backwards and forwards schema compatibility.
 
 ### 4. Security & Audit Engine (`internal/audit`)
@@ -90,9 +90,9 @@ flowchart TD
 
 ### 6. Embedded Web UI (`internal/ui` & `web/`)
 - Modern Next.js 16 (React 19 + TypeScript) dashboard statically compiled and embedded into the Go binary using `embed.FS`.
-- Communicates with local REST endpoints (`/api/calls`, `/api/search`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/import`, `/api/sessions/{sessionId}/approvals`, `/api/approvals`, `/api/approvals/{approvalId}`, `/api/analytics/approvals*`, `/api/audit`, `/api/security/events`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/plugins/detail`, `/api/incidents`, `/api/processes`, `/api/network`, `/api/kill`, `/api/memory`, `/api/memory/decisions*`, `/api/memory/graph`, `/api/snapshots`, `/api/snapshots/diff`, `/api/rollback`, `/api/skill-intel/*`, `/api/benchmarks/*`, `/api/evaluation/*`, `/api/stream`, `/api/notices`, `/api/meta`, `/api/refresh`).
-- Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/memory`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`) ensuring robust page refreshes on static servers, plus `Cmd+K` / `Ctrl+K` Global Search (`GlobalSearchModal`).
-- Features deep-dive session subtabs: Timeline (All), Execution Trace, Performance & Tokens, Touched Files & Safety (with one-click snapshot rollback), Security & Secrets, Context & Memory Analytics, and Human Approvals.
+- Communicates with local REST endpoints (`/api/calls`, `/api/search`, `/api/stats`, `/api/sessions`, `/api/session`, `/api/import`, `/api/sessions/{sessionId}/approvals`, `/api/approvals`, `/api/approvals/{approvalId}`, `/api/analytics/approvals*`, `/api/audit`, `/api/security/events`, `/api/mcp`, `/api/skills`, `/api/plugins`, `/api/plugins/detail`, `/api/incidents`, `/api/processes`, `/api/network`, `/api/kill`, `/api/memory`, `/api/memory/decisions*`, `/api/memory/graph`, `/api/intel/*`, `/api/snapshots`, `/api/snapshots/diff`, `/api/rollback`, `/api/skill-intel/*`, `/api/benchmarks/*`, `/api/evaluation/*`, `/api/stream`, `/api/notices`, `/api/meta`, `/api/refresh`).
+- Client-side hash routing (`#/sessions/:id/:subtab`, `#/calls`, `#/memory`, `#/intel/:tab`, `#/skills/:tab`, `#/approvals`, `#/audit`, `#/plugins`) ensuring robust page refreshes on static servers, plus `Cmd+K` / `Ctrl+K` Global Search (`GlobalSearchModal`).
+- Features deep-dive session subtabs: Timeline (All), Execution Trace, Performance & Tokens, Touched Files & Safety (with one-click snapshot rollback), Security & Secrets, Context & Memory Analytics, Human Approvals, and Context Graph.
 - Automatic polling suspension when browser tab is inactive (Pause-on-Blur).
 
 ### 7. Plugin Engine & Discovery Catalog (`internal/plugin`)
@@ -134,11 +134,16 @@ flowchart TD
 - Supports listing and restoring captured snapshots via `chakshu rollback [--list] [<call-id>]` or one-click rollback in the Session `Files` Web UI (`/api/snapshots`, `/api/rollback`).
 
 ### 12. Local MCP Memory Server (`internal/mcpserver`)
-- Zero-dependency stdio JSON-RPC 2.0 server (`chakshu mcp-memory`) exposing Chakshu's SQLite store to Claude Code, Cursor, Codex, and Gemini.
-- Exposes four tools: `search_decisions`, `get_file_context`, `search_sessions`, and `record_constraint`.
+- Zero-dependency stdio JSON-RPC 2.0 server (`chakshu mcp-memory`) exposing Chakshu's SQLite store and context graph to Claude Code, Cursor, Codex, and Gemini.
+- Exposes memory tools (`search_decisions`, `get_file_context`, `search_sessions`, `record_constraint`) and context/code intelligence graph tools (`search_context`, `get_context_graph`, `get_code_dependencies`, `get_file_impact`, `get_related_decisions`, `get_agent_activity`, `get_knowledge_gaps`, `get_project_instructions`, `get_historical_sessions`).
 
 ### 13. Agent-Only Network Attribution (`internal/network`)
 - Passively inspects OS socket connections owned by running AI agent and child/MCP processes, classifies destination providers, tracks baselines, and flags upload-spike anomalies (`chakshu network`, `/api/network`).
+
+### 14. Context & Code Intelligence Graph (`internal/intel`, `internal/ingest`)
+- Indexes local Go and TypeScript source files (`parser_go.go`, `parser_ts.go`, `indexer.go`) into `graph_nodes` and `graph_edges` with incremental state tracking (`graph_index_state`).
+- Synchronizes observed tool calls (`graph_sync.go`) and workspace knowledge artifacts (`knowledge_sync.go`, `knowledge.go`) into the unified graph.
+- Provides downstream impact analysis (`impact.go`), cross-agent activity overlap detection (`activity.go`), and neighborhood traversal exposed via `/api/intel/*` and `internal/mcpserver`.
 
 ---
 

@@ -72,6 +72,11 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 
+	if _, err := db.Exec(ddlGraphSchema); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
 	if err := migrateLegacySchema(db); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -88,6 +93,11 @@ func Open(path string) (*Store, error) {
 	}
 
 	if _, err := db.Exec(ddlNetworkIndices); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
+	if _, err := db.Exec(ddlGraphIndices); err != nil {
 		_ = db.Close()
 		return nil, err
 	}

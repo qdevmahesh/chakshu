@@ -18,6 +18,7 @@ import {
   UserCheck,
   Award,
   Brain,
+  Network,
   Search,
   Upload,
 } from 'lucide-react';
@@ -108,6 +109,13 @@ export const Header: React.FC<HeaderProps> = ({
             title="Explore: Global agent memory hierarchy & Neural Mind Map"
           >
             <Brain size={14} /> Memory
+          </button>
+          <button
+            className={`nav-tab-btn ${currentView === 'intel' ? 'active' : ''}`}
+            onClick={() => onNavigate('intel')}
+            title="Explore: Unified Context Graph, Neurons, Code Graph, Knowledge & Impact"
+          >
+            <Network size={14} /> Intelligence
           </button>
           <button
             className={`nav-tab-btn ${currentView === 'skills' ? 'active' : ''}`}
