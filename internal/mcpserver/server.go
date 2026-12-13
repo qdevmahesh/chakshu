@@ -234,6 +234,115 @@ func (s *Server) toolDefinitions() []toolDefinition {
 				OpenWorldHint:   false,
 			},
 		},
+		{
+			Name:        "search_context",
+			Description: "Hybrid search across context graph entities (code, agents, decisions) and FTS5 session logs.",
+			InputSchema: map[string]any{
+				"type":     "object",
+				"required": []string{"query"},
+				"properties": map[string]any{
+					"query":      map[string]any{"type": "string"},
+					"node_kinds": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+					"limit":      map[string]any{"type": "integer"},
+				},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
+		{
+			Name:        "get_context_graph",
+			Description: "Retrieve a bounded neighborhood subgraph around a node ID or file path without loading the full graph.",
+			InputSchema: map[string]any{
+				"type":     "object",
+				"required": []string{"target"},
+				"properties": map[string]any{
+					"target":             map[string]any{"type": "string", "description": "Node ID or file path"},
+					"max_depth":          map[string]any{"type": "integer", "description": "Traversal hops (1-4, default 2)"},
+					"max_nodes":          map[string]any{"type": "integer", "description": "Max nodes to return (default 60)"},
+					"deterministic_only": map[string]any{"type": "boolean"},
+				},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
+		{
+			Name:        "get_code_dependencies",
+			Description: "Inspect deterministic imports, callers, callees, and circular dependencies for a file or symbol.",
+			InputSchema: map[string]any{
+				"type":     "object",
+				"required": []string{"target"},
+				"properties": map[string]any{
+					"target": map[string]any{"type": "string"},
+				},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
+		{
+			Name:        "get_file_impact",
+			Description: "Analyze direct/transitive dependents, related tests, decisions, constraints, and modifying sessions for a file or symbol.",
+			InputSchema: map[string]any{
+				"type":     "object",
+				"required": []string{"target"},
+				"properties": map[string]any{
+					"target":    map[string]any{"type": "string"},
+					"max_depth": map[string]any{"type": "integer"},
+				},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
+		{
+			Name:        "get_related_decisions",
+			Description: "Retrieve architectural decisions and constraints linked to a file or symbol via the context graph.",
+			InputSchema: map[string]any{
+				"type":     "object",
+				"required": []string{"target"},
+				"properties": map[string]any{
+					"target": map[string]any{"type": "string"},
+					"limit":  map[string]any{"type": "integer"},
+				},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
+		{
+			Name:        "get_agent_activity",
+			Description: "Inspect active and recent agent sessions, accessed/modified files, and potential modification conflicts.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"window_minutes": map[string]any{"type": "integer", "description": "Active window in minutes (default 15)"},
+				},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
+		{
+			Name:        "get_knowledge_gaps",
+			Description: "Identify files with high agent activity lacking linked decisions/instructions, plus stale or conflicting decisions.",
+			InputSchema: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
+		{
+			Name:        "get_project_instructions",
+			Description: "List discovered project instruction files (AGENTS.md, CLAUDE.md, rules) from the context graph.",
+			InputSchema: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
+		{
+			Name:        "get_historical_sessions",
+			Description: "Retrieve historical agent sessions linked to a file path, symbol, or agent.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"file_path": map[string]any{"type": "string"},
+					"agent":     map[string]any{"type": "string"},
+					"limit":     map[string]any{"type": "integer"},
+				},
+			},
+			Annotations: toolAnnotations{ReadOnlyHint: true, IdempotentHint: true},
+		},
 	}
 }
 
@@ -367,6 +476,11 @@ func (s *Server) callTool(name string, args map[string]any) (any, bool) {
 			return map[string]string{"error": err.Error()}, true
 		}
 		return map[string]any{"status": "recorded", "memory": rec}, false
+
+	case "search_context", "get_context_graph", "get_code_dependencies", "get_file_impact",
+		"get_related_decisions", "get_agent_activity", "get_knowledge_gaps",
+		"get_project_instructions", "get_historical_sessions":
+		return s.callGraphTool(name, args)
 
 	default:
 		return map[string]string{"error": fmt.Sprintf("unknown tool: %s", name)}, true

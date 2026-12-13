@@ -123,6 +123,18 @@ func TestMCPToolAnnotations(t *testing.T) {
 			"openWorldHint":   false,
 		},
 	}
+	for _, graphTool := range []string{
+		"search_context", "get_context_graph", "get_code_dependencies",
+		"get_file_impact", "get_related_decisions", "get_agent_activity",
+		"get_knowledge_gaps", "get_project_instructions", "get_historical_sessions",
+	} {
+		expected[graphTool] = map[string]bool{
+			"readOnlyHint":    true,
+			"destructiveHint": false,
+			"idempotentHint":  true,
+			"openWorldHint":   false,
+		}
+	}
 
 	if len(resp.Result.Tools) != len(expected) {
 		t.Fatalf("expected %d tools, got %d", len(expected), len(resp.Result.Tools))

@@ -7,6 +7,7 @@ import { TraceList } from './TraceList';
 import { SessionTimeline } from './SessionTimeline';
 import { MemoryDetailView } from './MemoryDetailView';
 import { SessionApprovalsView } from './SessionApprovalsView';
+import { SessionContextGraph } from './intel/SessionContextGraph';
 import {
   formatDuration,
   formatTokens,
@@ -38,6 +39,7 @@ import {
   EyeOff,
   Layers,
   Brain,
+  Network,
   UserCheck,
   Download,
 } from 'lucide-react';
@@ -334,6 +336,13 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
           >
             <UserCheck size={13} />
             <span>Approvals ({detail?.approvals_count ?? 0})</span>
+          </button>
+          <button
+            className={`subtab-button ${currentSubTab === 'graph' ? 'active' : ''}`}
+            onClick={() => onSubTabChange('graph')}
+          >
+            <Network size={13} />
+            <span>Context Graph</span>
           </button>
         </div>
       </div>
@@ -929,6 +938,15 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
       {/* Subtab 6: Human Approvals */}
       {currentSubTab === 'approvals' && (
         <SessionApprovalsView sessionId={summary.session_id} refreshTick={refreshTick} />
+      )}
+
+      {/* Subtab 7: Session Context Graph */}
+      {currentSubTab === 'graph' && (
+        <SessionContextGraph
+          sessionId={summary.session_id}
+          files={files}
+          refreshTick={refreshTick}
+        />
       )}
         </div>
 

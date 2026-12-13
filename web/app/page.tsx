@@ -25,6 +25,7 @@ import {
   MainView,
   SessionSubTab,
   SkillIntelSubTab,
+  IntelSubTab,
 } from '../lib/router';
 import { Header } from '../components/Header';
 import { MetricsBar, MetricKey } from '../components/MetricsBar';
@@ -44,6 +45,10 @@ const MetricsDrilldown = dynamic(
 );
 const GlobalMemoryView = dynamic(
   () => import('../components/GlobalMemoryView').then((m) => m.GlobalMemoryView),
+  { ssr: false, loading: ViewLoadingFallback }
+);
+const IntelView = dynamic(
+  () => import('../components/intel/IntelView').then((m) => m.IntelView),
   { ssr: false, loading: ViewLoadingFallback }
 );
 const AuditView = dynamic(
@@ -82,6 +87,7 @@ export default function DashboardPage() {
   const [sessionSubTab, setSessionSubTab] = useState<SessionSubTab>('trace');
   const [skillTab, setSkillTab] = useState<SkillIntelSubTab>('overview');
   const [skillItemId, setSkillItemId] = useState<string | undefined>(undefined);
+  const [intelTab, setIntelTab] = useState<IntelSubTab>('neurons');
 
   // Core Data State
   const [meta, setMeta] = useState<UIMeta | null>(null);
@@ -178,6 +184,7 @@ export default function DashboardPage() {
     if (route.view === 'skills') {
       setSkillTab(route.skillTab || 'overview');
       setSkillItemId(route.skillItemId);
+      setIntelTab(route.intelTab || 'neurons');
     }
   }, []);
 
@@ -688,6 +695,17 @@ export default function DashboardPage() {
 
       {currentView === 'memory' && (
         <GlobalMemoryView refreshTick={refreshTick} />
+      )}
+
+      {currentView === 'intel' && (
+        <IntelView
+          subTab={intelTab}
+          refreshTick={refreshTick}
+          onSubTabChange={(tab) => {
+            setIntelTab(tab);
+            navigateTo({ view: 'intel', intelTab: tab });
+          }}
+        />
       )}
 
       {currentView === 'audit' && (

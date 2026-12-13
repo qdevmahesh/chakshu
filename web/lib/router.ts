@@ -1,7 +1,8 @@
 'use client';
 
-export type MainView = 'sessions' | 'calls' | 'memory' | 'skills' | 'approvals' | 'audit' | 'plugins';
-export type SessionSubTab = 'timeline' | 'trace' | 'metrics' | 'files' | 'security' | 'memory' | 'approvals';
+export type MainView = 'sessions' | 'calls' | 'memory' | 'intel' | 'skills' | 'approvals' | 'audit' | 'plugins';
+export type IntelSubTab = 'neurons' | 'code' | 'knowledge' | 'activity' | 'impact' | 'history';
+export type SessionSubTab = 'timeline' | 'trace' | 'metrics' | 'files' | 'security' | 'memory' | 'approvals' | 'graph';
 export type SkillIntelSubTab =
   | 'overview'
   | 'catalog'
@@ -17,7 +18,10 @@ export interface RouteState {
   subtab?: SessionSubTab;
   skillTab?: SkillIntelSubTab;
   skillItemId?: string;
+  intelTab?: IntelSubTab;
 }
+
+const validIntelTabs: IntelSubTab[] = ['neurons', 'code', 'knowledge', 'activity', 'impact', 'history'];
 
 const validSkillTabs: SkillIntelSubTab[] = [
   'overview',
@@ -43,6 +47,11 @@ export function parseHash(hashStr: string): RouteState {
   }
   if (primary === 'memory') {
     return { view: 'memory' };
+  }
+  if (primary === 'intel') {
+    const rawTab = (parts[1] || 'neurons') as IntelSubTab;
+    const intelTab = validIntelTabs.includes(rawTab) ? rawTab : 'neurons';
+    return { view: 'intel', intelTab };
   }
   if (primary === 'skills') {
     const rawTab = (parts[1] || 'overview') as SkillIntelSubTab;
@@ -70,7 +79,8 @@ export function parseHash(hashStr: string): RouteState {
       subtabRaw === 'security' ||
       subtabRaw === 'trace' ||
       subtabRaw === 'memory' ||
-      subtabRaw === 'approvals'
+      subtabRaw === 'approvals' ||
+      subtabRaw === 'graph'
     ) {
       subtab = subtabRaw;
     }
@@ -86,6 +96,9 @@ export function formatHash(state: RouteState): string {
   }
   if (state.view === 'memory') {
     return '#/memory';
+  }
+  if (state.view === 'intel') {
+    return `#/intel/${state.intelTab || 'neurons'}`;
   }
   if (state.view === 'skills') {
     const tab = state.skillTab || 'overview';

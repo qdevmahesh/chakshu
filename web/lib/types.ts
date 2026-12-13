@@ -1299,3 +1299,142 @@ export interface NetworkResponse {
   history: NetworkConnectionRecord[];
   summary: NetworkSummary;
 }
+
+// ============================================================================
+// Context Graph & Agent Intelligence Types
+// ============================================================================
+
+export interface IntelGraphNode {
+  id: string;
+  kind: string;
+  category?: string;
+  name: string;
+  label: string;
+  workspace?: string;
+  file_path?: string;
+  start_line?: number;
+  end_line?: number;
+  agent?: string;
+  session_id?: string;
+  status?: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IntelGraphEdge {
+  id: string;
+  source_id: string;
+  target_id: string;
+  relation: string;
+  deterministic: boolean;
+  confidence: number;
+  source?: string;
+  evidence?: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IntelSubGraph {
+  root_id?: string;
+  nodes: IntelGraphNode[];
+  edges: IntelGraphEdge[];
+  truncated?: boolean;
+}
+
+export interface IntelGraphStats {
+  total_nodes: number;
+  total_edges: number;
+  indexed_files: number;
+  nodes_by_kind: Record<string, number>;
+  edges_by_relation: Record<string, number>;
+  deterministic_edges: number;
+  inferred_edges: number;
+  last_indexed_at?: string;
+}
+
+export interface IntelGraphResponse {
+  graph: IntelSubGraph;
+  stats: IntelGraphStats;
+}
+
+export interface IntelImpactPath {
+  target_id: string;
+  target_kind: string;
+  label: string;
+  file_path?: string;
+  distance: number;
+  path: string[];
+  reason: string;
+}
+
+export interface IntelImpactReport {
+  target: IntelGraphNode;
+  direct_dependents: IntelImpactPath[];
+  transitive_dependents: IntelImpactPath[];
+  related_tests: IntelGraphNode[];
+  related_decisions: IntelGraphNode[];
+  related_constraints: IntelGraphNode[];
+  modifying_sessions: IntelGraphNode[];
+  circular_dependencies?: string[][];
+}
+
+export interface IntelKnowledgeGap {
+  target_id: string;
+  file_path: string;
+  activity_count: number;
+  error_count: number;
+  session_count: number;
+  evidence: string[];
+  reason: string;
+}
+
+export interface IntelDecisionConflict {
+  kind: string;
+  target: string;
+  decisions: IntelGraphNode[];
+  explanation: string;
+}
+
+export interface IntelKnowledgeOverview {
+  instructions: IntelGraphNode[];
+  decisions: IntelGraphNode[];
+  constraints: IntelGraphNode[];
+  memories: IntelGraphNode[];
+  skills: IntelGraphNode[];
+  total_files: number;
+  documented_files: number;
+  coverage_percent: number;
+  knowledge_gaps: IntelKnowledgeGap[];
+  conflicts: IntelDecisionConflict[];
+}
+
+export interface IntelActiveSession {
+  session_node_id: string;
+  session_id: string;
+  agent: string;
+  label: string;
+  active: boolean;
+  last_seen: string;
+  read_files: string[];
+  modified_files: string[];
+  tool_count: number;
+}
+
+export interface IntelAgentConflict {
+  kind: string;
+  severity: string;
+  target: string;
+  sessions: string[];
+  agents: string[];
+  explanation: string;
+}
+
+export interface IntelActivityReport {
+  window_minutes: number;
+  active_count: number;
+  sessions: IntelActiveSession[];
+  conflicts: IntelAgentConflict[];
+  handoffs: IntelGraphEdge[];
+}
