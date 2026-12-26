@@ -12,7 +12,6 @@ import {
   ArrowRight,
   Trash2,
   History,
-  Copy,
   Sparkles,
 } from 'lucide-react';
 import { importTranscriptFile, importTranscriptPath } from '../lib/api';

@@ -29,7 +29,6 @@ import {
   Bot,
   Terminal,
   GitBranch,
-  Sparkles,
   ShieldAlert,
   Brain,
   Coins,

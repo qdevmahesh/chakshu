@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { SessionSummary } from '../lib/types';
 import { formatTokens, formatRelativeTime, formatModelName, getAgentColor } from '../lib/format';
-import { Search, Layers, ArrowUpDown, Clock, AlertTriangle, XCircle, CheckCircle2, Inbox } from 'lucide-react';
+import { Search, Layers, Inbox } from 'lucide-react';
 import { EmptyState } from './ui/EmptyState';
 
 interface SessionListProps {
