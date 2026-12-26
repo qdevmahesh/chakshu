@@ -487,58 +487,96 @@ export const AuditView: React.FC<AuditViewProps> = ({
       {/* 2. 5 Pillar Metric Cards */}
       <div className="audit-summary-cards">
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={activeSubTab === 'threats' && severityFilter === 'critical'}
           className={`audit-stat-card card-critical ${activeSubTab === 'threats' && severityFilter === 'critical' ? 'active-card' : ''}`}
           onClick={() => {
             setActiveSubTab('threats');
             setSeverityFilter(severityFilter === 'critical' ? 'all' : 'critical');
           }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveSubTab('threats');
+              setSeverityFilter(severityFilter === 'critical' ? 'all' : 'critical');
+            }
+          }}
           title="Click to toggle critical security risks filter"
         >
           <div className="audit-stat-header">
             <span className="audit-stat-label">Critical Risks</span>
-            <Flame size={14} className="text-danger" />
+            <Flame size={14} className="text-danger" aria-hidden="true" />
           </div>
           <div className="audit-stat-val text-danger">{criticalCount}</div>
           <div className="audit-stat-desc">Destructive ops & credential leaks</div>
         </div>
 
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={activeSubTab === 'threats' && severityFilter === 'high'}
           className={`audit-stat-card card-high ${activeSubTab === 'threats' && severityFilter === 'high' ? 'active-card' : ''}`}
           onClick={() => {
             setActiveSubTab('threats');
             setSeverityFilter(severityFilter === 'high' ? 'all' : 'high');
           }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveSubTab('threats');
+              setSeverityFilter(severityFilter === 'high' ? 'all' : 'high');
+            }
+          }}
           title="Click to toggle high severity risks filter"
         >
           <div className="audit-stat-header">
             <span className="audit-stat-label">High Severity</span>
-            <ShieldAlert size={14} className="text-warning" />
+            <ShieldAlert size={14} className="text-warning" aria-hidden="true" />
           </div>
           <div className="audit-stat-val text-warning">{highCount}</div>
           <div className="audit-stat-desc">Remote execution & path escapes</div>
         </div>
 
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={activeSubTab === 'mcp' || activeSubTab === 'skills'}
           className={`audit-stat-card card-medium ${activeSubTab === 'mcp' || activeSubTab === 'skills' ? 'active-card' : ''}`}
           onClick={() => setActiveSubTab('mcp')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveSubTab('mcp');
+            }
+          }}
           title="Click to inspect MCP servers & skills inventory"
         >
           <div className="audit-stat-header">
             <span className="audit-stat-label">MCP & Skills</span>
-            <Server size={14} className="text-accent" />
+            <Server size={14} className="text-accent" aria-hidden="true" />
           </div>
           <div className="audit-stat-val text-accent">{mcpServers.length + skills.length}</div>
           <div className="audit-stat-desc">{mcpServers.length} MCP servers · {skills.length} skills</div>
         </div>
 
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={activeSubTab === 'incidents'}
           className={`audit-stat-card card-incidents ${activeSubTab === 'incidents' ? 'active-card' : ''}`}
           onClick={() => setActiveSubTab('incidents')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveSubTab('incidents');
+            }
+          }}
           title="Click to triage active security incidents"
         >
           <div className="audit-stat-header">
             <span className="audit-stat-label">Active Incidents</span>
-            <AlertOctagon size={14} className="text-danger" />
+            <AlertOctagon size={14} className="text-danger" aria-hidden="true" />
           </div>
           <div className="audit-stat-val text-danger">
             {incidents.filter((i) => (i.status || '').toUpperCase() === 'OPEN').length}
@@ -547,8 +585,17 @@ export const AuditView: React.FC<AuditViewProps> = ({
         </div>
 
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={activeSubTab === 'processes'}
           className={`audit-stat-card card-processes ${activeSubTab === 'processes' ? 'active-card' : ''}`}
           onClick={() => setActiveSubTab('processes')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveSubTab('processes');
+            }
+          }}
           title="Click to inspect and control running AI agent PIDs"
         >
           <div className="audit-stat-header">

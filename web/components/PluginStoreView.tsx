@@ -24,6 +24,7 @@ import {
   List,
   Info,
 } from 'lucide-react';
+import { SkeletonCardGrid } from './ui/Skeleton';
 
 interface PluginStoreViewProps {
   refreshTick?: number;
@@ -476,10 +477,7 @@ export const PluginStoreView: React.FC<PluginStoreViewProps> = ({ refreshTick = 
 
       {/* 4. Main Content: Grid vs Table */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
-          <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} />
-          <div>Discovering installed agent plugins...</div>
-        </div>
+        <SkeletonCardGrid count={6} />
       ) : filteredPlugins.length === 0 ? (
         <div className="audit-clean-card" style={{ padding: '60px 20px' }}>
           <Package size={44} className="text-muted" style={{ marginBottom: '16px' }} />

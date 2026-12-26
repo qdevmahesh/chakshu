@@ -67,6 +67,7 @@ export const BenchmarkStudioTab: React.FC<BenchmarkStudioTabProps> = ({
 
   // Suite Creation State
   const [showCreateSuite, setShowCreateSuite] = useState<boolean>(false);
+  const [showTemplates, setShowTemplates] = useState<boolean>(suites.length === 0);
   const [suiteName, setSuiteName] = useState<string>('');
   const [suiteDesc, setSuiteDesc] = useState<string>('');
   const [suiteCategory] = useState<string>('Code Quality');
@@ -374,16 +375,20 @@ export const BenchmarkStudioTab: React.FC<BenchmarkStudioTabProps> = ({
             </p>
           </div>
           <div className="si-btn-row">
+            <button className="btn-secondary" onClick={() => setShowTemplates((v) => !v)}>
+              <Layers size={13} /> {showTemplates ? 'Hide Templates' : `Templates (${templates.length})`}
+            </button>
             <button className="btn-secondary" onClick={() => { setIoContent(''); setIoModal('import'); }}>
               <Upload size={13} /> Import YAML/JSON
             </button>
             <button className="si-btn-primary" onClick={() => setShowCreateSuite(!showCreateSuite)}>
-              <Plus size={14} /> New Benchmark Suite
+              <Plus size={14} /> New Suite
             </button>
           </div>
         </div>
 
-        {/* Reusable Templates Strip */}
+        {/* Reusable Templates Strip (collapsible when suites already exist) */}
+        {showTemplates && (
         <div className="si-template-grid">
           {templates.map((tpl) => (
             <div key={tpl.id} className="si-template-card">
@@ -405,6 +410,7 @@ export const BenchmarkStudioTab: React.FC<BenchmarkStudioTabProps> = ({
             </div>
           ))}
         </div>
+        )}
 
         {showCreateSuite && (
           <form className="si-form-panel" onSubmit={handleCreateCustomSuite}>

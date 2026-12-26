@@ -56,9 +56,12 @@ export const IntelView: React.FC<IntelViewProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '16px 20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <div role="tablist" aria-label="Intelligence views" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {TABS.map((t) => (
             <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === t.id}
               key={t.id}
               onClick={() => onSubTabChange(t.id)}
               className={`nav-tab-btn ${subTab === t.id ? 'active' : ''}`}

@@ -356,7 +356,7 @@ export const MetricsBar: React.FC<MetricsBarProps> = ({
         >
           <div className="stat-card-header">
             <div className="stat-label-group">
-              <div className="stat-icon-wrapper" style={{ color: '#818cf8', background: 'rgba(129, 140, 248, 0.15)' }}>
+              <div className="stat-icon-wrapper" style={{ color: 'var(--purple-text)', background: 'var(--purple-subtle)' }}>
                 <Cpu size={13} />
               </div>
               <span className="stat-card-title-text">Tokens & Cost</span>

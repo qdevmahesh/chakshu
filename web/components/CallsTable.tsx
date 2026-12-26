@@ -24,7 +24,10 @@ import {
   ArrowDown,
   X,
   Filter,
+  Terminal,
 } from 'lucide-react';
+import { SkeletonTable } from './ui/Skeleton';
+import { EmptyState } from './ui/EmptyState';
 
 interface CallsTableProps {
   calls: UICall[];
@@ -207,6 +210,7 @@ export const CallsTable: React.FC<CallsTableProps> = ({
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             className="page-size-select"
             title="Rows per page"
+            aria-label="Rows per page"
           >
             <option value="25">25 / page</option>
             <option value="50">50 / page</option>
@@ -215,18 +219,22 @@ export const CallsTable: React.FC<CallsTableProps> = ({
 
           <div className="page-buttons">
             <button
+              type="button"
               onClick={() => onPageChange(pageIndex - 1)}
               disabled={pageIndex === 0 || loading}
               className="btn-page"
               title="Previous page"
+              aria-label="Previous page"
             >
               <ChevronLeft size={14} />
             </button>
             <button
+              type="button"
               onClick={() => onPageChange(pageIndex + 1)}
               disabled={pageIndex >= totalPages - 1 || loading}
               className="btn-page"
               title="Next page"
+              aria-label="Next page"
             >
               <ChevronRight size={14} />
             </button>
@@ -235,12 +243,12 @@ export const CallsTable: React.FC<CallsTableProps> = ({
       </div>
 
       {/* Main Table */}
-      <div className="table-container">
+      <div className="table-container ui-table-scroll">
         <table>
           <thead>
             <tr>
               <th
-                style={{ width: 100, cursor: onOrderChange ? 'pointer' : 'default', userSelect: 'none' }}
+                style={{ width: 80, cursor: onOrderChange ? 'pointer' : 'default', userSelect: 'none' }}
                 onClick={() => onOrderChange && onOrderChange(order === 'desc' ? 'asc' : 'desc')}
                 title={onOrderChange ? `Sort by time (${order === 'desc' ? 'currently newest first' : 'currently oldest first'})` : undefined}
               >
@@ -251,24 +259,40 @@ export const CallsTable: React.FC<CallsTableProps> = ({
                   )}
                 </div>
               </th>
-              <th style={{ width: 110 }}>Agent</th>
-              <th style={{ width: 180 }}>Kind & Tool</th>
-              <th style={{ width: 130 }}>Status</th>
+              <th style={{ width: 136 }}>Agent</th>
+              <th style={{ width: 155 }}>Kind & Tool</th>
+              <th style={{ width: 112 }}>Status</th>
               <th>Payload / Command Preview</th>
-              <th style={{ width: 120 }}>Session</th>
+              <th style={{ width: 100 }}>Session</th>
             </tr>
           </thead>
           <tbody>
             {loading && calls.length === 0 ? (
               <tr>
-                <td colSpan={6} className="table-loading-cell">
-                  Loading agent calls...
+                <td colSpan={6} style={{ padding: 12 }}>
+                  <SkeletonTable rows={6} cols={6} />
                 </td>
               </tr>
             ) : calls.length === 0 ? (
               <tr>
-                <td colSpan={6} className="table-empty-cell">
-                  No tool calls match your filters.
+                <td colSpan={6} style={{ padding: 16 }}>
+                  <EmptyState
+                    compact
+                    icon={<Terminal size={18} />}
+                    title="No tool calls found"
+                    description={
+                      hasActiveFilters
+                        ? 'No tool calls match the active search or filter criteria.'
+                        : 'Tool calls will appear here as soon as an agent session executes commands.'
+                    }
+                    action={
+                      hasActiveFilters ? (
+                        <button type="button" className="btn-secondary" onClick={clearAllFilters}>
+                          Clear All Filters
+                        </button>
+                      ) : undefined
+                    }
+                  />
                 </td>
               </tr>
             ) : (

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { SessionDetail as SessionDetailType, FileSnapshotRecord, SnapshotDiff } from '../lib/types';
 import { fetchSnapshots, fetchSnapshotDiff, fetchSessionDecisions, triggerRollback } from '../lib/api';
 import { TraceList } from './TraceList';
+import { SessionInvestigationView } from './SessionInvestigationView';
 import { SessionTimeline } from './SessionTimeline';
 import { MemoryDetailView } from './MemoryDetailView';
 import { SessionApprovalsView } from './SessionApprovalsView';
@@ -42,7 +43,12 @@ import {
   Network,
   UserCheck,
   Download,
+  ArrowLeft,
+  Columns3,
+  List,
 } from 'lucide-react';
+import { ConfirmDialog } from './ui/ConfirmDialog';
+import { useToast } from './ui/Toast';
 
 interface SessionDetailProps {
   detail: SessionDetailType | null;
@@ -50,6 +56,7 @@ interface SessionDetailProps {
   onSubTabChange: (tab: SessionSubTab) => void;
   refreshTick?: number;
   onNavigateToSession?: (sessionId: string) => void;
+  onBackToSessions?: () => void;
 }
 
 export const SessionDetail: React.FC<SessionDetailProps> = ({
@@ -58,6 +65,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
   onSubTabChange,
   refreshTick = 0,
   onNavigateToSession,
+  onBackToSessions,
 }) => {
   const [copiedUUID, setCopiedUUID] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -67,8 +75,11 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
   const [activeDiff, setActiveDiff] = useState<SnapshotDiff | null>(null);
   const [loadingDiffId, setLoadingDiffId] = useState<string | null>(null);
   const [traceSearchJump, setTraceSearchJump] = useState<string>('');
-  const [showContextRail, setShowContextRail] = useState<boolean>(true);
+  const [showContextRail, setShowContextRail] = useState<boolean>(false);
+  const [traceViewMode, setTraceViewMode] = useState<'investigate' | 'classic'>('investigate');
   const [copiedHandoff, setCopiedHandoff] = useState<boolean>(false);
+  const [pendingRollbackSnap, setPendingRollbackSnap] = useState<FileSnapshotRecord | null>(null);
+  const { showToast } = useToast();
 
   useEffect(() => {
     const sid = detail?.summary?.session_id;
@@ -131,6 +142,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
   const copyUUID = () => {
     navigator.clipboard?.writeText(summary.session_id).catch(() => {});
     setCopiedUUID(true);
+    showToast('Session UUID copied to clipboard', 'success');
     setTimeout(() => setCopiedUUID(false), 1500);
   };
 
@@ -139,6 +151,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
     const url = `${window.location.origin}${window.location.pathname}#/sessions/${summary.session_id}/${currentSubTab}`;
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedLink(true);
+    showToast('Deep link copied to clipboard', 'success');
     setTimeout(() => setCopiedLink(false), 1500);
   };
 
@@ -193,7 +206,19 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
         <div className="hero-top-row">
           <div className="hero-identifiers">
             <div className="hero-id-badges">
-              <span className="hero-short-id">{summary.short_session_id}</span>
+              {onBackToSessions && (
+                <button
+                  type="button"
+                  onClick={onBackToSessions}
+                  className="btn-ghost-sm"
+                  title="Return to Sessions Explorer"
+                  style={{ marginRight: 4 }}
+                >
+                  <ArrowLeft size={13} aria-hidden="true" />
+                  <span>Sessions</span>
+                </button>
+              )}
+              <h1 className="hero-short-id" style={{ margin: 0 }}>{summary.short_session_id}</h1>
               <span className={`badge badge-agent ${agentStyle.text}`}>{summary.agent}</span>
               {primaryModel && (
                 <span className="badge badge-model" title={`Primary model: ${primaryModel}`}>
@@ -287,61 +312,85 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
         </div>
 
         {/* Sub-tabs header */}
-        <div className="session-subtabs">
+        <div className="session-subtabs" role="tablist" aria-label="Session detail sections">
           <button
+            type="button"
+            role="tab"
+            aria-selected={currentSubTab === 'timeline'}
             className={`subtab-button ${currentSubTab === 'timeline' ? 'active' : ''}`}
             onClick={() => onSubTabChange('timeline')}
           >
-            <Layers size={13} />
+            <Layers size={13} aria-hidden="true" />
             <span>Timeline (All)</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={currentSubTab === 'trace'}
             className={`subtab-button ${currentSubTab === 'trace' ? 'active' : ''}`}
             onClick={() => onSubTabChange('trace')}
           >
-            <Clock size={13} />
+            <Clock size={13} aria-hidden="true" />
             <span>Execution Trace ({calls.length})</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={currentSubTab === 'metrics'}
             className={`subtab-button ${currentSubTab === 'metrics' ? 'active' : ''}`}
             onClick={() => onSubTabChange('metrics')}
           >
-            <Zap size={13} />
+            <Zap size={13} aria-hidden="true" />
             <span>Performance & Tokens</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={currentSubTab === 'files'}
             className={`subtab-button ${currentSubTab === 'files' ? 'active' : ''}`}
             onClick={() => onSubTabChange('files')}
           >
-            <FileCode size={13} />
+            <FileCode size={13} aria-hidden="true" />
             <span>Touched Files & Safety ({files.length})</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={currentSubTab === 'security'}
             className={`subtab-button ${currentSubTab === 'security' ? 'active' : ''}`}
             onClick={() => onSubTabChange('security')}
           >
-            <KeyRound size={13} />
+            <KeyRound size={13} aria-hidden="true" />
             <span>Secret Variables ({credential_accesses.length})</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={currentSubTab === 'memory'}
             className={`subtab-button ${currentSubTab === 'memory' ? 'active' : ''}`}
             onClick={() => onSubTabChange('memory')}
           >
-            <Brain size={13} />
+            <Brain size={13} aria-hidden="true" />
             <span>Context & Memory {detail?.memory?.context_report?.utilization_percent ? `(${detail.memory.context_report.utilization_percent}%)` : ''}</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={currentSubTab === 'approvals'}
             className={`subtab-button ${currentSubTab === 'approvals' ? 'active' : ''}`}
             onClick={() => onSubTabChange('approvals')}
           >
-            <UserCheck size={13} />
+            <UserCheck size={13} aria-hidden="true" />
             <span>Approvals ({detail?.approvals_count ?? 0})</span>
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={currentSubTab === 'graph'}
             className={`subtab-button ${currentSubTab === 'graph' ? 'active' : ''}`}
             onClick={() => onSubTabChange('graph')}
           >
-            <Network size={13} />
+            <Network size={13} aria-hidden="true" />
             <span>Context Graph</span>
           </button>
         </div>
@@ -407,12 +456,45 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
               </div>
             );
           })()}
-          <TraceList
-            calls={calls}
-            sessionIsActive={summary.is_active}
-            onNavigateToSession={onNavigateToSession}
-            initialSearch={traceSearchJump}
-          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8, flexWrap: 'wrap' }}>
+            <div className="segmented-control" role="group" aria-label="Trace view mode">
+              <button
+                type="button"
+                className={`seg-btn ${traceViewMode === 'investigate' ? 'active' : ''}`}
+                onClick={() => setTraceViewMode('investigate')}
+                aria-pressed={traceViewMode === 'investigate'}
+              >
+                <Columns3 size={12} aria-hidden="true" /> 3-Panel Investigation
+              </button>
+              <button
+                type="button"
+                className={`seg-btn ${traceViewMode === 'classic' ? 'active' : ''}`}
+                onClick={() => setTraceViewMode('classic')}
+                aria-pressed={traceViewMode === 'classic'}
+              >
+                <List size={12} aria-hidden="true" /> Waterfall / List
+              </button>
+            </div>
+            <div className="text-xs text-muted" style={{ display: 'flex', gap: 12 }}>
+              <span>Duration: <b>{formatDuration(summary.active_duration_ms || summary.wall_duration_ms || 0)}</b></span>
+              <span>Tokens: <b>{formatTokens(summary.total_tokens)}</b></span>
+              <span>Cost: <b>{formatCost(summary.estimated_cost)}</b></span>
+            </div>
+          </div>
+          {traceViewMode === 'investigate' ? (
+            <SessionInvestigationView
+              detail={detail}
+              initialSearch={traceSearchJump}
+              onNavigateToSession={onNavigateToSession}
+            />
+          ) : (
+            <TraceList
+              calls={calls}
+              sessionIsActive={summary.is_active}
+              onNavigateToSession={onNavigateToSession}
+              initialSearch={traceSearchJump}
+            />
+          )}
         </>
       )}
 
@@ -463,7 +545,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
             {/* Success card */}
             <div className="metric-box">
               <div className="metric-box-label flex-center-gap">
-                <CheckCircle2 size={13} className="text-success" /> Reliability
+                <CheckCircle2 size={13} className="text-success" /> Tool Success Rate
               </div>
               <div
                 className="metric-box-val"
@@ -657,23 +739,11 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
                         {loadingDiffId === snap.id ? 'Loading...' : 'Preview Diff'}
                       </button>
                       <button
+                        type="button"
                         className="btn-secondary"
                         disabled={snap.rolled_back || rollingBackId === snap.id}
                         style={{ padding: '4px 10px', fontSize: 11, whiteSpace: 'nowrap' }}
-                        onClick={async () => {
-                          setRollingBackId(snap.id);
-                          try {
-                            const res = await triggerRollback(snap.call_id);
-                            setSnapshots((prev) =>
-                              prev.map((s) => (s.id === snap.id ? { ...s, rolled_back: true } : s))
-                            );
-                            setRollbackMsg(`Rolled back ${res.snapshot.file_path}`);
-                          } catch (err) {
-                            setRollbackMsg(err instanceof Error ? err.message : 'Rollback failed');
-                          } finally {
-                            setRollingBackId(null);
-                          }
-                        }}
+                        onClick={() => setPendingRollbackSnap(snap)}
                       >
                         {snap.rolled_back ? 'Rolled Back' : rollingBackId === snap.id ? 'Rolling back...' : 'Rollback'}
                       </button>
@@ -1095,6 +1165,41 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
           </aside>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingRollbackSnap)}
+        title="Confirm File Rollback"
+        description={
+          pendingRollbackSnap
+            ? `Restore "${pendingRollbackSnap.file_path}" to its pre-execution snapshot? This will overwrite the current file contents on disk.`
+            : ''
+        }
+        confirmLabel="Restore Snapshot"
+        tone="danger"
+        busy={Boolean(pendingRollbackSnap && rollingBackId === pendingRollbackSnap.id)}
+        onCancel={() => setPendingRollbackSnap(null)}
+        onConfirm={async () => {
+          if (!pendingRollbackSnap) return;
+          const snap = pendingRollbackSnap;
+          setRollingBackId(snap.id);
+          try {
+            const res = await triggerRollback(snap.call_id);
+            setSnapshots((prev) =>
+              prev.map((s) => (s.id === snap.id ? { ...s, rolled_back: true } : s))
+            );
+            const msg = `Rolled back ${res.snapshot.file_path}`;
+            setRollbackMsg(msg);
+            showToast(msg, 'success');
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Rollback failed';
+            setRollbackMsg(msg);
+            showToast(msg, 'error');
+          } finally {
+            setRollingBackId(null);
+            setPendingRollbackSnap(null);
+          }
+        }}
+      />
     </div>
   );
 };
