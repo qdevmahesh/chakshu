@@ -69,13 +69,16 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     const list: { id: string; label: string; hint: string; run: () => void }[] = [];
     if (onNavigate) {
       list.push(
-        { id: 'nav-sessions', label: 'Go to Sessions Workspace', hint: '#/sessions', run: () => onNavigate('sessions') },
-        { id: 'nav-calls', label: 'Go to Tool Calls', hint: '#/calls', run: () => onNavigate('calls') },
-        { id: 'nav-memory', label: 'Go to Memory & Neural Mind Map', hint: '#/memory', run: () => onNavigate('memory') },
-        { id: 'nav-skills', label: 'Go to Skill Intelligence', hint: '#/skills', run: () => onNavigate('skills') },
-        { id: 'nav-approvals', label: 'Go to Approvals', hint: '#/approvals', run: () => onNavigate('approvals') },
-        { id: 'nav-audit', label: 'Go to Security Audit', hint: '#/audit', run: () => onNavigate('audit') },
-        { id: 'nav-plugins', label: 'Go to Plugin Store', hint: '#/plugins', run: () => onNavigate('plugins') },
+        { id: 'nav-overview', label: 'Go to Overview Dashboard', hint: 'G O', run: () => onNavigate('overview') },
+        { id: 'nav-sessions', label: 'Go to Sessions Explorer', hint: 'G S', run: () => onNavigate('sessions') },
+        { id: 'nav-calls', label: 'Go to Traces & Tool Calls', hint: 'G T', run: () => onNavigate('calls') },
+        { id: 'nav-security', label: 'Go to Security & Approvals', hint: 'G A', run: () => onNavigate('security') },
+        { id: 'nav-memory', label: 'Go to Memory Analytics', hint: 'G M', run: () => onNavigate('memory') },
+        { id: 'nav-skills', label: 'Go to Skill Evaluation', hint: 'G E', run: () => onNavigate('skills') },
+        { id: 'nav-imports', label: 'Go to Session Imports', hint: 'G I', run: () => onNavigate('imports') },
+        { id: 'nav-sources', label: 'Go to Agent Sources & Plugins', hint: 'G C', run: () => onNavigate('sources') },
+        { id: 'nav-intel', label: 'Go to Context & Code Graph', hint: 'G N', run: () => onNavigate('intel') },
+        { id: 'nav-settings', label: 'Go to Settings', hint: 'G ,', run: () => onNavigate('settings') },
       );
     }
     if (onToggleLive) {
@@ -173,6 +176,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Global search and command palette"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: 'min(760px, 92vw)',

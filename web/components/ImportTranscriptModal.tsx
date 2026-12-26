@@ -102,6 +102,9 @@ export const ImportTranscriptModal: React.FC<ImportTranscriptModalProps> = ({
     >
       <div
         className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Import agent transcript"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',

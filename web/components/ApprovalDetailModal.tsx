@@ -144,7 +144,13 @@ export const ApprovalDetailModal: React.FC<ApprovalDetailModalProps> = ({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content appr-detail-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-content appr-detail-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Approval event details"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div className="appr-modal-title-group">
             <div className="appr-modal-badges">

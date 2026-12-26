@@ -3,7 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { SessionSummary } from '../lib/types';
 import { formatTokens, formatRelativeTime, formatModelName, getAgentColor } from '../lib/format';
-import { Search, Layers, ArrowUpDown, Clock, AlertTriangle, XCircle, CheckCircle2 } from 'lucide-react';
+import { Search, Layers, ArrowUpDown, Clock, AlertTriangle, XCircle, CheckCircle2, Inbox } from 'lucide-react';
+import { EmptyState } from './ui/EmptyState';
 
 interface SessionListProps {
   sessions: SessionSummary[];
@@ -111,6 +112,7 @@ export const SessionList: React.FC<SessionListProps> = ({
             onChange={(e) => setSortBy(e.target.value as any)}
             className="sort-select"
             title="Sort sessions"
+            aria-label="Sort sessions"
           >
             <option value="recent">Most Recent</option>
             <option value="duration">Longest Active</option>
@@ -120,19 +122,22 @@ export const SessionList: React.FC<SessionListProps> = ({
       </div>
 
       <div className="search-box">
-        <Search size={13} className="search-icon" />
+        <Search size={13} className="search-icon" aria-hidden="true" />
         <input
           type="text"
           placeholder="Search ID, title, agent..."
+          aria-label="Search sessions by ID, title, or agent"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           className="search-input"
         />
         {search && (
           <button
+            type="button"
             onClick={() => onSearchChange('')}
             className="search-clear-btn"
             title="Clear search"
+            aria-label="Clear session search"
           >
             ×
           </button>
@@ -140,13 +145,15 @@ export const SessionList: React.FC<SessionListProps> = ({
       </div>
 
       {/* Filter Tabs */}
-      <div className="filter-pill-group">
+      <div className="filter-pill-group" role="group" aria-label="Filter sessions by status">
         {(['all', 'active', 'failed', 'risk'] as const).map((key) => {
           const count = counts[key];
           return (
             <button
+              type="button"
               key={key}
               onClick={() => onStatusFilterChange(key)}
+              aria-pressed={statusFilter === key}
               className={`filter-pill ${statusFilter === key ? 'active' : ''}`}
             >
               <span>{key.charAt(0).toUpperCase() + key.slice(1)}</span>
@@ -159,9 +166,26 @@ export const SessionList: React.FC<SessionListProps> = ({
       {/* Session Cards Scroll Container */}
       <div className="session-card-list">
         {filteredAndSortedSessions.length === 0 ? (
-          <div className="empty-state-card">
-            No matching sessions found.
-          </div>
+          <EmptyState
+            compact
+            icon={<Inbox size={18} />}
+            title="No matching sessions"
+            description={search || statusFilter !== 'all' ? 'Try adjusting your search query or status filter.' : 'No agent sessions have been recorded yet.'}
+            action={
+              (search || statusFilter !== 'all') ? (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    onSearchChange('');
+                    onStatusFilterChange('all');
+                  }}
+                >
+                  Reset Filters
+                </button>
+              ) : undefined
+            }
+          />
         ) : (
           (() => {
             const renderCard = (s: SessionSummary) => {

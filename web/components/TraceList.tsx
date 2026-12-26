@@ -2,8 +2,11 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { UICall } from '../lib/types';
+import { formatDuration, formatTokens, getPayloadPreview } from '../lib/format';
 import { TraceItem } from './TraceItem';
 import { TraceToolbar } from './TraceToolbar';
+import { SpanInspector, getSpanRunType, SpanTypeIcon, getSpanTypeLabel } from './SpanInspector';
+import { CheckCircle2, XCircle, Clock, Columns2, List, Layers } from 'lucide-react';
 
 interface TraceListProps {
   calls: UICall[];
@@ -40,8 +43,9 @@ export const TraceList: React.FC<TraceListProps> = ({
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [viewMode, setViewMode] = useState<'list' | 'waterfall'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'waterfall' | 'split'>('list');
   const [focusedIdx, setFocusedIdx] = useState<number>(-1);
+  const [selectedSpanId, setSelectedSpanId] = useState<string | null>(null);
 
   const hasRunningCalls = (calls || []).some((c) => {
     const st = (c.status || '').toLowerCase();
@@ -159,18 +163,34 @@ export const TraceList: React.FC<TraceListProps> = ({
       if (pagedCalls.length === 0) return;
       if (e.key === 'j' || e.key === 'J') {
         e.preventDefault();
-        setFocusedIdx((prev) => Math.min(pagedCalls.length - 1, prev + 1));
+        setFocusedIdx((prev) => {
+          const next = Math.min(pagedCalls.length - 1, prev + 1);
+          if (viewMode === 'split' && pagedCalls[next]) {
+            setSelectedSpanId(pagedCalls[next].call.id);
+          }
+          return next;
+        });
       } else if (e.key === 'k' || e.key === 'K') {
         e.preventDefault();
-        setFocusedIdx((prev) => Math.max(0, prev - 1));
+        setFocusedIdx((prev) => {
+          const next = Math.max(0, prev - 1);
+          if (viewMode === 'split' && pagedCalls[next]) {
+            setSelectedSpanId(pagedCalls[next].call.id);
+          }
+          return next;
+        });
       } else if (e.key === 'Enter' && focusedIdx >= 0 && focusedIdx < pagedCalls.length) {
         e.preventDefault();
-        toggleStep(pagedCalls[focusedIdx].call.id);
+        if (viewMode === 'split') {
+          setSelectedSpanId(pagedCalls[focusedIdx].call.id);
+        } else {
+          toggleStep(pagedCalls[focusedIdx].call.id);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pagedCalls, focusedIdx]);
+  }, [pagedCalls, focusedIdx, viewMode]);
 
   const maxDurationMs = useMemo(() => {
     let m = 1;
@@ -179,6 +199,27 @@ export const TraceList: React.FC<TraceListProps> = ({
     }
     return m;
   }, [pagedCalls]);
+
+  const traceSummary = useMemo(() => {
+    let totalMs = 0;
+    let totalTok = 0;
+    let errorCount = 0;
+    let chatCount = 0;
+    for (const { call } of orderedCalls) {
+      totalMs += call.duration_ms || 0;
+      totalTok += call.tokens || (call.input_tokens || 0) + (call.output_tokens || 0);
+      const st = (call.status || '').toLowerCase();
+      if (st === 'failed' || st === 'fail' || st === 'error') errorCount++;
+      if (call.kind === 'message') chatCount++;
+    }
+    return { totalMs, totalTok, errorCount, chatCount };
+  }, [orderedCalls]);
+
+  const activeSplitIdx = useMemo(() => {
+    if (pagedCalls.length === 0) return -1;
+    const idx = selectedSpanId ? pagedCalls.findIndex((p) => p.call.id === selectedSpanId) : -1;
+    return idx >= 0 ? idx : 0;
+  }, [pagedCalls, selectedSpanId]);
 
   return (
     <div className="trace-list-container">
@@ -204,7 +245,42 @@ export const TraceList: React.FC<TraceListProps> = ({
         toolCounts={toolCounts}
       />
 
-      {/* View Mode & Keyboard Hint Strip */}
+      {/* Trace Summary Pill Strip */}
+      {orderedCalls.length > 0 && (
+        <div className="ls-trace-summary">
+          <div className="ls-summary-pills">
+            <span className="ls-summary-pill">
+              Latency <strong>{formatDuration(traceSummary.totalMs)}</strong>
+            </span>
+            <span className="ls-summary-pill">
+              Tokens <strong>{formatTokens(traceSummary.totalTok)}</strong>
+            </span>
+            <span className={`ls-summary-pill ${traceSummary.errorCount > 0 ? 'is-error' : ''}`}>
+              Errors <strong>{traceSummary.errorCount}</strong>
+            </span>
+            {toolsCount > 0 && (
+              <span className="ls-summary-pill">
+                Tools <strong>{toolsCount}</strong>
+              </span>
+            )}
+            {skillsCount > 0 && (
+              <span className="ls-summary-pill">
+                Skills <strong>{skillsCount}</strong>
+              </span>
+            )}
+            {traceSummary.chatCount > 0 && (
+              <span className="ls-summary-pill">
+                LLM Turns <strong>{traceSummary.chatCount}</strong>
+              </span>
+            )}
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            <code>J</code>/<code>K</code> step • <code>Enter</code> {viewMode === 'split' ? 'inspect' : 'expand'}
+          </div>
+        </div>
+      )}
+
+      {/* View Mode Strip */}
       <div
         style={{
           display: 'flex',
@@ -215,26 +291,37 @@ export const TraceList: React.FC<TraceListProps> = ({
           marginBottom: 8,
         }}
       >
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="tablist" aria-label="Trace view mode">
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'list'}
             onClick={() => setViewMode('list')}
             className={`nav-tab-btn ${viewMode === 'list' ? 'active' : ''}`}
             style={{ fontSize: 11.5, padding: '4px 10px' }}
           >
-            Trace List
+            <List size={12} aria-hidden="true" /> Trace List
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={viewMode === 'split'}
+            onClick={() => setViewMode('split')}
+            className={`nav-tab-btn ${viewMode === 'split' ? 'active' : ''}`}
+            style={{ fontSize: 11.5, padding: '4px 10px' }}
+          >
+            <Columns2 size={12} aria-hidden="true" /> Split Inspector
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'waterfall'}
             onClick={() => setViewMode('waterfall')}
             className={`nav-tab-btn ${viewMode === 'waterfall' ? 'active' : ''}`}
             style={{ fontSize: 11.5, padding: '4px 10px' }}
           >
-            Turn Waterfall
+            <Layers size={12} aria-hidden="true" /> Turn Waterfall
           </button>
-        </div>
-        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-          <code>J</code>/<code>K</code> step • <code>Enter</code> expand
         </div>
       </div>
 
@@ -263,6 +350,93 @@ export const TraceList: React.FC<TraceListProps> = ({
                 Reset Filters & Search
               </button>
             )}
+          </div>
+        ) : viewMode === 'split' ? (
+          <div className="ls-split-layout">
+            <div className="ls-span-tree" role="listbox" aria-label="Execution spans">
+              {pagedCalls.map(({ call, stepNumber }, idx) => {
+                const runType = getSpanRunType(call);
+                const isSelected = idx === activeSplitIdx;
+                const dur = call.duration_ms || 0;
+                const pct = Math.max(4, Math.min(100, Math.round((dur / maxDurationMs) * 100)));
+                const st = (call.status || '').toLowerCase();
+                const isFail = st === 'failed' || st === 'fail' || st === 'error';
+                const isOk = st === 'success' || st === 'ok';
+                const barColor = isFail
+                  ? 'var(--danger)'
+                  : !isOk
+                  ? 'var(--warn)'
+                  : runType === 'llm'
+                  ? 'var(--purple)'
+                  : 'var(--accent)';
+                const preview = getPayloadPreview(call.tool, call.kind, call.unwrapped_payload, call.input);
+
+                return (
+                  <div
+                    key={call.id}
+                    role="option"
+                    aria-selected={isSelected}
+                    tabIndex={0}
+                    className={`ls-span-row ${isSelected ? 'is-selected' : ''} ${runType !== 'llm' ? 'is-child' : ''}`}
+                    onClick={() => {
+                      setSelectedSpanId(call.id);
+                      setFocusedIdx(idx);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedSpanId(call.id);
+                        setFocusedIdx(idx);
+                      }
+                    }}
+                  >
+                    <div className="ls-span-left">
+                      <span className={`ls-type-pill ls-type-${runType}`} title={getSpanTypeLabel(runType)}>
+                        <SpanTypeIcon type={runType} size={10} />
+                      </span>
+                      <span className="ls-span-name">{call.tool}</span>
+                      {preview && <span className="ls-span-preview">{preview}</span>}
+                    </div>
+                    <div className="ls-span-right">
+                      {isFail ? (
+                        <XCircle size={12} className="text-danger" aria-label="Failed" />
+                      ) : isOk ? (
+                        <CheckCircle2 size={12} className="text-success" aria-label="Succeeded" />
+                      ) : (
+                        <Clock size={12} className="text-muted" aria-label="Pending" />
+                      )}
+                      <div className="ls-latency-track" title={`${formatDuration(dur)}`}>
+                        <div className="ls-latency-fill" style={{ width: `${pct}%`, background: barColor }} />
+                      </div>
+                      <span className="ls-span-dur">{formatDuration(dur)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <SpanInspector
+              call={activeSplitIdx >= 0 ? pagedCalls[activeSplitIdx].call : null}
+              stepNumber={activeSplitIdx >= 0 ? pagedCalls[activeSplitIdx].stepNumber : undefined}
+              totalSteps={orderedCalls.length}
+              hasPrev={activeSplitIdx > 0}
+              hasNext={activeSplitIdx >= 0 && activeSplitIdx < pagedCalls.length - 1}
+              onPrev={() => {
+                if (activeSplitIdx > 0) {
+                  const prevIdx = activeSplitIdx - 1;
+                  setSelectedSpanId(pagedCalls[prevIdx].call.id);
+                  setFocusedIdx(prevIdx);
+                }
+              }}
+              onNext={() => {
+                if (activeSplitIdx >= 0 && activeSplitIdx < pagedCalls.length - 1) {
+                  const nextIdx = activeSplitIdx + 1;
+                  setSelectedSpanId(pagedCalls[nextIdx].call.id);
+                  setFocusedIdx(nextIdx);
+                }
+              }}
+              onNavigateToSession={onNavigateToSession}
+            />
           </div>
         ) : viewMode === 'waterfall' ? (
           (() => {

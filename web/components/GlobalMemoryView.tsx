@@ -7,6 +7,8 @@ import { GlobalMemoryOverview, SessionMemoryRecord } from '../lib/types';
 import { formatTokens, formatCost } from '../lib/format';
 import { PersistentMemoryTable } from './PersistentMemoryTable';
 import { Brain, AlertTriangle, Layers, Cpu, ShieldAlert, RefreshCw, Network } from 'lucide-react';
+import { SkeletonCardGrid, SkeletonTable } from './ui/Skeleton';
+import { EmptyState } from './ui/EmptyState';
 
 const MemoryGraphView = dynamic(
   () => import('./MemoryGraphView').then((m) => m.MemoryGraphView),
@@ -69,18 +71,21 @@ export const GlobalMemoryView: React.FC<GlobalMemoryViewProps> = ({ refreshTick 
 
   if (loading && !data) {
     return (
-      <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-        <RefreshCw size={24} className="spin" style={{ marginBottom: 10 }} />
-        <div>Scanning global memory hierarchy...</div>
+      <div style={{ padding: '8px 0' }}>
+        <SkeletonCardGrid count={4} />
+        <SkeletonTable rows={5} cols={4} />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ padding: '32px 20px', textAlign: 'center', color: 'var(--danger)' }}>
-        {error}
-      </div>
+      <EmptyState
+        tone="error"
+        icon={<AlertTriangle size={20} />}
+        title="Unable to load global memory"
+        description={error}
+      />
     );
   }
 

@@ -482,14 +482,17 @@ export const ExecutionsInspectorTab: React.FC<ExecutionsTabProps> = ({
                   </div>
                 )}
 
-                {/* Attributed Execution Timeline */}
-                <h4 style={{ margin: '14px 0 8px' }}>Attributed Execution Window Timeline</h4>
+                {/* Attributed Execution Timeline (collapsible payloads) */}
+                <h4 style={{ margin: '14px 0 8px' }}>
+                  Attributed Execution Steps ({(activeExec.calls || []).length})
+                </h4>
                 <div className="si-timeline-list">
                   {(activeExec.calls || []).map((cs) => {
                     const full = detailCalls.find((d) => d.id === cs.call_id);
+                    const hasPayload = Boolean(full?.unwrapped_payload || cs.input_preview || cs.output_preview);
                     return (
-                      <div key={cs.call_id} className="si-timeline-item">
-                        <div className="si-timeline-top">
+                      <details key={cs.call_id} className="si-timeline-item">
+                        <summary className="si-timeline-top" style={{ cursor: hasPayload ? 'pointer' : 'default', listStyle: 'none' }}>
                           <div className="si-title-row">
                             <span className="si-step-num">#{cs.step_index}</span>
                             <strong className="si-mono">{cs.tool}</strong>
@@ -500,19 +503,19 @@ export const ExecutionsInspectorTab: React.FC<ExecutionsTabProps> = ({
                             <span className="si-muted-xs">{cs.duration_ms}ms</span>
                           </div>
                           <span className="si-muted-xs">
-                            Confidence: {Math.round(cs.attribution_confidence * 100)}%
+                            {Math.round(cs.attribution_confidence * 100)}% conf{hasPayload ? ' · Inspect' : ''}
                           </span>
-                        </div>
+                        </summary>
                         {(full?.unwrapped_payload || cs.input_preview) && (
                           <pre className="si-code-preview">{full?.unwrapped_payload || cs.input_preview}</pre>
                         )}
                         {cs.output_preview && (
-                          <div className="si-muted-xs" style={{ marginTop: 4 }}>
+                          <div className="si-muted-xs" style={{ marginTop: 6 }}>
                             <strong>Output:</strong> {cs.output_preview}
                           </div>
                         )}
                         {(cs.security_risks || []).length > 0 && (
-                          <div className="si-chip-wrap" style={{ marginTop: 4 }}>
+                          <div className="si-chip-wrap" style={{ marginTop: 6 }}>
                             {cs.security_risks!.map((rk, idx) => (
                               <span key={idx} className="si-chip si-chip-danger">
                                 {rk}
@@ -520,7 +523,7 @@ export const ExecutionsInspectorTab: React.FC<ExecutionsTabProps> = ({
                             ))}
                           </div>
                         )}
-                      </div>
+                      </details>
                     );
                   })}
                 </div>
@@ -809,6 +812,16 @@ export const ComparisonDashboardTab: React.FC<ComparisonTabProps> = ({ suites, s
       {errMsg && (
         <div className="si-banner si-banner-danger">
           <AlertTriangle size={15} /> <span>{errMsg}</span>
+        </div>
+      )}
+
+      {!report && !errMsg && (
+        <div className="si-empty-state">
+          <GitCompare size={26} className="text-accent" />
+          <strong style={{ color: 'var(--text)', fontSize: 14.5 }}>Choose a comparison to inspect deltas</strong>
+          <p className="si-muted" style={{ maxWidth: 480 }}>
+            Select one of the quick presets above to compare skill revisions, measure a skill against a no-skill baseline, or diff your latest two runs.
+          </p>
         </div>
       )}
 
